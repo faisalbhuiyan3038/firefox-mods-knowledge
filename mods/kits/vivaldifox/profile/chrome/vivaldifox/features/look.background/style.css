@@ -1,0 +1,75 @@
+/* L4 window background image.
+   The image lives on the window root, sized to the whole window, so its crop
+   never changes when bars appear or disappear. Bars are made translucent with
+   one rule each; the doubled attribute selector out-ranks look.accent's
+   toolbox colour so the two features combine instead of fighting. */
+:root[vfx-window-bg] {
+  background-image: var(--vfx-window-bg) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  background-repeat: no-repeat !important;
+  background-attachment: fixed !important;
+}
+/* Recent Firefox wraps the window in an html:body with its own opaque
+   background (and gradient), which would cover the image on the root. */
+:root[vfx-window-bg] > body {
+  background: transparent !important;
+}
+:root[vfx-window-bg][vfx-window-bg] #navigator-toolbox {
+  background-color: transparent !important;
+  background-image: none !important;
+}
+
+/* Toolbars. */
+:root[vfx-window-bg] #nav-bar,
+:root[vfx-window-bg] #PersonalToolbar,
+:root[vfx-window-bg] #toolbar-menubar,
+:root[vfx-window-bg] #vfx-statusbar,
+:root[vfx-window-bg] #vfx-panels,
+:root[vfx-window-bg] #vfx-panel-box {
+  background-color: color-mix(in srgb, var(--toolbar-bgcolor, Canvas) var(--vfx-toolbar-opacity, 60%), transparent) !important;
+  background-image: none !important;
+}
+/* The selected tab joins the navigation bar, so it gets the same translucency
+   instead of being an opaque slab. */
+:root[vfx-window-bg] #TabsToolbar {
+  background-color: color-mix(in srgb, var(--toolbox-bgcolor, Canvas) var(--vfx-tabbar-opacity, 30%), transparent) !important;
+  background-image: none !important;
+  /* Old and new (Firefox 160+) names of the selected-tab colour. */
+  --tab-selected-bgcolor: color-mix(in srgb, var(--toolbar-bgcolor, Canvas) var(--vfx-toolbar-opacity, 60%), transparent);
+  --tab-background-color-selected: color-mix(in srgb, var(--toolbar-bgcolor, Canvas) var(--vfx-toolbar-opacity, 60%), transparent);
+}
+:root[vfx-window-bg][vfx-accent] #TabsToolbar {
+  background-color: color-mix(in srgb, var(--vfx-accent) var(--vfx-tabbar-opacity, 30%), transparent) !important;
+}
+
+/* Vertical tabs and the sidebar: the image shows through them too (docked). */
+:root[vfx-window-bg]:not([vfx-sb-mode="hidden"], [vfx-sb-mode="strip"]) :is(#sidebar-main, sidebar-main, #sidebar-box),
+:root[vfx-window-bg]:is([vfx-sb-mode="hidden"], [vfx-sb-mode="strip"]) #sidebar-box {
+  background-color: color-mix(in srgb, var(--toolbox-bgcolor, Canvas) var(--vfx-tabbar-opacity, 30%), transparent) !important;
+  background-image: none !important;
+}
+:root[vfx-window-bg] #vertical-tabs,
+:root[vfx-window-bg] #browser {
+  background-color: transparent !important;
+}
+
+/* Address and search fields stay legible: mostly opaque, fully opaque while in use. */
+:root[vfx-window-bg] #urlbar:not([focused], [open]) > .urlbar-background,
+:root[vfx-window-bg] #searchbar:not(:focus-within) {
+  background-color: color-mix(in srgb, var(--toolbar-field-background-color, Field) var(--vfx-field-opacity, 85%), transparent) !important;
+}
+
+/* Auto-hidden sidebar laid over the page: opaque, showing the part of the
+   image the window would show there (fixed attachment), over the theme's
+   toolbox colour so the page never shows through. */
+:root[vfx-window-bg]:is([vfx-sb-mode="hidden"], [vfx-sb-mode="strip"]) #sidebar-container > sidebar-main {
+  background-color: light-dark(#e8e8e8, #202020) !important;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--toolbox-bgcolor, Canvas) var(--vfx-tabbar-opacity, 30%), transparent), color-mix(in srgb, var(--toolbox-bgcolor, Canvas) var(--vfx-tabbar-opacity, 30%), transparent)),
+    var(--vfx-window-bg) !important;
+  background-size: auto, cover !important;
+  background-position: 0 0, center !important;
+  background-attachment: scroll, fixed !important;
+  background-repeat: no-repeat !important;
+}
