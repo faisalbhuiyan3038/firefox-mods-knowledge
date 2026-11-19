@@ -1,0 +1,100 @@
+/* PiP Plus: CSS-only fallback (no privileged JS).
+ *
+ * Restyles Firefox's own Picture-in-Picture controls: glass control bar,
+ * round buttons, accent play button, centered transport. It adds no new
+ * features. It switches itself off when the full PiP Plus loader is running
+ * (which sets :root[pipplus] on the player).
+ *
+ * Use: paste into <profile>/chrome/userChrome.css (or let install.ps1
+ * -CssOnly do it), set toolkit.legacyUserProfileCustomizations.stylesheets
+ * = true, restart. Change the accent color here: */
+@-moz-document url("chrome://global/content/pictureinpicture/player.xhtml") {
+  :root:not([pipplus]) {
+    --ppf-accent: #8b7cff;
+    --ppf-glass: rgba(16, 16, 22, 0.58);
+    --ppf-line: rgba(255, 255, 255, 0.12);
+    --ppf-btn: clamp(24px, 8.5vmin, 34px);
+  }
+
+  :root:not([pipplus]) #controls-bottom {
+    left: 10px;
+    right: 10px;
+    bottom: 10px;
+    width: auto;
+    box-sizing: border-box;
+    padding: 4px 8px 6px;
+    border-radius: 16px;
+    background: var(--ppf-glass);
+    border: 1px solid var(--ppf-line);
+    backdrop-filter: blur(16px) saturate(150%);
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+    opacity: 0;
+    transition: opacity 180ms linear;
+  }
+  :root:not([pipplus]) #controls:is([showing], [keying], [donthide]) #controls-bottom,
+  :root:not([pipplus]) body:not(:fullscreen) #controls:hover #controls-bottom {
+    opacity: 1;
+  }
+  :root:not([pipplus]) #controls-bottom .control-item {
+    opacity: 1 !important;
+  }
+  :root:not([pipplus]) .controls-bottom-upper {
+    margin: 0;
+    width: 100%;
+  }
+  :root:not([pipplus]) .controls-bottom-lower {
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+    margin: 0;
+    align-items: center;
+  }
+  :root:not([pipplus]) #controls-bottom .control-button {
+    width: var(--ppf-btn);
+    height: var(--ppf-btn);
+    min-width: 0;
+    max-width: none;
+    border-radius: 10px;
+    background-size: 54%;
+  }
+  :root:not([pipplus]) #playpause {
+    width: calc(var(--ppf-btn) * 1.2) !important;
+    height: calc(var(--ppf-btn) * 1.2) !important;
+    border-radius: 50% !important;
+    background-color: var(--ppf-accent) !important;
+    background-size: 46% !important;
+  }
+  :root:not([pipplus]) #scrubber::-moz-range-progress,
+  :root:not([pipplus]) #audio-scrubber::-moz-range-progress {
+    background-color: var(--ppf-accent);
+  }
+  :root:not([pipplus]) #controls-bottom-gradient {
+    background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 45%, transparent);
+    height: min(160px, 55vh);
+  }
+  :root:not([pipplus]) :is(#close, #unpip) {
+    top: 8px;
+    width: var(--ppf-btn);
+    height: var(--ppf-btn);
+    min-width: 0;
+    max-width: none;
+    border-radius: 50%;
+    background-color: var(--ppf-glass);
+    fill: #fff;
+    background-size: 50%;
+    border: 1px solid var(--ppf-line) !important;
+  }
+  :root:not([pipplus]) #close:not([mac="true"]) {
+    right: 8px;
+  }
+  :root:not([pipplus]) #unpip:not([mac="true"]) {
+    right: calc(8px + var(--ppf-btn) + 6px);
+    left: auto;
+  }
+  :root:not([pipplus]) #close:hover {
+    background-color: rgba(232, 60, 80, 0.85);
+  }
+  :root:not([pipplus]) .panel .panel-controls-box {
+    background: rgba(20, 20, 28, 0.92);
+    border: 1px solid var(--ppf-line);
+    border-radius: 14px;
+  }
+}
