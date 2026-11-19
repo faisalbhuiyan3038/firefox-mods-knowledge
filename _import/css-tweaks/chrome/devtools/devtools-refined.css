@@ -1,0 +1,513 @@
+/* ═══════════════════════════════════════════════════════════════
+   FIREFOX DEVTOOLS - REFINED THEME
+   Structure & animations only — no hardcoded colors.
+   All colors live in your theme file (e.g. themes/theme-default.css)
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+   /* ━━━ Typography ━━━ */
+   /* Can use Monoid, Comic Code for leisure, but not using it since its bad for debugging */
+   /* --theme-font-family: 'Source Code Pro', 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace; */
+   --theme-monospace-font-family: 'JetBrains Mono', 'SF Mono', Menlo, Monaco, monospace;
+
+   /* ━━━ Animations & Transitions ━━━ */
+   --theme-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+   --theme-timing-smooth: cubic-bezier(0.4, 0, 0.2, 1);
+   --theme-duration-fast: 0.2s;
+   --theme-duration-normal: 0.3s;
+
+   /* ━━━ Reduced Spacing ━━━ */
+   --theme-space-xs: 3px;
+   --theme-space-sm: 6px;
+
+   /* ━━━ Border Radius ━━━ */
+   --theme-radius-sm: 4px;
+   --theme-radius-md: 6px;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SHARED INTERACTIVE STATE VARS
+   (theme files set the color values, these wire them up)
+   ═══════════════════════════════════════════════════════════════ */
+
+:root.theme-dark,
+:root.theme-light {
+   --theme-border-radius: 6px !important;
+   --theme-box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3) !important;
+   --theme-transition-duration: 0.2s !important;
+   --theme-transition-timing: cubic-bezier(0.4, 0, 0.2, 1) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   GLOBAL STYLES
+   ═══════════════════════════════════════════════════════════════ */
+
+.theme-body {
+   background: var(--theme-body-background) !important;
+   /* font-family: var(--theme-font-family) !important; */
+}
+
+/* ━━━ Smooth Scrolling ━━━ */
+* {
+   scrollbar-width: thin !important;
+   scrollbar-color: var(--theme-toolbar-active) transparent !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TABS & NAVIGATION
+   ═══════════════════════════════════════════════════════════════ */
+
+.devtools-tab,
+.devtools-sidebar-tabs tab {
+   border-radius: var(--theme-border-radius) var(--theme-border-radius) 0 0 !important;
+   transition: background-color var(--theme-transition-duration) var(--theme-transition-timing),
+      box-shadow var(--theme-transition-duration) var(--theme-transition-timing),
+      padding var(--theme-transition-duration) var(--theme-transition-timing) !important;
+   /* font-family: var(--theme-font-family); */
+   letter-spacing: 0.2px;
+}
+
+.devtools-tab.selected,
+.devtools-sidebar-tabs tab[selected] {
+   position: relative !important;
+   background-color: var(--theme-toolbar-hover) !important;
+}
+
+.devtools-tab.selected::after,
+.devtools-sidebar-tabs tab[selected]::after {
+   content: '' !important;
+   position: absolute !important;
+   bottom: 0 !important;
+   left: 0 !important;
+   right: 0 !important;
+   height: 2px !important;
+   background-color: var(--theme-highlight-blue) !important;
+   border-top: 0 solid transparent !important;
+   border-radius: 1px !important;
+   animation: slideInTab var(--theme-duration-normal) var(--theme-timing-function) !important;
+}
+
+@keyframes slideInTab {
+   from {
+      transform: scaleX(0);
+      opacity: 0;
+   }
+
+   to {
+      transform: scaleX(1);
+      opacity: 1;
+   }
+}
+
+.devtools-tab:hover {
+   padding: 3px !important;
+}
+
+.devtools-tab-line {
+   display: none;
+}
+
+/* ━━━ Tabs Menu Items ━━━ */
+.tabs .tabs-menu-item {
+   transition: background-color var(--theme-transition-duration) var(--theme-transition-timing),
+      box-shadow var(--theme-transition-duration) var(--theme-transition-timing),
+      padding var(--theme-transition-duration) var(--theme-transition-timing) !important;
+}
+
+.tabs .tabs-menu-item.is-active {
+   background-color: var(--theme-toolbar-hover) !important;
+}
+
+/* ━━━ Source Tabs (Debugger) ━━━ */
+.source-tab::before {
+   background-color: unset !important;
+}
+
+.source-tab.active {
+   background-color: var(--theme-toolbar-active) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOOLBARS & BUTTONS
+   ═══════════════════════════════════════════════════════════════ */
+
+.devtools-button,
+.devtools-toolbarbutton {
+   border-radius: 4px !important;
+   transition: all var(--theme-transition-duration) var(--theme-transition-timing) !important;
+   /* font-family: var(--theme-font-family); */
+}
+
+.devtools-tabbar-button:hover {
+   background-color: var(--theme-toolbar-hover) !important;
+   transform: translateY(-1px) !important;
+}
+
+.devtools-tabbar-button:active {
+   background-color: var(--theme-toolbar-active) !important;
+   transform: translateY(0) !important;
+}
+
+.devtools-button:hover,
+.devtools-toolbarbutton:hover {
+   background-color: var(--theme-toolbar-hover) !important;
+   transform: translateY(-1px) !important;
+}
+
+.devtools-button:active,
+.devtools-toolbarbutton:active {
+   background-color: var(--theme-toolbar-active) !important;
+   transform: translateY(0) !important;
+}
+
+/* ━━━ Toggle Buttons ━━━ */
+.devtools-togglebutton {
+   border-block: none !important;
+   padding: 4px 8px !important;
+   border-radius: 4px !important;
+   border: none !important;
+}
+
+.devtools-togglebutton[aria-pressed="true"] {
+   background-color: var(--theme-togglebutton-active) !important;
+   color: var(--theme-selection-color) !important;
+}
+
+.devtools-tabbar-button.checked {
+   color: var(--theme-selection-color) !important;
+}
+
+/* ━━━ Checkbox Containers ━━━ */
+.checkbox-container.menu-standard-padding {
+   background: var(--theme-checkbox-background) !important;
+   border-radius: 12px !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   PANELS & CONTAINERS
+   ═══════════════════════════════════════════════════════════════ */
+
+.panel-container {
+   background: var(--theme-panel-background) !important;
+   border-radius: 0 0 5px 5px !important;
+}
+
+/* ━━━ Code Mirror ━━━ */
+.CodeMirror,
+.inspector-tabpanel {
+   border-radius: var(--theme-border-radius) !important;
+   transition: opacity var(--theme-transition-duration) var(--theme-transition-timing) !important;
+   /* font-family: var(--theme-font-family) !important; */
+}
+
+.CodeMirror-line {
+   padding: 4px !important;
+}
+
+/* 1. Stop the parent container from forcing a solid color on everything */
+:root .tag-line[selected]:not(:has(.styleinspector-propertyeditor:focus)) :is(.editor, .editor.comment) {
+  color: var(--theme-text-color, inherit) !important;
+}
+
+/* 2. Force the individual syntax tokens back to their native theme variables */
+:root .tag-line[selected]:not(:has(.styleinspector-propertyeditor:focus)) .editor .tag {
+  color: var(--theme-highlight-blue) !important;
+}
+:root .tag-line[selected]:not(:has(.styleinspector-propertyeditor:focus)) .editor .attr-name {
+  color: var(--theme-highlight-red) !important;
+}
+:root .tag-line[selected]:not(:has(.styleinspector-propertyeditor:focus)) .editor .attr-value {
+  color: var(--theme-highlight-purple) !important;
+}
+/*:root .tag-line[selected]:not(:has(.styleinspector-propertyeditor:focus)) .editor .pseudo {
+  color: var(--theme-highlight-purple) !important;
+}*/
+
+/* ━━━ Tree Views ━━━ */
+.tree-row:hover,
+.devtools-list-item:hover {
+   transition: background-color var(--theme-transition-duration) var(--theme-transition-timing) !important;
+   background-color: var(--theme-toolbar-hover) !important;
+}
+
+.tag-line {
+   padding-block: 3px;
+}
+
+.theme-twisty {
+   opacity: var(--theme-twisty-opacity) !important;
+   transition: opacity var(--theme-transition-duration) var(--theme-transition-timing) !important;
+}
+
+.theme-twisty:hover {
+   opacity: 1 !important;
+}
+
+.theme-selected {
+    background-color: color-mix(in srgb, var(--theme-selection-background) 50%, transparent) !important;
+}
+
+.tree-node.focused {
+   background-color: var(--theme-toolbar-active) !important;
+}
+
+.tree .tree-node:not(.focused):hover {
+   background-color: var(--theme-toolbar-active) !important;
+   color: var(--theme-selection-color) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CONSOLE
+   ═══════════════════════════════════════════════════════════════ */
+
+.message {
+   padding: 4px;
+   border-top-color: var(--theme-message-border-color) !important;
+   transition: background-color var(--theme-duration-fast) var(--theme-timing-smooth) !important;
+   animation: messageSlideIn var(--theme-duration-normal) var(--theme-timing-function) !important;
+}
+
+@keyframes messageSlideIn {
+   from {
+      opacity: 0;
+      transform: translateX(-8px);
+   }
+
+   to {
+      opacity: 1;
+      transform: translateX(0);
+   }
+}
+
+.message:hover {
+   background-color: var(--theme-toolbar-hover) !important;
+}
+
+/* ━━━ Error Messages ━━━ */
+.message.error {
+   background: var(--console-error-background) !important;
+   border-left: 3px solid var(--console-error-border) !important;
+   color: var(--console-error-color) !important;
+   border-radius: var(--theme-radius-sm) !important;
+}
+
+.message.error:hover {
+   box-shadow: var(--console-error-glow) !important;
+}
+
+/* ━━━ Warning Messages ━━━ */
+.message.warn,
+.message.warning {
+   background: var(--console-warning-background) !important;
+   border-left: 3px solid var(--console-warning-border) !important;
+   color: var(--console-warning-color) !important;
+   border-radius: var(--theme-radius-sm) !important;
+}
+
+.message.warn:hover,
+.message.warning:hover {
+   box-shadow: var(--console-warning-glow) !important;
+}
+
+/* ━━━ Message Repeat Counter ━━━ */
+.message-repeats {
+   background-color: var(--theme-message-repeats-bg) !important;
+   color: var(--theme-message-repeats-color) !important;
+   border-radius: 12px !important;
+   padding: 2px 6px !important;
+   font-weight: 600 !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   NETWORK MONITOR
+   ═══════════════════════════════════════════════════════════════ */
+
+.network-monitor {
+   outline: 1px solid var(--theme-network-outline) !important;
+   border-radius: 0 0 5px 5px !important;
+}
+
+.network.message .network-info #response-panel {
+   height: 350px !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   INSPECTOR & RULES VIEW
+   ═══════════════════════════════════════════════════════════════ */
+
+.ruleview-rule-source-label {
+   color: var(--theme-ruleview-source-color) !important;
+}
+
+.ruleview-enableproperty {
+   appearance: auto !important;
+   margin-bottom: 2px !important;
+   cursor: pointer !important;
+   transition: transform var(--theme-duration-fast) var(--theme-timing-smooth) !important;
+}
+
+.ruleview-enableproperty:hover {
+   transform: scale(1.1) !important;
+}
+
+.ruleview-highlight {
+   background-color: var(--theme-ruleview-highlight) !important;
+}
+
+.ruleview-header {
+   background-color: var(--ruleview-header-background) !important;
+}
+
+.ruleview-expandable-header {
+   & button[aria-expanded] {
+      background-color: var(--ruleview-header-background) !important;
+   }
+}
+
+.accordion-header {
+   background-color: var(--ruleview-header-background) !important;
+}
+
+.stylesheet-system.splitview-nav>li.splitview-active {
+   background-color: var(--theme-toolbar-active) !important;
+}
+
+/* ━━━ Frame Links ━━━ */
+.frame-link-filename {
+   color: var(--theme-frame-link-color) !important;
+}
+
+.frame-link .frame-link-source {
+   color: var(--theme-frame-link-color) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SPLITTERS
+   ═══════════════════════════════════════════════════════════════ */
+
+.devtools-separator {
+   opacity: 0;
+}
+
+.split-box.vert>.splitter {
+   min-width: 10px !important;
+}
+
+.split-box.horz>.splitter {
+   min-height: 10px !important;
+}
+
+.devtools-side-splitter {
+   min-width: 10px !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   TOOLTIPS
+   ═══════════════════════════════════════════════════════════════ */
+
+.tooltip-container,
+.devtools-tooltip {
+   box-shadow: var(--theme-box-shadow) !important;
+   animation: tooltipFade 0.2s var(--theme-transition-timing) !important;
+   /* font-family: var(--theme-font-family); */
+}
+
+@keyframes tooltipFade {
+   from {
+      opacity: 0;
+      transform: translateY(5px);
+   }
+
+   to {
+      opacity: 1;
+      transform: translateY(0);
+   }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   CLOSE BUTTON (Special Animation)
+   ═══════════════════════════════════════════════════════════════ */
+
+#toolbox-close {
+   position: relative;
+}
+
+#toolbox-close::before {
+   content: "";
+   background-image: url("chrome://devtools/skin/images/close.svg");
+   background-size: contain;
+   background-repeat: no-repeat;
+   display: inline-block;
+   width: 24px;
+   height: 24px;
+   opacity: 1;
+   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   position: absolute;
+   top: 50%;
+   left: 50%;
+   transform: translate(-50%, -50%) scale(1);
+}
+
+#toolbox-close::after {
+   content: "👋";
+   font-size: 20px;
+   display: inline-block;
+   opacity: 0;
+   transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+   position: absolute;
+   top: 50%;
+   left: 50%;
+   transform: translate(-50%, -50%) scale(0);
+}
+
+#toolbox-close:hover::before {
+   transform: translate(-50%, -50%) scale(0);
+   opacity: 0;
+}
+
+#toolbox-close:hover::after {
+   transform: translate(-50%, -50%) scale(1);
+   opacity: 1;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   ACCESSIBILITY ENHANCEMENTS
+   ═══════════════════════════════════════════════════════════════ */
+
+*:focus-visible {
+   outline: 2px solid var(--theme-highlight-blue) !important;
+   outline-offset: 2px !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+   *,
+   *::before,
+   *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+   }
+}
+
+.cm-s-mozilla .cm-string,
+.cm-s-mozilla .cm-string-2,
+/* ------- cm6 ------- */
+:is(.cm-editor, .cm-highlighted) .tok-string,
+.variable-or-property .token-string,
+/* ------------------- */
+.CodeMirror-Tern-farg {
+   color: var(--js-var-or-property, initial) !important;
+}
+
+.devtools-monospace {
+   font-family: var(--theme-monospace-font-family) !important;
+}
+
+.webconsole-app .message.network .message-flex-body .message-body .url {
+   color: var(--webconsole-xhr-url-color, --theme-comment) !important;
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   END OF STYLESHEET
+   ═══════════════════════════════════════════════════════════════ */

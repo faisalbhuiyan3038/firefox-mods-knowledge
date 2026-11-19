@@ -1,0 +1,177 @@
+/* ═══════════════════════════════════════════════════════════════
+   DEVTOOLS THEME: Dracula
+   Based on the official Dracula palette by Zeno Rocha.
+   Includes both dark and light variants.
+   Pair with: @import url('./themes/theme-dracula.css');
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+   --dracula-background: #171C2A;
+   --dracula-current-line: #44475a;
+   --dracula-foreground: #f8f8f2;
+   --dracula-comment: #5cbaa9;
+   --dracula-black: #171C2A;
+
+   --dracula-cyan: #8be9fd;
+   --dracula-green: #50fa7b;
+   --dracula-orange: #ffb86c;
+   --dracula-pink: #FF79C6;
+   --dracula-purple: #bd93f9;
+   --dracula-red: #ff5555;
+   --dracula-yellow: #f1fa8c;
+
+   --dracula-bright-cyan: #a4ffff;
+   --dracula-bright-green: #69ff94;
+   --dracula-bright-pink: #d6acff;
+   --dracula-bright-purple: #ff92df;
+   --dracula-bright-red: #ff6e6e;
+   --dracula-bright-yellow: #ffffa5;
+
+   --dracula-console-text: #ffc5c5;
+
+   --ruleview-header-color: #242A3A;
+
+   --console-error-glow: 0 0 16px rgba(255, 85, 85, 0.35);
+   --console-warning-glow: 0 0 16px rgba(255, 184, 108, 0.35);
+}
+
+:root.theme-dark {
+   --theme-tab-toolbar-background: var(--dracula-black) !important;
+   --theme-toolbar-background: var(--dracula-background) !important;
+   --theme-selection-color: var(--dracula-foreground) !important;
+   --theme-splitter-color: var(--dracula-current-line) !important;
+   --theme-comment: var(--dracula-comment) !important;
+
+   --test-theme-body-background: var(--dracula-black) !important;
+   --theme-sidebar-background: var(--dracula-background) !important;
+   --theme-body-background: var(--dracula-black) !important;
+
+   --theme-body-color: var(--dracula-foreground) !important;
+   --theme-body-color-alt: #ffffff !important;
+   --theme-content-color1: var(--dracula-foreground) !important;
+   --theme-content-color2: #d8d8d2 !important;
+   --theme-content-color3: var(--dracula-comment) !important;
+
+   --theme-selection-background: rgba(68, 71, 90, 0.6) !important;
+   --theme-focus-outline-color: rgba(189, 147, 249, 0.5) !important;
+   --theme-toolbar-hover: rgba(68, 71, 90, 0.6) !important;
+   --theme-toolbar-active: rgba(98, 114, 164, 0.35) !important;
+   --theme-togglebutton-active: rgba(68, 71, 90, 0.8) !important;
+
+   --theme-highlight-blue: var(--dracula-pink) !important;
+   --theme-highlight-purple: var(--dracula-yellow) !important;
+   --theme-highlight-pink: var(--dracula-purple) !important;
+   --theme-highlight-red: var(--dracula-green) !important;
+   --theme-highlight-orange: var(--dracula-orange) !important;
+   --theme-highlight-lightorange: var(--dracula-bright-yellow) !important;
+   --theme-highlight-green: var(--dracula-comment) !important;
+   --theme-highlight-bluegrey: var(--dracula-cyan) !important;
+   --theme-highlight-yellow: var(--dracula-red) !important;
+
+   /* ━━━ Semantic UI ━━━ */
+   --theme-selected-background: var(--dracula-current-line) !important;
+   --theme-checkbox-background: var(--dracula-current-line) !important;
+   --theme-panel-background: rgba(68, 71, 90, 0.35) !important;
+   --theme-ruleview-source-color: var(--dracula-comment) !important;
+   --theme-frame-link-color: var(--dracula-comment) !important;
+   --theme-ruleview-highlight: rgba(139, 233, 253, 0.2) !important;
+   --theme-message-border-color: rgba(98, 114, 164, 0.5) !important;
+   --theme-network-outline: rgba(98, 114, 164, 0.6) !important;
+   --theme-message-repeats-bg: var(--dracula-purple) !important;
+   --theme-message-repeats-color: var(--dracula-background) !important;
+   --theme-twisty-opacity: 0.5 !important;
+
+   /* ---- Ruleview Header ----- */
+   --ruleview-header-background: var(--ruleview-header-color) !important;
+
+   /* ━━━ Console Messages ━━━ */
+   --console-error-color: var(--dracula-console-text) !important;
+   --console-error-border: rgba(255, 85, 85, 0.4) !important;
+   --console-error-background: rgba(255, 85, 85, 0.1) !important;
+   --theme-icon-error-color: var(--dracula-red) !important;
+
+   --console-warning-color: var(--dracula-bright-yellow) !important;
+   --console-warning-border: rgba(255, 184, 108, 0.4) !important;
+   --console-warning-background: rgba(255, 184, 108, 0.1) !important;
+   --theme-icon-warning-color: var(--dracula-orange) !important;
+
+   /* ━━━ Network Status Codes ━━━ */
+   --status-code-color-1xx: var(--dracula-comment) !important;
+   --status-code-color-2xx: var(--dracula-green) !important;
+   /* --status-code-color-redirect-or-cache: var(--dracula-cyan) !important; */
+   --status-code-color-4xx: var(--dracula-orange) !important;
+   --status-code-color-5xx: var(--dracula-red) !important;
+}
+
+/* ━━━ LIGHT ━━━
+   Dracula's official light counterpart is "Dracula PRO - Van Helsing".
+   This approximates that spirit: warm off-white bg, same accent hues
+   shifted darker for readability on light surfaces.
+━━━ */
+:root.theme-light {
+   --theme-tab-toolbar-background: #e9e9f0 !important;
+   --theme-toolbar-background: #f0f0f5 !important;
+   --theme-selection-color: #282a36 !important;
+   --theme-splitter-color: rgba(68, 71, 90, 0.2) !important;
+   --theme-comment: #6272a4 !important;
+
+   --test-theme-body-background: #f8f8f5 !important;
+   --theme-sidebar-background: #f2f2f7 !important;
+   --theme-body-background: #f8f8f5 !important;
+
+   --theme-body-color: #282a36 !important;
+   --theme-body-color-alt: #21222c !important;
+   --theme-content-color1: #21222c !important;
+   --theme-content-color2: #44475a !important;
+   --theme-content-color3: #6272a4 !important;
+
+   --theme-selection-background: rgba(189, 147, 249, 0.15) !important;
+   --theme-focus-outline-color: rgba(189, 147, 249, 0.35) !important;
+   --theme-toolbar-hover: rgba(98, 114, 164, 0.12) !important;
+   --theme-toolbar-active: rgba(98, 114, 164, 0.22) !important;
+   --theme-togglebutton-active: rgba(98, 114, 164, 0.16) !important;
+
+   /* ━━━ Syntax Highlighting (darkened for light bg) ━━━ */
+   --theme-highlight-blue: #0097b2 !important;
+   --theme-highlight-purple: #7b5ea7 !important;
+   --theme-highlight-pink: #c44d8d !important;
+   --theme-highlight-red: #cc3333 !important;
+   --theme-highlight-orange: #c97b2a !important;
+   --theme-highlight-lightorange: #b89a00 !important;
+   --theme-highlight-green: #277a3a !important;
+   --theme-highlight-bluegrey: #0085a1 !important;
+   --theme-highlight-yellow: #9a8c00 !important;
+
+   /* ━━━ Semantic UI ━━━ */
+   --theme-selected-background: #e4e4ef !important;
+   --theme-checkbox-background: #ebebf5 !important;
+   --theme-panel-background: rgba(209, 209, 230, 0.4) !important;
+   --theme-ruleview-source-color: #6272a4bd !important;
+   --theme-frame-link-color: #6272a4 !important;
+   --theme-ruleview-highlight: rgba(0, 151, 178, 0.15) !important;
+   --theme-message-border-color: rgba(98, 114, 164, 0.3) !important;
+   --theme-network-outline: rgba(98, 114, 164, 0.5) !important;
+   --theme-message-repeats-bg: #7b5ea7 !important;
+   --theme-message-repeats-color: #ffffff !important;
+   --theme-twisty-opacity: 0.5 !important;
+
+   /* ━━━ Console Messages ━━━ */
+   --console-error-color: #b02020 !important;
+   --console-error-border: rgba(176, 32, 32, 0.35) !important;
+   --console-error-background: rgba(176, 32, 32, 0.07) !important;
+   --theme-icon-error-color: #b02020 !important;
+
+   --console-warning-color: #8a5500 !important;
+   --console-warning-border: rgba(201, 123, 42, 0.35) !important;
+   --console-warning-background: rgba(201, 123, 42, 0.07) !important;
+   --theme-icon-warning-color: #8a5500 !important;
+
+   --console-error-glow: 0 0 14px rgba(176, 32, 32, 0.2);
+   --console-warning-glow: 0 0 14px rgba(201, 123, 42, 0.2);
+
+   /* ━━━ Network Status Codes ━━━ */
+   --status-code-color-1xx: #6272a4 !important;
+   --status-code-color-2xx: #277a3a !important;
+   --status-code-color-4xx: #c97b2a !important;
+   --status-code-color-5xx: #cc3333 !important;
+}
