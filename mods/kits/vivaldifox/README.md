@@ -59,8 +59,8 @@ install/install.sh --firefox /Applications/Firefox.app/Contents/Resources --prof
 ### By hand
 
 1. Copy `profile/chrome/vivaldifox/` to `<profile>/chrome/vivaldifox/`.
-2. Copy `install/config.js` to the Firefox application folder.
-3. Copy `install/config-prefs.js` to `<firefox>/defaults/pref/`.
+2. Copy the repo's shared loader [`loader/config.js`](../../../loader/config.js) to the Firefox application folder (or append its block to your existing `config.js`).
+3. Copy [`loader/config-prefs.js`](../../../loader/config-prefs.js) to `<firefox>/defaults/pref/`.
 4. Delete `<profile>/startupCache` (and the same folder under the local/cache profile path), then start Firefox.
 
 ### First run
@@ -308,7 +308,7 @@ Known weak points, most fragile first:
 ## Architecture
 
 ```
-install/                 config.js + config-prefs.js (the hook), install.ps1, install.sh
+install/                 install.ps1, install.sh (they install the repo's shared ../../../loader/)
 fallback/                userChrome.css + user.js for CSS-only mode
 profile/chrome/vivaldifox/
   chrome.manifest        registers chrome://vivaldifox/content/
@@ -371,7 +371,7 @@ VivaldiFox is licensed under the [Mozilla Public License 2.0](LICENSE).
 
 | Source | Licence | Use |
 |---|---|---|
-| [MrOtherGuy/fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) | MPL-2.0 | The profile-manifest loading pattern in `install/config.js` |
+| [MrOtherGuy/fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) | MPL-2.0 | The profile-manifest loading pattern in the shared `loader/config.js` |
 | [MrOtherGuy/firefox-csshacks](https://github.com/MrOtherGuy/firefox-csshacks) | MPL-2.0 | The transform-and-negative-margin technique in `look.autohide` |
 | [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) by Kazuhiko Arase | MIT | Vendored unmodified as `vendor/qrcode.js` |
 | Floorp, Zen Browser | MPL-2.0 | Concept reference for web panels and workspaces; no code copied |

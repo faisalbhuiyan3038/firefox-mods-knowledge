@@ -39,15 +39,14 @@ The presets work CSS-only. They are chosen with `-moz-pref("halo.devtools.preset
 
 The JS module needs an autoconfig loader. Use one of these:
 
-- **No loader yet:** copy `loader/config.js` next to `firefox.exe` and `loader/defaults/pref/config-prefs.js` into `<install>/defaults/pref/`. This needs admin rights.
-- **Already have a `config.js`** (fx-autoconfig, Sine, a custom one): append the `try { … }` block from [`loader/config.js`](loader/config.js) to your file.
+- **Use the repo's shared loader** (recommended): follow [`loader/README.md`](../../../loader/README.md). It boots `chrome://halo/content/boot.sys.mjs`, which imports `halo.sys.mjs`, and serves every other kit too. This needs admin rights once.
 - **fx-autoconfig:** alternatively, copy `chrome/halo/js/halo.sys.mjs` into `chrome/JS/`.
 
 With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
 
 ## Settings page
 
-With the JS module loaded through `loader/config.js`, every switch below also has a settings page:
+With the JS module loaded through the shared loader, every switch below also has a settings page:
 
 - **Tools › Halo DevTools Settings** (press <kbd>Alt</kbd> to show the menu bar),
 - <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> with DevTools focused,
@@ -119,10 +118,10 @@ chrome/
     modules/*.css              structural modules (each gated by its own pref)
     presets/<name>.css         one per look: token overrides + signature details + @font-face
     presets/shared/floating.css  floating-pane layout shared by glass and daylight
+    js/boot.sys.mjs            entry point for the shared loader (imports halo.sys.mjs)
     js/halo.sys.mjs            JS mods: pref defaults, devtools document watcher, features, Tools menu item
     js/options/                settings page (chrome://halo/content/options/options.html)
     fonts/<preset>/            bundled variable woff2 fonts + their OFL licences
-loader/                        standalone autoconfig loader
 install.ps1                    profile installer
 test/                          real-browser harness + fixture page
 ```

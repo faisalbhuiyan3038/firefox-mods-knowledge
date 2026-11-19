@@ -2,7 +2,7 @@
 
 A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It gives the window a new look and more controls, and it brings subtitles that sites draw in HTML (goplay.su, JW Player, Playerjs, Kodik, custom players) into PiP. Stock Firefox can't show those.
 
-It loads the same way as VivaldiFox and Halo: a small autoconfig block in `config.js`, merged next to any other loader. fx-autoconfig is not needed.
+It loads through the repo's [shared loader](../../../loader/README.md), the same one VivaldiFox and Halo use, merged next to any other loader in `config.js`. fx-autoconfig is not needed.
 
 ## What you get
 
@@ -44,8 +44,8 @@ Close Firefox, then run from an **Administrator** PowerShell. The hook goes into
 .\install\install.ps1 -FirefoxDir "C:\Program Files\Firefox Nightly" -ProfileDir <path>
 ```
 
-- If a `config.js` already exists (VivaldiFox, Halo, fx-autoconfig…), the PiP Plus block is appended between `// >>> pipplus-begin` / `// <<< pipplus-end` markers. A `.pipplus-backup` copy is kept, and the file's BOM is preserved.
-- `-Uninstall` removes exactly what was added: `config.js` and `userChrome.css` come back byte for byte.
+- The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `.pipplus-backup` copy is kept, and the file's BOM is preserved. An old `pipplus-begin` block from earlier versions is removed.
+- `-Uninstall` removes the mod and the userChrome.css section. The shared loader stays, because other kits may use it; it does nothing without `<profile>/chrome/pipplus`.
 - `-CssOnly` installs only the userChrome.css restyle, with no privileged JS and no new features. Set `toolkit.legacyUserProfileCustomizations.stylesheets = true`. The CSS also stays installed in full mode as a fallback, and switches itself off while the JS is running.
 
 ### Without the loader: userscript
@@ -83,7 +83,7 @@ Set `pipplus.debug = true`, or use **Save debug report** in the PiP settings. Ea
 ## Layout
 
 ```
-install/            config.js (hook), config-prefs.js, install.ps1
+install/            install.ps1 (installs the repo's shared ../../../loader/)
 fallback/           userChrome.css (CSS-only restyle)
 profile/chrome/pipplus/
   boot.sys.mjs      prefs, native PiP prefs, attaches to every player.xhtml

@@ -5,11 +5,13 @@
 .DESCRIPTION
   Two things get installed:
     1. The mod itself         -> <profile>\chrome\pipplus\          (no admin needed)
-    2. A tiny autoconfig hook -> <firefox>\config.js + defaults\pref (admin needed under Program Files)
+    2. The repo's shared loader (..\..\..\loader\config.js) -> <firefox>\config.js + defaults\pref
+       (admin needed under Program Files). One loader serves every kit in this repo.
 
-  The hook is merged, never overwritten: if another loader (fx-autoconfig,
-  VivaldiFox, Halo, Sine, an enterprise config...) already owns config.js,
-  the PiP Plus block is appended between marker comments and a backup is kept.
+  The loader is merged, never overwritten: if another loader (fx-autoconfig,
+  Sine, an enterprise config...) already owns config.js, the shared block is
+  appended between marker comments and a backup is kept. An old per-kit
+  "pipplus" block from earlier versions is removed.
   Run once per Firefox install folder (Release, Beta/Developer Edition,
   Nightly, ESR): the hook is per install, the mod is per profile.
 
@@ -30,8 +32,11 @@ param(
 )
 $ErrorActionPreference = "Stop"
 $Root = Split-Path -Parent $PSScriptRoot
-$Begin = "// >>> pipplus-begin"
-$End = "// <<< pipplus-end"
+$Begin = "// >>> fmk-loader-begin"   # shared loader: <repo>/loader/config.js
+$End = "// <<< fmk-loader-end"
+$OldBegin = "// >>> pipplus-begin"  # legacy per-kit hook, removed on install/uninstall
+$OldEnd = "// <<< pipplus-end"
+$LoaderDir = Join-Path $Root "..\..\..\loader"
 $FallbackBegin = "/* pipplus-fallback */"
 $FallbackEnd = "/* pipplus-fallback-end */"
 
@@ -77,16 +82,18 @@ $userChrome = Join-Path $chrome "userChrome.css"
 
 # Install appends "`n<block>`n"; these patterns remove exactly that, so an
 # uninstall gives back the file byte for byte.
-function Get-BlockPattern { return "(?s)\n" + [regex]::Escape($Begin) + ".*?" + [regex]::Escape($End) + "\n" }
+function Get-BlockPattern([string]$B = $Begin, [string]$E = $End) { return "(?s)\n" + [regex]::Escape($B) + ".*?" + [regex]::Escape($E) + "\n" }
 function Get-FallbackPattern { return "(?s)\n" + [regex]::Escape($FallbackBegin) + ".*?" + [regex]::Escape($FallbackEnd) + "\n" }
 
+# Removes only the legacy per-kit hook. The shared loader block stays: other kits may use it,
+# and it does nothing once <profile>\chrome\pipplus is gone.
 function Remove-Hook {
   if (-not (Test-Path $FirefoxDir)) { return }
   $prefDir = Join-Path $FirefoxDir "defaults\pref"
   foreach ($f in Get-ChildItem $FirefoxDir -Filter "*.js" -File) {
     $file = Read-Text $f.FullName
-    if ($file.Text -notmatch [regex]::Escape($Begin)) { continue }
-    $text = $file.Text -replace (Get-BlockPattern), ""
+    if ($file.Text -notmatch [regex]::Escape($OldBegin)) { continue }
+    $text = $file.Text -replace (Get-BlockPattern $OldBegin $OldEnd), ""
     # If only the mandatory first-line comment is left, the file was ours alone.
     if (($text -replace '(?m)^\s*//.*$', '').Trim() -eq "") {
       Remove-Item $f.FullName -Confirm:$false
@@ -124,6 +131,7 @@ if ($Uninstall) {
   Remove-Fallback
   try { Remove-Hook } catch { Write-Warning "Could not edit $FirefoxDir (run elevated to remove the hook): $($_.Exception.Message)" }
   Clear-StartupCache
+  Write-Host "The shared loader in $FirefoxDir\config.js was left in place for other kits; loader\README.md explains how to remove it."
   Write-Host "Uninstalled. pipplus.* prefs can be reset in about:config; debug reports (if any) are in $ProfileDir\pipplus-debug."
   return
 }
@@ -167,11 +175,11 @@ foreach ($f in Get-ChildItem $prefDir -Filter "*.js" -File) {
   if ($t -match 'pref\(\s*"general\.config\.sandbox_enabled"\s*,\s*false') { $hasSandboxOff = $true }
 }
 $cfg = Join-Path $FirefoxDir $cfgName
-$ourBlock = ((Get-Content (Join-Path $PSScriptRoot "config.js") -Raw) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
+$ourBlock = ((Get-Content (Join-Path $LoaderDir "config.js") -Raw) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
 
 if (Test-Path $cfg) {
   $file = Read-Text $cfg
-  $text = $file.Text
+  $text = $file.Text -replace (Get-BlockPattern $OldBegin $OldEnd), ""
   if ($text -match [regex]::Escape($Begin)) {
     $text = $text -replace (Get-BlockPattern), ""
   } else {
@@ -179,13 +187,13 @@ if (Test-Path $cfg) {
     Write-Host "Existing $cfgName found (another loader). Backup: $cfgName.pipplus-backup"
   }
   Write-Text $cfg ($text + "`n" + $ourBlock.Trim() + "`n") $file.Bom
-  Write-Host "Merged the PiP Plus hook into $cfg"
+  Write-Host "Merged the shared loader into $cfg"
 } else {
-  Copy-Item (Join-Path $PSScriptRoot "config.js") $cfg
+  Copy-Item (Join-Path $LoaderDir "config.js") $cfg
   Write-Host "Installed $cfg"
 }
 if (-not $hasAutoconfig) {
-  Copy-Item (Join-Path $PSScriptRoot "config-prefs.js") (Join-Path $prefDir "config-prefs.js")
+  Copy-Item (Join-Path $LoaderDir "config-prefs.js") (Join-Path $prefDir "config-prefs.js")
   Write-Host "Installed defaults\pref\config-prefs.js"
 } elseif (-not $hasSandboxOff) {
   Write-Text (Join-Path $prefDir "pipplus-prefs.js") "// PiP Plus: privileged loader code needs the autoconfig sandbox off.`npref(`"general.config.sandbox_enabled`", false);`n"
