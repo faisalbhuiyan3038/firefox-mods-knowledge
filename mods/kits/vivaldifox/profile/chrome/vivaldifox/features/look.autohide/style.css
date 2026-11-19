@@ -1,0 +1,58 @@
+/* L5 hide UI. Technique adapted from MrOtherGuy's autohide_toolbox.css
+   (firefox-csshacks, MPL-2.0): slide the toolbox out with a transform and pull
+   the content up with a negative margin, so nothing is removed from the DOM. */
+
+/* Full hide: everything goes; the shortcut (or command) brings it back. */
+:root[vfx-ui-hidden="full"] #navigator-toolbox,
+:root[vfx-ui-hidden] #vfx-statusbar,
+:root[vfx-ui-hidden] #vfx-panels {
+  display: none !important;
+}
+
+/* Hover reveal: a 4px strip stays at the top edge as the hot zone. */
+:root[vfx-ui-hidden="hover"] #navigator-toolbox {
+  position: relative;
+  z-index: 10;
+  margin-bottom: calc(4px - var(--vfx-toolbox-height, 80px));
+  transform: translateY(calc(4px - 100%));
+  opacity: 0;
+  transition: transform 0.16s ease-out, opacity 0.16s;
+}
+:root[vfx-ui-hidden="hover"] #navigator-toolbox:is(:hover, :focus-within),
+:root[vfx-ui-hidden="hover"][vfx-ui-popup] #navigator-toolbox,
+:root[vfx-ui-hidden="hover"][customizing] #navigator-toolbox {
+  transform: none;
+  opacity: 1;
+}
+:root[vfx-ui-hidden="hover"][customizing] #navigator-toolbox {
+  margin-bottom: 0;
+}
+
+/* While it overlays the page, the toolbox must be opaque. With the default
+   theme the toolbox itself has no background (the window paints it), so on
+   its own it would be see-through over the page and unreadable. Layers, top
+   to bottom: a theme header image if any, the theme's toolbox colour, the
+   toolbar colour, and an opaque system colour as the last resort. */
+/* #main-window raises specificity above look.background / look.accent. */
+:root#main-window[vfx-ui-hidden="hover"] #navigator-toolbox {
+  background-color: Canvas !important;
+  background-image:
+    var(--lwt-header-image, none),
+    linear-gradient(var(--toolbox-bgcolor, transparent), var(--toolbox-bgcolor, transparent)),
+    linear-gradient(var(--toolbar-bgcolor, transparent), var(--toolbar-bgcolor, transparent)) !important;
+  background-position: right top, 0 0, 0 0 !important;
+  background-repeat: no-repeat !important;
+  background-size: auto, 100% 100%, 100% 100% !important;
+  color: var(--toolbox-textcolor, var(--toolbar-color, CanvasText));
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+/* With a window background image, the overlaid toolbox shows the same part of
+   the image the window would (fixed attachment), over the opaque layers. */
+:root#main-window[vfx-ui-hidden="hover"][vfx-window-bg] #navigator-toolbox {
+  background-image:
+    var(--vfx-window-bg),
+    linear-gradient(var(--toolbox-bgcolor, transparent), var(--toolbox-bgcolor, transparent)) !important;
+  background-attachment: fixed, scroll !important;
+  background-position: center, 0 0 !important;
+  background-size: cover, 100% 100% !important;
+}
