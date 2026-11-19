@@ -1,0 +1,132 @@
+# PiP Plus
+
+A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It gives the window a new look and more controls, and it brings subtitles that sites draw in HTML (goplay.su, JW Player, Playerjs, Kodik, custom players) into PiP. Stock Firefox can't show those.
+
+It loads the same way as VivaldiFox and Halo: a small autoconfig block in `config.js`, merged next to any other loader. fx-autoconfig is not needed.
+
+## What you get
+
+| | |
+|---|---|
+| **Look** | Frosted control bar, round buttons, accent-colored play button, page title, smooth auto-hide, compact mode |
+| **Timeline** | Full-width scrubber with hover time, buffered range and loop region; click the time to switch between elapsed and remaining; LIVE badge with jump-to-live |
+| **Speed** | 0.25–3× panel with presets and slider; `[` `]` step, `\` resets |
+| **Skipping** | Configurable step (5/10/15/30 s) for the seek buttons and ←/→; double-click the left or right third of the window to skip; mouse wheel = volume, Shift+wheel = seek |
+| **A-B loop** | `L` sets A, then B, then clears; the region shows on the timeline |
+| **Snapshot** | `S` copies the current frame to the clipboard and saves a PNG to Downloads (unavailable on DRM video) |
+| **Window** | Snap to corners (buttons or Ctrl+Arrows), size presets S/M/L/XL |
+| **Video** | Fit / Fill (crop) / Stretch, zoom up to 200% |
+| **Subtitles** | Page subtitles in PiP; size, background, raise, font, color; sync offset when the subtitle file can be read; `C` toggles; Shift+↑/↓ raises |
+| **Settings** | Gear button in the PiP window; everything also lives under `pipplus.*` in about:config |
+
+## How the subtitle fix works
+
+Firefox PiP only shows WebVTT tracks in "showing" mode, plus captions on a few sites Mozilla wrote wrappers for. Most streaming sites draw captions as HTML over the video, so PiP never sees them.
+
+PiP Plus loads a frame script into the PiP window's own `<browser>`. That browser always runs in the same process as the original video, so the script reaches the video through Firefox's built-in `PictureInPicture` actor. Runtime JSWindowActors are refused in web content processes on Firefox 159+, which is why it uses a frame script instead. The script runs `content/subtitle-core.js` in a content-script-style sandbox and feeds each line to PiP's own caption renderer. The core finds the subtitle text in one of three ways:
+
+1. **track:** a `<track>` the player keeps in "hidden" mode and renders itself (Video.js, Plyr, Shaka…).
+2. **dom:** the element the player draws captions into. It is found either by a known selector (JW Player's `.jw-captions` on goplay.su) or by watching which element near the video keeps changing its text while the video plays. The second method covers Playerjs's unnamed `<pjsdiv>`s. It works in cross-site player iframes too.
+3. **file:** `.vtt`, `.srt` or `.ass` files the page downloaded, seen through the Resource Timing API, parsed and timed against `currentTime`. This is used when captions are drawn on a canvas, or when you set a sync offset.
+
+If Firefox already shows a real WebVTT track, or a site wrapper supplies captions, PiP Plus steps aside.
+
+**Tested on goplay.su** in Firefox 160, in a normal browser. Cloudflare blocks automated browsers, so the test couldn't run under automation. The bridge locked onto `.jw-captions` about 4 s after PiP opened and stayed in sync.
+
+## Install (Windows)
+
+Close Firefox, then run from an **Administrator** PowerShell. The hook goes into the Firefox install folder.
+
+```powershell
+.\install\install.ps1 -ListProfiles
+.\install\install.ps1 -ProfileDir "$env:APPDATA\Mozilla\Firefox\Profiles\<your profile>"
+# Other channels: once per install folder
+.\install\install.ps1 -FirefoxDir "C:\Program Files\Firefox Nightly" -ProfileDir <path>
+```
+
+- If a `config.js` already exists (VivaldiFox, Halo, fx-autoconfig…), the PiP Plus block is appended between `// >>> pipplus-begin` / `// <<< pipplus-end` markers. A `.pipplus-backup` copy is kept, and the file's BOM is preserved.
+- `-Uninstall` removes exactly what was added: `config.js` and `userChrome.css` come back byte for byte.
+- `-CssOnly` installs only the userChrome.css restyle, with no privileged JS and no new features. Set `toolkit.legacyUserProfileCustomizations.stylesheets = true`. The CSS also stays installed in full mode as a fallback, and switches itself off while the JS is running.
+
+### Without the loader: userscript
+
+`userscript/pipplus-subtitles.user.js` (Violentmonkey or Tampermonkey) runs the same subtitle core. It writes each line into a real "PiP Plus" text track, which Firefox PiP shows natively, and hides that track on the page with `::cue`. Rebuild it with `node tools/build-userscript.mjs`.
+
+## Prefs (`about:config`)
+
+| Pref | Default | |
+|---|---|---|
+| `pipplus.enabled` | true | Master switch (live; restores the stock player) |
+| `pipplus.accent` | `#8b7cff` | Accent color |
+| `pipplus.compact` / `pipplus.title` | false / true | Compact bar / show page title |
+| `pipplus.skip` | 10 | Seek step in seconds |
+| `pipplus.wheel` / `pipplus.dblseek` | true / true | Wheel volume/seek; double-click sides to skip |
+| `pipplus.speed` / `pipplus.loop` / `pipplus.snapshot` | true | Show those buttons |
+| `pipplus.fit` / `pipplus.zoom` | `contain` / 100 | `contain`, `cover`, `fill`; zoom % |
+| `pipplus.subs.bridge` | true | Bring page subtitles into PiP |
+| `pipplus.subs.size` / `.bg` / `.lift` | 100 / 65 / 0 | Size %, background opacity %, extra height (vh) |
+| `pipplus.subs.offset` | 0 | Sync offset in ms (file mode) |
+| `pipplus.subs.font` / `.color` | `system-ui` / `#ffffff` | Subtitle font and color |
+| `pipplus.debug` | false | Write reports + screenshots to `<profile>/pipplus-debug/` |
+
+PiP Plus also turns on Firefox's own optional PiP controls on the default branch while enabled: scrubber, seek, audio slider, fullscreen, keyboard and text tracks. Explicit user values still win.
+
+## Debugging a site
+
+Set `pipplus.debug = true`, or use **Save debug report** in the PiP settings. Each report records:
+- the player frame's URL
+- which subtitle source was chosen
+- the caption element's HTML and the other candidates
+- any subtitle files seen
+- the recent lines, a bridge log, and a PNG of the PiP window
+
+## Layout
+
+```
+install/            config.js (hook), config-prefs.js, install.ps1
+fallback/           userChrome.css (CSS-only restyle)
+profile/chrome/pipplus/
+  boot.sys.mjs      prefs, native PiP prefs, attaches to every player.xhtml
+  core/             scope.sys.mjs (undo stack), prefs.sys.mjs
+  player/           controller.sys.mjs, settings.sys.mjs, pip.css, expose.js
+  content/          player-frame.js (frame script), subtitle-core.js (shared)
+  icons/
+userscript/         glue.js + built pipplus-subtitles.user.js
+test/               Marionette harness, fixtures, run.mjs
+```
+
+## Testing
+
+```
+node test/serve.mjs              # fixture server on :8811
+node test/run.mjs stable         # needs .test/fx-stable (a private Firefox copy)
+node test/run.mjs nightly
+```
+
+The suite opens PiP on four fixture pages and checks that the subtitle line reaches PiP from each source:
+- Playerjs-style DOM captions
+- a hidden track
+- an SRT drawn on a canvas
+- a cross-site iframe player
+
+It then runs 38 feature checks: seeking, skip step, speed, A-B loop, wheel volume, settings, live prefs, snapshot, corner snap, and disable/re-enable without leftovers.
+
+Current result: **51/51 on Firefox 160 (Release) and 51/51 on Firefox 162 (Nightly).**
+
+Note: on Windows, Hyper-V often reserves TCP 2753–2852, so the harness uses Marionette port 7830.
+
+## Roadmap (from the design concepts)
+
+Ideas from the [five scenario concepts](https://claude.ai/artifact/9FnU4HoJUETrH5s3eNZ7vi) that are not built yet:
+- Cinema: ambient glow sampled from the frame; a next-episode card.
+- Study: chapter ticks on the timeline; `N` to save a timestamped note.
+- Live: a "seconds behind live" readout; 1.1× catch-up mode.
+- Focus: ghost opacity with click-through while idle.
+- Audio: auto-collapse into an audio bar; waveform scrubber; media-session next/previous; sleep timer.
+
+## Known limits
+
+- DRM video (Netflix-style EME) can't be snapshotted, and its frames can't be read.
+- Subtitles drawn on a `<canvas>` work only when the subtitle file is downloadable (file mode).
+- goplay.su's `subs.vtt` endpoint doesn't return plain WebVTT, so the sync offset has nothing to act on there. Its DOM captions work.
+- macOS and Linux need the hook placed by hand. There is no `install.sh` yet; the steps match `install.ps1`.

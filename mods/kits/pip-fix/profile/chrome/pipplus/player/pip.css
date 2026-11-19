@@ -1,0 +1,765 @@
+/* This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. */
+
+/*
+ * PiP Plus player skin. Loaded as an author sheet into
+ * chrome://global/content/pictureinpicture/player.xhtml while
+ * :root[pipplus] is set. Restyles Firefox's own controls and lays out the
+ * ones PiP Plus adds (.pp-*). Visibility follows Firefox's own states:
+ * #controls[showing] / [keying] / [donthide] and :hover.
+ */
+
+:root[pipplus] {
+  --pp-accent: #8b7cff;
+  --pp-glass: rgba(16, 16, 22, 0.58);
+  --pp-glass-strong: rgba(20, 20, 28, 0.9);
+  --pp-line: rgba(255, 255, 255, 0.12);
+  --pp-dim: rgba(255, 255, 255, 0.72);
+  --pp-hover: rgba(255, 255, 255, 0.14);
+  --pp-btn: clamp(24px, 8.5vmin, 34px);
+  --pp-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --pp-bar-gap: 10px;
+}
+
+/* ---------------------------------------------------------------- visibility */
+
+:root[pipplus] #controls-bottom,
+:root[pipplus] .pp-title {
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 180ms linear, transform 220ms var(--pp-ease);
+}
+:root[pipplus] .pp-title {
+  transform: translateY(-6px);
+}
+:root[pipplus] #controls:is([showing], [keying], [donthide]) :is(#controls-bottom, .pp-title),
+:root[pipplus] body:not(:fullscreen) #controls:hover :is(#controls-bottom, .pp-title) {
+  opacity: 1;
+  transform: none;
+}
+/* Items inside the bar follow the bar's opacity instead of fading separately. */
+:root[pipplus] #controls-bottom .control-item {
+  opacity: 1 !important;
+}
+:root[pipplus] #controls-bottom .control-button:disabled {
+  fill-opacity: 0.35;
+}
+
+/* Softer, taller gradient so the bar reads on bright video. */
+:root[pipplus] #controls-bottom-gradient {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.35) 45%, transparent);
+  height: min(160px, 55vh);
+}
+:root[pipplus] #controls::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--resize-margin)) calc(-1 * var(--resize-margin)) auto;
+  height: min(90px, 30vh);
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent);
+  opacity: 0;
+  transition: opacity 180ms linear;
+  pointer-events: none;
+}
+:root[pipplus]:not([pp-notitle]) #controls:is([showing], [keying], [donthide])::before,
+:root[pipplus]:not([pp-notitle]) body:not(:fullscreen) #controls:hover::before {
+  opacity: 1;
+}
+
+/* ---------------------------------------------------------------- top bar */
+
+:root[pipplus] :is(#close, #unpip, .pp-gear) {
+  top: 8px;
+  width: var(--pp-btn);
+  height: var(--pp-btn);
+  min-width: 0;
+  max-width: none;
+  border-radius: 50%;
+  background-color: var(--pp-glass);
+  fill: #fff;
+  background-size: 50%;
+  border: 1px solid var(--pp-line) !important;
+  position: absolute;
+  backdrop-filter: blur(10px);
+}
+:root[pipplus] :is(#close, #unpip, .pp-gear):is(:hover, :focus-visible) {
+  background-color: rgba(255, 255, 255, 0.24);
+}
+:root[pipplus] #close {
+  right: 8px;
+  left: auto;
+}
+:root[pipplus] #close:hover {
+  background-color: rgba(232, 60, 80, 0.85);
+}
+:root[pipplus] #unpip {
+  right: calc(8px + var(--pp-btn) + 6px);
+  left: auto;
+}
+:root[pipplus] .pp-gear {
+  right: calc(8px + 2 * (var(--pp-btn) + 6px));
+  background-image: url("chrome://global/skin/icons/settings.svg");
+  -moz-context-properties: fill, fill-opacity;
+}
+/* macOS keeps the traffic-light order: close on the left. */
+:root[pipplus] #close[mac="true"] {
+  left: 8px;
+  right: auto;
+}
+:root[pipplus] #unpip[mac="true"] {
+  left: calc(8px + var(--pp-btn) + 6px);
+  right: auto;
+}
+:root[pipplus] #unpip[mac="true"] ~ .pp-gear {
+  right: 8px;
+}
+:root[pipplus] :is(#close, #unpip, .pp-gear):is(:hover, :focus-visible)::after {
+  font-size: 11px;
+}
+
+.pp-title {
+  position: absolute;
+  top: 12px;
+  left: 14px;
+  right: calc(3 * (var(--pp-btn) + 6px) + 18px);
+  color: #fff;
+  font: menu;
+  font-size: clamp(11px, 3.4vmin, 14px);
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
+  pointer-events: none;
+  -moz-window-dragging: drag;
+}
+:root[pp-notitle] .pp-title,
+:root[pipplus] #unpip[mac="true"] ~ .pp-title {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- bottom bar */
+
+:root[pipplus] #controls-bottom {
+  left: var(--pp-bar-gap);
+  right: var(--pp-bar-gap);
+  bottom: var(--pp-bar-gap);
+  width: auto;
+  box-sizing: border-box;
+  padding: 4px 8px 6px;
+  border-radius: 16px;
+  background: var(--pp-glass);
+  border: 1px solid var(--pp-line);
+  backdrop-filter: blur(16px) saturate(150%);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+}
+
+:root[pipplus] .controls-bottom-upper {
+  margin: 0;
+  width: 100%;
+  height: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* Our timeline replaces the native range input when the video has a duration. */
+:root[pipplus][pp-timeline] .scrubber-no-drag {
+  display: none;
+}
+:root[pipplus]:not([pp-timeline]) .pp-timeline {
+  display: none;
+}
+
+:root[pipplus] .controls-bottom-lower {
+  /* Sides grow to their content but never overlap the centered transport. */
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr);
+  align-items: center;
+  margin: 0;
+  gap: 6px;
+}
+:root[pipplus] .start-controls,
+:root[pipplus] .end-controls {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+}
+:root[pipplus] .end-controls {
+  justify-content: flex-end;
+}
+:root[pipplus] .center-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+
+:root[pipplus] #controls-bottom .control-button {
+  width: var(--pp-btn);
+  height: var(--pp-btn);
+  min-width: 0;
+  max-width: none;
+  flex: none;
+  border-radius: 10px;
+  background-size: 54%;
+}
+:root[pipplus] #controls-bottom .control-button:hover:enabled {
+  background-color: var(--pp-hover);
+}
+:root[pipplus] #playpause {
+  width: calc(var(--pp-btn) * 1.2) !important;
+  height: calc(var(--pp-btn) * 1.2) !important;
+  border-radius: 50% !important;
+  background-color: var(--pp-accent) !important;
+  background-size: 46% !important;
+  box-shadow: 0 2px 10px color-mix(in srgb, var(--pp-accent) 45%, transparent);
+}
+:root[pipplus] #playpause:hover {
+  filter: brightness(1.12);
+}
+:root[pipplus] :is(#seekBackward, #seekForward) {
+  background-size: 62% !important;
+}
+
+/* The native timestamp is replaced by .pp-time (elapsed/remaining toggle). */
+:root[pipplus] #timestamp {
+  display: none !important;
+}
+/* Native speed button is replaced by .pp-speed (wider range, all versions). */
+:root[pipplus] #playbackRate {
+  display: none !important;
+}
+:root[pipplus] #audio-scrubber {
+  width: clamp(40px, 12vw, 80px);
+  &::-moz-range-progress {
+    background-color: var(--pp-accent);
+  }
+  &::-moz-range-thumb {
+    width: 10px;
+    height: 10px;
+  }
+}
+
+/* ---------------------------------------------------------------- timeline */
+
+.pp-timeline {
+  position: relative;
+  flex: 1;
+  height: 18px;
+  cursor: pointer;
+  -moz-window-dragging: no-drag;
+  touch-action: none;
+}
+.pp-tl-track {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: 4px;
+  margin-top: -2px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.22);
+  overflow: hidden;
+  transition: height 120ms var(--pp-ease), margin 120ms var(--pp-ease);
+}
+.pp-timeline:hover .pp-tl-track,
+.pp-timeline[dragging] .pp-tl-track {
+  height: 6px;
+  margin-top: -3px;
+}
+.pp-tl-buf,
+.pp-tl-prog,
+.pp-tl-loop {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 0;
+}
+.pp-tl-buf {
+  background: rgba(255, 255, 255, 0.3);
+}
+.pp-tl-prog {
+  background: var(--pp-accent);
+}
+.pp-tl-loop {
+  background: color-mix(in srgb, var(--pp-accent) 45%, #fff);
+  opacity: 0.55;
+  z-index: 1;
+}
+.pp-tl-loop[hidden] {
+  display: none;
+}
+.pp-tl-thumb {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--pp-accent) 55%, transparent);
+  transform: scale(0);
+  transition: transform 120ms var(--pp-ease);
+  pointer-events: none;
+}
+.pp-timeline:hover .pp-tl-thumb,
+.pp-timeline[dragging] .pp-tl-thumb {
+  transform: scale(1);
+}
+.pp-tl-tip {
+  position: absolute;
+  bottom: 20px;
+  transform: translateX(-50%);
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: var(--pp-glass-strong);
+  color: #fff;
+  font: menu;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 100ms linear;
+}
+.pp-timeline:hover .pp-tl-tip,
+.pp-timeline[dragging] .pp-tl-tip {
+  opacity: 1;
+}
+/* Our elements get no native hover tooltip text box. */
+:root[pipplus] :is(.pp-timeline, .pp-title, .pp-time)::after {
+  content: none !important;
+}
+
+.pp-live {
+  display: none;
+  appearance: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 2px 7px;
+  font: menu;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #fff;
+  background: #e5304f;
+  cursor: pointer;
+  -moz-window-dragging: no-drag;
+}
+.pp-live::before {
+  content: "● ";
+}
+:root[pp-live] .pp-live {
+  display: inline-block;
+  margin-inline-start: auto;
+}
+.pp-live::after {
+  content: none !important;
+}
+
+/* ---------------------------------------------------------------- buttons */
+
+.pp-time {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font: menu;
+  font-size: clamp(10px, 3.2vmin, 12.5px);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  padding: 4px 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  -moz-window-dragging: no-drag;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-time:hover {
+  background: var(--pp-hover);
+}
+
+:root[pipplus] .pp-speed {
+  width: auto !important;
+  min-width: var(--pp-btn) !important;
+  padding: 0 6px;
+  color: #fff;
+  font: menu;
+  font-size: clamp(10px, 3.2vmin, 12px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+:root[pipplus] .pp-speed[changed] {
+  color: var(--pp-accent);
+}
+:root[pipplus] .pp-loop {
+  background-image: url("chrome://pipplus/content/icons/loop.svg");
+}
+:root[pipplus] .pp-loop[state="a"] {
+  fill: color-mix(in srgb, var(--pp-accent) 60%, #fff);
+  background-color: var(--pp-hover);
+}
+:root[pipplus] .pp-loop[state="on"] {
+  fill: var(--pp-accent);
+  background-color: color-mix(in srgb, var(--pp-accent) 22%, transparent);
+}
+:root[pipplus] .pp-shot {
+  background-image: url("chrome://pipplus/content/icons/camera.svg");
+}
+:root[pipplus] .pp-speed[hidden],
+:root[pipplus] .pp-loop[hidden],
+:root[pipplus] .pp-shot[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- panels */
+
+:root[pipplus] .panel .panel-controls-box,
+.pp-panel {
+  background: var(--pp-glass-strong) !important;
+  border: 1px solid var(--pp-line) !important;
+  backdrop-filter: blur(18px);
+  border-radius: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+:root[pipplus] .panel {
+  bottom: calc(var(--pp-btn) * 2.2 + 24px);
+}
+:root[pipplus] .panel .arrow {
+  display: none;
+}
+:root[pipplus] #settings moz-toggle {
+  --toggle-background-color-pressed: var(--pp-accent);
+}
+
+.pp-panel {
+  position: absolute;
+  z-index: 10;
+  box-sizing: border-box;
+  color: #fff;
+  font: menu;
+  font-size: 12px;
+  padding: 10px 12px;
+  -moz-window-dragging: no-drag;
+  user-select: none;
+  overflow: auto;
+  scrollbar-width: thin;
+  animation: pp-pop 160ms var(--pp-ease);
+}
+.pp-panel[hidden] {
+  display: none;
+}
+@keyframes pp-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+.pp-speed-panel {
+  right: 14px;
+  bottom: calc(var(--pp-btn) * 2.2 + 24px);
+  width: min(240px, calc(100vw - 28px));
+  max-height: calc(100vh - 100px);
+}
+.pp-settings-panel {
+  top: calc(var(--pp-btn) + 16px);
+  right: 8px;
+  width: min(300px, calc(100vw - 16px));
+  max-height: calc(100vh - var(--pp-btn) - 24px);
+}
+.pp-sec + .pp-sec {
+  border-top: 1px solid var(--pp-line);
+  margin-top: 8px;
+  padding-top: 6px;
+}
+.pp-sec-title {
+  margin: 2px 0 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pp-dim);
+}
+.pp-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 26px;
+}
+.pp-head {
+  font-weight: 700;
+  font-size: 13px;
+}
+.pp-accent-text,
+.pp-val {
+  color: var(--pp-accent);
+  font-variant-numeric: tabular-nums;
+}
+.pp-label {
+  display: flex;
+  flex-direction: column;
+}
+.pp-hint,
+.pp-note {
+  color: var(--pp-dim);
+  font-size: 10.5px;
+}
+.pp-note {
+  display: block;
+  margin: 2px 0 4px;
+}
+.pp-keys {
+  margin-top: 8px;
+  line-height: 1.5;
+}
+
+.pp-toggle {
+  cursor: pointer;
+}
+.pp-toggle input {
+  appearance: none;
+  width: 30px;
+  height: 17px;
+  margin: 0;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.2);
+  position: relative;
+  cursor: pointer;
+  flex: none;
+  transition: background 150ms;
+}
+.pp-toggle input::before {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: #fff;
+  transition: transform 150ms var(--pp-ease);
+}
+.pp-toggle input:checked {
+  background: var(--pp-accent);
+}
+.pp-toggle input:checked::before {
+  transform: translateX(13px);
+}
+
+.pp-range {
+  appearance: none;
+  width: 100%;
+  margin: 2px 0 6px;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+  &::-moz-range-track {
+    height: 4px;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.2);
+  }
+  &::-moz-range-progress {
+    height: 4px;
+    border-radius: 4px;
+    background: var(--pp-accent);
+  }
+  &::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border: 0;
+    border-radius: 50%;
+    background: #fff;
+  }
+}
+
+.pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.pp-chip,
+.pp-seg button,
+.pp-stepper button,
+.pp-corners button,
+.pp-btn {
+  appearance: none;
+  border: 0;
+  color: #fff;
+  font: menu;
+  font-size: 11.5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  padding: 4px 8px;
+  cursor: pointer;
+}
+.pp-chip:hover,
+.pp-seg button:hover,
+.pp-stepper button:hover,
+.pp-corners button:hover,
+.pp-btn:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.pp-chip[active],
+.pp-seg button[active] {
+  background: var(--pp-accent);
+  color: #fff;
+}
+.pp-chip {
+  flex: 1 0 calc(20% - 4px);
+}
+.pp-seg {
+  display: flex;
+  gap: 2px;
+  background: rgba(255, 255, 255, 0.06);
+  border-radius: 8px;
+  padding: 2px;
+}
+.pp-seg button {
+  background: transparent;
+  padding: 3px 8px;
+}
+.pp-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.pp-stepper .pp-val {
+  min-width: 58px;
+  text-align: center;
+  cursor: pointer;
+}
+.pp-stepper button {
+  width: 24px;
+  padding: 3px 0;
+}
+.pp-corners {
+  display: grid;
+  grid-template-columns: repeat(2, 28px);
+  gap: 3px;
+}
+.pp-corners button {
+  padding: 2px 0;
+}
+.pp-select {
+  appearance: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+  border: 0;
+  border-radius: 7px;
+  padding: 3px 8px;
+  font: menu;
+  font-size: 11.5px;
+}
+.pp-select option {
+  background: #222;
+}
+.pp-swatches {
+  display: flex;
+  gap: 5px;
+}
+.pp-swatch {
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--c) content-box;
+  padding: 1px;
+  cursor: pointer;
+}
+.pp-swatch[active] {
+  border-color: #fff;
+}
+.pp-foot {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+/* ---------------------------------------------------------------- toast */
+
+.pp-toast {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%) scale(0.96);
+  max-width: 80vw;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--pp-glass-strong);
+  border: 1px solid var(--pp-line);
+  color: #fff;
+  font: menu;
+  font-size: clamp(11px, 3.6vmin, 14px);
+  font-weight: 600;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 160ms linear, transform 160ms var(--pp-ease);
+  z-index: 20;
+}
+.pp-toast[show] {
+  opacity: 1;
+  transform: translate(-50%, -50%);
+}
+
+/* ---------------------------------------------------------------- compact */
+
+:root[pp-compact] {
+  --pp-btn: clamp(22px, 7vmin, 28px);
+  --pp-bar-gap: 6px;
+}
+:root[pp-compact] #controls-bottom {
+  padding: 2px 6px 3px;
+  border-radius: 12px;
+}
+:root[pp-compact] :is(#seekBackward, #seekForward, .pp-loop, .pp-shot, #audio-scrubber) {
+  display: none !important;
+}
+:root[pp-compact] .pp-title {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- small windows */
+
+@media (width <= 820px) {
+  :root[pipplus] #audio-scrubber {
+    display: none;
+  }
+}
+@media (width <= 560px) {
+  :root[pipplus] :is(.pp-loop, .pp-shot) {
+    display: none !important;
+  }
+}
+@media (width <= 420px) {
+  :root[pipplus] .pp-speed {
+    display: none !important;
+  }
+  :root[pipplus] .pp-time {
+    font-size: 10px;
+  }
+}
+@media (width <= 340px) {
+  :root[pipplus] .pp-time,
+  :root[pipplus] .pp-title {
+    display: none;
+  }
+  :root[pipplus] {
+    --pp-bar-gap: 4px;
+  }
+}
+@media (height <= 200px) {
+  :root[pipplus] .controls-bottom-upper {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion) {
+  :root[pipplus] * {
+    transition: none !important;
+    animation: none !important;
+  }
+}

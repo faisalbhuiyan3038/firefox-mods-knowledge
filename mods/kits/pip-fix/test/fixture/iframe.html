@@ -1,0 +1,7 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Fixture: cross-site player iframe</title></head>
+<body style="margin:0;background:#222">
+<p style="color:#ccc;font:14px sans-serif">Outer page (localhost). The player below is on 127.0.0.1, a different site, so it runs out of process.</p>
+<iframe id="f" width="980" height="560" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>
+<script>document.getElementById("f").src = location.href.replace("localhost", "127.0.0.1").replace("iframe.html", "playerjs.html");</script>
+</body></html>

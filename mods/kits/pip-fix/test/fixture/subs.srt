@@ -1,0 +1,240 @@
+1
+00:00:00,000 --> 00:00:01,000
+Line 1: the quick brown fox
+
+2
+00:00:02,000 --> 00:00:03,000
+Line 2: the lazy dog sleeps
+
+3
+00:00:04,000 --> 00:00:05,000
+Line 3: the silver moon rises
+
+4
+00:00:06,000 --> 00:00:07,000
+Line 4: the river runs north
+
+5
+00:00:08,000 --> 00:00:09,000
+Line 5: the paper boats float
+
+6
+00:00:10,000 --> 00:00:11,000
+Line 6: the night train hums
+
+7
+00:00:12,000 --> 00:00:13,000
+Line 7: the quick brown fox
+
+8
+00:00:14,000 --> 00:00:15,000
+Line 8: the lazy dog sleeps
+
+9
+00:00:16,000 --> 00:00:17,000
+Line 9: the silver moon rises
+
+10
+00:00:18,000 --> 00:00:19,000
+Line 10: the river runs north
+
+11
+00:00:20,000 --> 00:00:21,000
+Line 11: the paper boats float
+
+12
+00:00:22,000 --> 00:00:23,000
+Line 12: the night train hums
+
+13
+00:00:24,000 --> 00:00:25,000
+Line 13: the quick brown fox
+
+14
+00:00:26,000 --> 00:00:27,000
+Line 14: the lazy dog sleeps
+
+15
+00:00:28,000 --> 00:00:29,000
+Line 15: the silver moon rises
+
+16
+00:00:30,000 --> 00:00:31,000
+Line 16: the river runs north
+
+17
+00:00:32,000 --> 00:00:33,000
+Line 17: the paper boats float
+
+18
+00:00:34,000 --> 00:00:35,000
+Line 18: the night train hums
+
+19
+00:00:36,000 --> 00:00:37,000
+Line 19: the quick brown fox
+
+20
+00:00:38,000 --> 00:00:39,000
+Line 20: the lazy dog sleeps
+
+21
+00:00:40,000 --> 00:00:41,000
+Line 21: the silver moon rises
+
+22
+00:00:42,000 --> 00:00:43,000
+Line 22: the river runs north
+
+23
+00:00:44,000 --> 00:00:45,000
+Line 23: the paper boats float
+
+24
+00:00:46,000 --> 00:00:47,000
+Line 24: the night train hums
+
+25
+00:00:48,000 --> 00:00:49,000
+Line 25: the quick brown fox
+
+26
+00:00:50,000 --> 00:00:51,000
+Line 26: the lazy dog sleeps
+
+27
+00:00:52,000 --> 00:00:53,000
+Line 27: the silver moon rises
+
+28
+00:00:54,000 --> 00:00:55,000
+Line 28: the river runs north
+
+29
+00:00:56,000 --> 00:00:57,000
+Line 29: the paper boats float
+
+30
+00:00:58,000 --> 00:00:59,000
+Line 30: the night train hums
+
+31
+00:01:00,000 --> 00:01:01,000
+Line 31: the quick brown fox
+
+32
+00:01:02,000 --> 00:01:03,000
+Line 32: the lazy dog sleeps
+
+33
+00:01:04,000 --> 00:01:05,000
+Line 33: the silver moon rises
+
+34
+00:01:06,000 --> 00:01:07,000
+Line 34: the river runs north
+
+35
+00:01:08,000 --> 00:01:09,000
+Line 35: the paper boats float
+
+36
+00:01:10,000 --> 00:01:11,000
+Line 36: the night train hums
+
+37
+00:01:12,000 --> 00:01:13,000
+Line 37: the quick brown fox
+
+38
+00:01:14,000 --> 00:01:15,000
+Line 38: the lazy dog sleeps
+
+39
+00:01:16,000 --> 00:01:17,000
+Line 39: the silver moon rises
+
+40
+00:01:18,000 --> 00:01:19,000
+Line 40: the river runs north
+
+41
+00:01:20,000 --> 00:01:21,000
+Line 41: the paper boats float
+
+42
+00:01:22,000 --> 00:01:23,000
+Line 42: the night train hums
+
+43
+00:01:24,000 --> 00:01:25,000
+Line 43: the quick brown fox
+
+44
+00:01:26,000 --> 00:01:27,000
+Line 44: the lazy dog sleeps
+
+45
+00:01:28,000 --> 00:01:29,000
+Line 45: the silver moon rises
+
+46
+00:01:30,000 --> 00:01:31,000
+Line 46: the river runs north
+
+47
+00:01:32,000 --> 00:01:33,000
+Line 47: the paper boats float
+
+48
+00:01:34,000 --> 00:01:35,000
+Line 48: the night train hums
+
+49
+00:01:36,000 --> 00:01:37,000
+Line 49: the quick brown fox
+
+50
+00:01:38,000 --> 00:01:39,000
+Line 50: the lazy dog sleeps
+
+51
+00:01:40,000 --> 00:01:41,000
+Line 51: the silver moon rises
+
+52
+00:01:42,000 --> 00:01:43,000
+Line 52: the river runs north
+
+53
+00:01:44,000 --> 00:01:45,000
+Line 53: the paper boats float
+
+54
+00:01:46,000 --> 00:01:47,000
+Line 54: the night train hums
+
+55
+00:01:48,000 --> 00:01:49,000
+Line 55: the quick brown fox
+
+56
+00:01:50,000 --> 00:01:51,000
+Line 56: the lazy dog sleeps
+
+57
+00:01:52,000 --> 00:01:53,000
+Line 57: the silver moon rises
+
+58
+00:01:54,000 --> 00:01:55,000
+Line 58: the river runs north
+
+59
+00:01:56,000 --> 00:01:57,000
+Line 59: the paper boats float
+
+60
+00:01:58,000 --> 00:01:59,000
+Line 60: the night train hums
+
