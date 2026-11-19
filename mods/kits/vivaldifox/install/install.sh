@@ -10,13 +10,17 @@
 #   macOS:  /Applications/Firefox.app/Contents/Resources
 # Flatpak/Snap builds have a read-only application folder: use --css-only
 # there, or a tarball build from mozilla.org.
-# The hook is merged into an existing config.js (another loader) rather than
-# overwriting it; a backup is kept.
+# The repo's shared loader (../../../loader/config.js) is merged into an existing
+# config.js (another loader) rather than overwriting it; a backup is kept.
+# An old per-kit "vivaldifox" block from earlier versions is removed.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BEGIN="// >>> vivaldifox-begin"
-END="// <<< vivaldifox-end"
+LOADER="$ROOT/../../../loader"
+BEGIN="// >>> fmk-loader-begin"
+END="// <<< fmk-loader-end"
+OLD_BEGIN="// >>> vivaldifox-begin"
+OLD_END="// <<< vivaldifox-end"
 FX="" PROFILE="" CSS_ONLY=0 UNINSTALL=0
 
 while [ $# -gt 0 ]; do
@@ -46,12 +50,13 @@ clear_cache() {
   rm -rf "$HOME/.cache/mozilla/firefox/$name/startupCache" "$HOME/Library/Caches/Firefox/Profiles/$name/startupCache" 2>/dev/null || true
 }
 
+# Removes only the legacy per-kit hook; the shared loader stays for other kits.
 remove_hook() {
   [ -n "$FX" ] && [ -d "$FX" ] || return 0
   for f in "$FX"/*.js; do
     [ -f "$f" ] || continue
-    grep -qF "$BEGIN" "$f" || continue
-    strip_block "$f" "$BEGIN" "$END" > "$f.tmp"
+    grep -qF "$OLD_BEGIN" "$f" || continue
+    strip_block "$f" "$OLD_BEGIN" "$OLD_END" > "$f.tmp"
     if [ -z "$(grep -v '^[[:space:]]*//' "$f.tmp" | tr -d '[:space:]')" ]; then
       rm -f "$f" "$f.tmp"
       if [ -f "$FX/defaults/pref/config-prefs.js" ] && grep -q "VivaldiFox autoconfig bootstrap" "$FX/defaults/pref/config-prefs.js"; then rm -f "$FX/defaults/pref/config-prefs.js"; fi
@@ -72,6 +77,7 @@ if [ "$UNINSTALL" = 1 ]; then
   fi
   remove_hook || echo "Could not edit $FX (try with sudo)." >&2
   clear_cache
+  echo "The shared loader in $FX/config.js was left in place for other kits; loader/README.md explains how to remove it."
   echo "Uninstalled. Notes/sessions stay in $PROFILE/vivaldifox-data."
   exit 0
 fi
@@ -113,22 +119,23 @@ done
 CFG="$FX/$CFG_NAME"
 
 if [ -f "$CFG" ]; then
-  if grep -qF "$BEGIN" "$CFG"; then
-    strip_block "$CFG" "$BEGIN" "$END" > "$CFG.tmp"
+  strip_block "$CFG" "$OLD_BEGIN" "$OLD_END" > "$CFG.old"
+  if grep -qF "$BEGIN" "$CFG.old"; then
+    strip_block "$CFG.old" "$BEGIN" "$END" > "$CFG.tmp"
   else
     cp "$CFG" "$CFG.vivaldifox-backup"
     echo "Existing $CFG_NAME found (another loader). Backup: $CFG_NAME.vivaldifox-backup"
-    cp "$CFG" "$CFG.tmp"
+    cp "$CFG.old" "$CFG.tmp"
   fi
-  { cat "$CFG.tmp"; echo; tail -n +2 "$ROOT/install/config.js"; } > "$CFG.new"
-  mv "$CFG.new" "$CFG"; rm -f "$CFG.tmp"
-  echo "Merged the VivaldiFox hook into $CFG"
+  { cat "$CFG.tmp"; echo; tail -n +2 "$LOADER/config.js"; } > "$CFG.new"
+  mv "$CFG.new" "$CFG"; rm -f "$CFG.tmp" "$CFG.old"
+  echo "Merged the shared loader into $CFG"
 else
-  cp "$ROOT/install/config.js" "$CFG"
+  cp "$LOADER/config.js" "$CFG"
   echo "Installed $CFG"
 fi
 if [ "$HAS_AUTOCONFIG" = 0 ]; then
-  cp "$ROOT/install/config-prefs.js" "$PREFDIR/config-prefs.js"
+  cp "$LOADER/config-prefs.js" "$PREFDIR/config-prefs.js"
   echo "Installed defaults/pref/config-prefs.js"
 elif [ "$HAS_SANDBOX_OFF" = 0 ]; then
   printf '// VivaldiFox: privileged loader code needs the autoconfig sandbox off.\npref("general.config.sandbox_enabled", false);\n' > "$PREFDIR/vivaldifox-prefs.js"

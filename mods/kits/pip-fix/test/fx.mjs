@@ -23,9 +23,9 @@ const PORT = 7830; // 2753-2852 is often reserved by Hyper-V on Windows
 const [cmd, ...rest] = process.argv.slice(2);
 
 function installMod(appDir, profile) {
-  fs.copyFileSync(path.join(ROOT, "install", "config.js"), path.join(appDir, "config.js"));
+  fs.copyFileSync(path.join(ROOT, "..", "..", "..", "loader", "config.js"), path.join(appDir, "config.js"));
   fs.mkdirSync(path.join(appDir, "defaults", "pref"), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, "install", "config-prefs.js"), path.join(appDir, "defaults", "pref", "config-prefs.js"));
+  fs.copyFileSync(path.join(ROOT, "..", "..", "..", "loader", "config-prefs.js"), path.join(appDir, "defaults", "pref", "config-prefs.js"));
   const dst = path.join(profile, "chrome");
   fs.rmSync(path.join(dst, "pipplus"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "profile", "chrome"), dst, { recursive: true });
