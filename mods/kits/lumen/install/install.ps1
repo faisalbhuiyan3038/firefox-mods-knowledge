@@ -43,6 +43,11 @@ function Get-Profiles {
   return $out
 }
 
+# Firefox needs config.js to start with "//", so write UTF-8 without a BOM (Windows PowerShell 5.1
+# Set-Content -Encoding utf8 adds one) and read as UTF-8 (Get-Content defaults to ANSI).
+function Read-Text([string]$Path) { $t = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8); return $t.TrimStart([char]0xFEFF) }
+function Write-Text([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false))) }
+
 if ($ListProfiles -or -not $ProfileDir) {
   Write-Host "Firefox profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
   Get-Profiles | ForEach-Object { Write-Host ("  {0,-28} {1}" -f $_.Name, $_.Path) }
@@ -89,23 +94,23 @@ try {
 # Respect another autoconfig's file name if one is set up.
 $cfgName = "config.js"; $hasAutoconfig = $false; $hasSandboxOff = $false
 foreach ($f in Get-ChildItem $prefDir -Filter "*.js" -File) {
-  $t = Get-Content $f.FullName -Raw
+  $t = Read-Text $f.FullName
   if ($t -match 'pref\(\s*"general\.config\.filename"\s*,\s*"([^"]+)"') { $cfgName = $Matches[1]; $hasAutoconfig = $true }
   if ($t -match 'pref\(\s*"general\.config\.sandbox_enabled"\s*,\s*false') { $hasSandboxOff = $true }
 }
 $cfg = Join-Path $FirefoxDir $cfgName
-$block = ((Get-Content (Join-Path $LoaderDir "config.js") -Raw) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
+$block = ((Read-Text (Join-Path $LoaderDir "config.js")) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
 $pattern = "(?s)\r?\n?" + [regex]::Escape($Begin) + ".*?" + [regex]::Escape($End) + "\r?\n?"
 
 if (Test-Path $cfg) {
-  $text = Get-Content $cfg -Raw
+  $text = Read-Text $cfg
   if ($text -match [regex]::Escape($Begin)) {
     $text = $text -replace $pattern, "`n"
   } else {
     Copy-Item $cfg "$cfg.lumen-backup" -Force
     Write-Host "Existing $cfgName found (another loader). Backup: $cfgName.lumen-backup"
   }
-  Set-Content -Path $cfg -Value ($text.TrimEnd() + "`n" + $block.Trim() + "`n") -Encoding utf8
+  Write-Text $cfg ($text.TrimEnd() + "`n" + $block.Trim() + "`n")
   Write-Host "Merged the shared loader into $cfg"
 } else {
   Copy-Item (Join-Path $LoaderDir "config.js") $cfg
@@ -115,7 +120,7 @@ if (-not $hasAutoconfig) {
   Copy-Item (Join-Path $LoaderDir "config-prefs.js") (Join-Path $prefDir "config-prefs.js")
   Write-Host "Installed defaults\pref\config-prefs.js"
 } elseif (-not $hasSandboxOff) {
-  Set-Content (Join-Path $prefDir "lumen-prefs.js") "// Lumen: privileged loader code needs the autoconfig sandbox off.`npref(`"general.config.sandbox_enabled`", false);" -Encoding utf8
+  Write-Text (Join-Path $prefDir "lumen-prefs.js") "// Lumen: privileged loader code needs the autoconfig sandbox off.`npref(`"general.config.sandbox_enabled`", false);"
   Write-Host "Added defaults\pref\lumen-prefs.js (autoconfig sandbox off)"
 }
 

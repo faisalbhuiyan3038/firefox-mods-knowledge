@@ -10,7 +10,7 @@ const save = () => Store.write("archive", archive);
 
 function sweep(win, hours) {
   const gB = win.gBrowser, cutoff = Date.now() - hours * 3600e3;
-  const old = [...gB.tabs].filter(t => !t.pinned && !t.selected && !t.multiselected && !t.group && !t.hasAttribute("soundplaying")
+  const old = [...gB.tabs].filter(t => !t.pinned && !t.hidden && !t.selected && !t.multiselected && !t.group && !t.hasAttribute("soundplaying")
     && !t.closing && t.lastAccessed && t.lastAccessed < cutoff
     && !/^about:(blank|newtab|home)$/.test(t.linkedBrowser?.currentURI?.spec || "about:blank"));
   if (!old.length) return;

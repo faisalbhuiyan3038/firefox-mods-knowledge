@@ -4,7 +4,7 @@
 //   node test/fx.mjs setup [stable|nightly] [--from <dir>]   copy an installed Firefox into .test/
 //   node test/fx.mjs start [stable|nightly] [--keep] [--no-mod]
 //   node test/fx.mjs eval  "<chrome-context JS function body>"   (or @file.js)
-//   node test/fx.mjs aeval "<async body; call resolve(v)>"       (or @file.js)
+//   node test/fx.mjs aeval "<async body; call resolve(v)>"       (or @file.js; FX_TIMEOUT=ms to wait longer)
 //   node test/fx.mjs shot  out.png
 //   node test/fx.mjs stop
 //
@@ -29,8 +29,10 @@ function installMod(appDir, profile) {
   fs.mkdirSync(path.join(res, "defaults", "pref"), { recursive: true });
   fs.copyFileSync(path.join(ROOT, "..", "..", "..", "loader", "config-prefs.js"), path.join(res, "defaults", "pref", "config-prefs.js"));
   const dst = path.join(profile, "chrome");
-  fs.rmSync(path.join(dst, "vivaldifox"), { recursive: true, force: true });
-  fs.cpSync(path.join(ROOT, "profile", "chrome"), dst, { recursive: true });
+  // FX_KIT=<kit folder> installs another kit that uses the shared loader (e.g. Lumen).
+  const kit = process.env.FX_KIT ? path.resolve(process.env.FX_KIT) : ROOT;
+  for (const name of fs.readdirSync(path.join(kit, "profile", "chrome"))) fs.rmSync(path.join(dst, name), { recursive: true, force: true });
+  fs.cpSync(path.join(kit, "profile", "chrome"), dst, { recursive: true });
 }
 
 async function session() {
@@ -118,7 +120,7 @@ if (cmd === "setup") {
 } else if (cmd === "eval" || cmd === "aeval") {
   const m = await session();
   try {
-    const v = await m.exec(body(rest[0]), rest.slice(1).map(a => { try { return JSON.parse(a); } catch { return a; } }), { async: cmd === "aeval" });
+    const v = await m.exec(body(rest[0]), rest.slice(1).map(a => { try { return JSON.parse(a); } catch { return a; } }), { async: cmd === "aeval", timeout: Number(process.env.FX_TIMEOUT) || 30000 });
     console.log(typeof v === "string" ? v : JSON.stringify(v, null, 1));
   } catch (e) {
     console.error("ERR", e.stack);

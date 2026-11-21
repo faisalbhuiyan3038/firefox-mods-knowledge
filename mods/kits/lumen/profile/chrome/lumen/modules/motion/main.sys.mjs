@@ -23,7 +23,8 @@ export default {
       scope.listen(gB.tabContainer, "TabSelect", e => {
         const tab = e.target, prev = e.detail?.previousTab;
         const inSplit = t => !!t.closest("tab-split-view-wrapper");
-        if (!prev || inSplit(tab) || inSplit(prev)) return; // split views stay put
+        // Split views stay put; Peek animates its own card.
+        if (!prev || inSplit(tab) || inSplit(prev) || tab.hasAttribute("lumen-peek") || prev.hasAttribute("lumen-peek")) return;
         const panel = gB.getPanel(tab.linkedBrowser);
         const dir = Math.sign(tab.elementIndex - prev.elementIndex) || 1;
         const off = mode === "slide" ? (vertical() ? `translateY(${dir * 18}px)` : `translateX(${dir * 28}px)`) : "none";
@@ -106,6 +107,23 @@ export default {
     // Tab group collapse/expand.
     for (const type of ["TabGroupExpand", "TabGroupCollapse"]) {
       scope.listen(win, type, e => animate(e.target.querySelector?.(".tab-group-label") || e.target, [{ scale: 0.92 }, { scale: 1 }], { duration: ms(220) }));
+    }
+
+    // Hover-expanding sidebar: Firefox swaps widths instantly. Reveal the new width with a
+    // clip instead of animating width, so nothing reflows mid-animation.
+    const sidebar = doc.getElementById("sidebar-container");
+    if (sidebar) {
+      const collapsed = () => parseFloat(win.getComputedStyle(doc.getElementById("tabbrowser-tabbox")).getPropertyValue("--sidebar-launcher-collapsed-width")) || 52;
+      const mo = new win.MutationObserver(() => {
+        if (!root.hasAttribute("sidebar-expand-on-hover") || !sidebar.hasAttribute("sidebar-launcher-expanded")) return;
+        const w = sidebar.getBoundingClientRect().width, c = collapsed();
+        if (w <= c) return;
+        const end = sidebar.hasAttribute("sidebar-positionend");
+        const from = end ? `inset(0 0 0 ${w - c}px round 16px)` : `inset(0 ${w - c}px 0 0 round 16px)`;
+        animate(sidebar, [{ clipPath: from }, { clipPath: "inset(0 0 0 0 round 16px)" }], { duration: ms(200) });
+      });
+      mo.observe(sidebar, { attributes: true, attributeFilter: ["sidebar-launcher-expanded"] });
+      scope.add(() => mo.disconnect());
     }
   },
 };

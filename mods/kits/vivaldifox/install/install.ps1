@@ -53,6 +53,11 @@ function Get-Profiles {
   return $out
 }
 
+# Firefox needs config.js to start with "//", so write UTF-8 without a BOM (Windows PowerShell 5.1
+# Set-Content -Encoding utf8 adds one) and read as UTF-8 (Get-Content defaults to ANSI).
+function Read-Text([string]$Path) { $t = [IO.File]::ReadAllText($Path, [Text.Encoding]::UTF8); return $t.TrimStart([char]0xFEFF) }
+function Write-Text([string]$Path, [string]$Text) { [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false))) }
+
 if ($ListProfiles -or -not $ProfileDir) {
   Write-Host "Firefox profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
   Get-Profiles | ForEach-Object { Write-Host ("  {0,-28} {1}" -f $_.Name, $_.Path) }
@@ -73,9 +78,9 @@ function Get-BlockPattern([string]$B = $Begin, [string]$E = $End) { return "(?s)
 function Remove-Hook {
   $cfgs = @()
   $prefDir = Join-Path $FirefoxDir "defaults\pref"
-  if (Test-Path $FirefoxDir) { $cfgs = Get-ChildItem $FirefoxDir -Filter "*.js" -File | Where-Object { (Get-Content $_.FullName -Raw) -match [regex]::Escape($OldBegin) } }
+  if (Test-Path $FirefoxDir) { $cfgs = Get-ChildItem $FirefoxDir -Filter "*.js" -File | Where-Object { (Read-Text $_.FullName) -match [regex]::Escape($OldBegin) } }
   foreach ($f in $cfgs) {
-    $text = (Get-Content $f.FullName -Raw) -replace (Get-BlockPattern $OldBegin $OldEnd), "`n"
+    $text = (Read-Text $f.FullName) -replace (Get-BlockPattern $OldBegin $OldEnd), "`n"
     # If only the mandatory first-line comment is left, the file was ours alone.
     if (($text -replace '(?m)^\s*//.*$', '').Trim() -eq "") {
       Remove-Item $f.FullName -Confirm:$false
@@ -83,7 +88,7 @@ function Remove-Hook {
       if ((Test-Path $ours) -and ((Get-Content $ours -Raw) -match "VivaldiFox autoconfig bootstrap")) { Remove-Item $ours -Confirm:$false }
       Write-Host "Removed $($f.Name) (it contained only the VivaldiFox hook)."
     } else {
-      Set-Content -Path $f.FullName -Value $text.TrimEnd() -Encoding utf8
+      Write-Text $f.FullName ($text.TrimEnd())
       Write-Host "Removed the VivaldiFox block from $($f.Name); the other loader in it is untouched."
     }
   }
@@ -145,22 +150,22 @@ try {
 # Is some other autoconfig already set up? Respect its file name.
 $cfgName = "config.js"; $hasAutoconfig = $false; $hasSandboxOff = $false
 foreach ($f in Get-ChildItem $prefDir -Filter "*.js" -File) {
-  $t = Get-Content $f.FullName -Raw
+  $t = Read-Text $f.FullName
   if ($t -match 'pref\(\s*"general\.config\.filename"\s*,\s*"([^"]+)"') { $cfgName = $Matches[1]; $hasAutoconfig = $true }
   if ($t -match 'pref\(\s*"general\.config\.sandbox_enabled"\s*,\s*false') { $hasSandboxOff = $true }
 }
 $cfg = Join-Path $FirefoxDir $cfgName
-$ourBlock = ((Get-Content (Join-Path $LoaderDir "config.js") -Raw) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
+$ourBlock = ((Read-Text (Join-Path $LoaderDir "config.js")) -split "`r?`n" | Select-Object -Skip 1) -join "`n"
 
 if (Test-Path $cfg) {
-  $text = (Get-Content $cfg -Raw) -replace (Get-BlockPattern $OldBegin $OldEnd), "`n"
+  $text = (Read-Text $cfg) -replace (Get-BlockPattern $OldBegin $OldEnd), "`n"
   if ($text -match [regex]::Escape($Begin)) {
     $text = $text -replace (Get-BlockPattern), "`n"
   } else {
     Copy-Item $cfg "$cfg.vivaldifox-backup" -Force
     Write-Host "Existing $cfgName found (another loader). Backup: $cfgName.vivaldifox-backup"
   }
-  Set-Content -Path $cfg -Value ($text.TrimEnd() + "`n" + $ourBlock.Trim() + "`n") -Encoding utf8
+  Write-Text $cfg ($text.TrimEnd() + "`n" + $ourBlock.Trim() + "`n")
   Write-Host "Merged the shared loader into $cfg"
 } else {
   Copy-Item (Join-Path $LoaderDir "config.js") $cfg
@@ -170,7 +175,7 @@ if (-not $hasAutoconfig) {
   Copy-Item (Join-Path $LoaderDir "config-prefs.js") (Join-Path $prefDir "config-prefs.js")
   Write-Host "Installed defaults\pref\config-prefs.js"
 } elseif (-not $hasSandboxOff) {
-  Set-Content (Join-Path $prefDir "vivaldifox-prefs.js") "// VivaldiFox: privileged loader code needs the autoconfig sandbox off.`npref(`"general.config.sandbox_enabled`", false);" -Encoding utf8
+  Write-Text (Join-Path $prefDir "vivaldifox-prefs.js") "// VivaldiFox: privileged loader code needs the autoconfig sandbox off.`npref(`"general.config.sandbox_enabled`", false);"
   Write-Host "Added defaults\pref\vivaldifox-prefs.js (autoconfig sandbox off)"
 }
 

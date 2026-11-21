@@ -34,6 +34,11 @@ function control(def, key, o) {
   } else if (key === "accent") {
     input = el("input", { type: "color", id, value: /^#[0-9a-f]{6}$/i.test(val) ? val : "#8b7bff" });
     input.addEventListener("change", () => P.setStringPref(name, input.value));
+  } else if (o.multiline) {
+    input = el("textarea", { id, rows: "8", spellcheck: "false" });
+    input.value = val;
+    input.addEventListener("change", () => P.setStringPref(name, input.value));
+    return el("label", { class: "opt wide", for: id }, [el("span", { text: o.label }), input, o.hint ? el("small", { text: o.hint }) : null]);
   } else {
     input = el("input", { type: "text", id, value: val });
     input.addEventListener("change", () => P.setStringPref(name, input.value));
@@ -84,7 +89,7 @@ $("#all-off").addEventListener("click", () => {
 let timer = 0;
 const obs = { observe() {
   clearTimeout(timer);
-  timer = setTimeout(() => { if (!document.activeElement?.matches("input[type=text], input[type=number], input[type=search]")) render(); }, 250);
+  timer = setTimeout(() => { if (!document.activeElement?.matches("input[type=text], input[type=number], input[type=search], textarea")) render(); }, 250);
 } };
 P.addObserver(PREF, obs);
 window.addEventListener("unload", () => P.removeObserver(PREF, obs));

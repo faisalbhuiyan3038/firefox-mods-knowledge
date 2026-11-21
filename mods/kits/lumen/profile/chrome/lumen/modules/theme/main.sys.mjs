@@ -1,22 +1,13 @@
-/* MPL-2.0. Theme: Islands / Prism for every layout.
+/* MPL-2.0. Theme: Islands / Prism for every layout (spec: docs/05-concept-spec.md).
  *
  * Layout (top / left / right) is Firefox's own: horizontal tabs, or native
  * vertical tabs on either side. Choosing it here writes Firefox's prefs (and
  * restores them when the module is switched off); the CSS reacts to the real
  * state, so Firefox's own "Turn on vertical tabs" keeps working too.
  */
-import { contentScript, listen } from "../../core/ui.sys.mjs";
+import { contentScript, frameTint, h, listen, userPref } from "../../core/ui.sys.mjs";
 
 const XHTML = "http://www.w3.org/1999/xhtml";
-const FONTS = { islands: '"Lumen Geist", "Segoe UI Variable Text", system-ui, sans-serif', prism: '"Lumen Manrope", "Segoe UI Variable Text", system-ui, sans-serif' };
-
-/** Set a user pref for the scope's lifetime, restoring the previous user value afterwards. */
-function userPref(scope, name, value) {
-  const P = Services.prefs;
-  const had = P.prefHasUserValue(name), old = had ? P.getBoolPref(name) : null;
-  P.setBoolPref(name, value);
-  scope.add(() => (had ? P.setBoolPref(name, old) : P.clearUserPref(name)));
-}
 
 /** Dominant saturated colour of an image, as [r,g,b], or null. */
 function faviconColor(win, url) {
@@ -47,16 +38,27 @@ function faviconColor(win, url) {
   });
 }
 
+/** CSS colour string → [r,g,b] through a 1px canvas (any syntax the page used). */
+function parseColor(win, str) {
+  if (!str || str.length > 64 || !win.CSS.supports("color", str)) return null;
+  const c = win.document.createElementNS(XHTML, "canvas");
+  c.width = c.height = 1;
+  const g = c.getContext("2d");
+  g.fillStyle = str;
+  g.fillRect(0, 0, 1, 1);
+  const [r, gg, b, a] = g.getImageData(0, 0, 1, 1).data;
+  return a < 200 ? null : [r, gg, b];
+}
+
 /** Token overrides for privileged in-content pages. User sheet → !important. */
-function contentCSS(concept, accent, r, scheme, fonts) {
+function contentCSS(concept, accent, r, scheme) {
   const pages = ["about:preferences", "about:settings", "about:addons", "about:downloads", "about:logins", "about:profiles",
     "about:support", "about:config", "about:newtab", "about:home", "about:privatebrowsing", "about:welcome", "about:firefoxview"];
   const prism = concept === "prism";
-  // Fonts only where chrome:// is reachable (parent-process pages); others keep a system stack.
-  const font = prism ? '"Lumen Manrope"' : '"Lumen Geist"';
-  const file = prism ? "Manrope-Variable.woff2" : "Geist-Variable.woff2";
+  // One colour for the page *and* the canvas token: sticky headers paint the token.
+  const bg = prism ? `color-mix(in oklch, ${accent} 7%, light-dark(#efedf6, #110e1c))` : "light-dark(#eceef3, #0d0e14)";
+  const box = prism ? `color-mix(in oklch, ${accent} 6%, light-dark(#ffffff, #1a1626))` : "light-dark(#ffffff, #161722)";
   return `@-moz-document ${pages.map(p => `url-prefix("${p}")`).join(", ")} {
-  ${fonts ? `@font-face { font-family: ${font}; src: url("chrome://lumen/content/fonts/${file}") format("woff2"); font-weight: 100 900; }` : ""}
   :root {
     ${scheme === "auto" ? "" : `color-scheme: ${scheme} !important;`}
     --color-accent-primary: ${accent} !important;
@@ -66,24 +68,87 @@ function contentCSS(concept, accent, r, scheme, fonts) {
     --border-radius-small: ${Math.round(r * 0.5)}px !important;
     --border-radius-medium: ${Math.round(r * 0.75)}px !important;
     --border-radius-large: ${r}px !important;
-    --border-radius-circle: 9999px !important;
-    --card-border-radius: ${r}px !important;
-    --button-border-radius: ${prism ? "9999px" : Math.round(r * 0.6) + "px"} !important;
-    --background-color-canvas: light-dark(#eceef3, #0d0e14) !important;
-    --background-color-box: light-dark(#ffffff, #161722) !important;
-    ${fonts ? `--font-family-system: ${font}, system-ui, sans-serif !important;` : ""}
+    --background-color-canvas: ${bg} !important;
+    --background-color-box: ${box} !important;
   }
-  ${fonts ? `:root, body { font-family: ${font}, "Segoe UI Variable Text", system-ui, sans-serif !important; }` : ""}
-  /* Flat on purpose: page sections paint the canvas colour, a gradient would show seams. */
-  body { background: ${prism ? `color-mix(in oklch, ${accent} 8%, light-dark(#eceaf5, #0f0c1c))` : "light-dark(#eceef3, #0d0e14)"} !important; }
-  moz-card, .card, setting-group, addon-card .card { border-radius: ${r}px !important; }
-  moz-card { box-shadow: 0 1px 0 light-dark(rgb(0 0 0 / .04), transparent), 0 10px 30px light-dark(rgb(30 30 60 / .08), rgb(0 0 0 / .25)) !important; }
-  moz-page-nav-button, .category, button-group button { border-radius: ${Math.round(r * 0.7)}px !important; }
+  body { background: ${bg} !important; }
+  moz-card { border-radius: ${r}px !important; }
   @media (prefers-reduced-motion: no-preference) {
     moz-card, addon-card { animation: lumen-rise .32s cubic-bezier(.2,.8,.2,1) backwards; }
     @keyframes lumen-rise { from { opacity: 0; translate: 0 8px; } }
   }
 }`;
+}
+
+/*
+ * Quick actions at the top of the page context menu (from the concepts):
+ * Islands shows them as rows with their shortcut, Prism as a row of tiles.
+ * Each one runs Firefox's own command, so behaviour stays native.
+ */
+const ACTIONS = [
+  { id: "peek", label: "Peek link", tile: "Peek", accel: "Alt Click", run: (win, cm) => win.lumenPeek?.(cm.linkURL), when: win => !!win.lumenPeek },
+  { id: "split", label: "Open in split view", tile: "Split", native: "context-openlinkinsplitview" },
+  { id: "copy", label: "Copy clean link", tile: "Copy", native: "context-stripOnShareLink", fallback: "context-copylink" },
+  { id: "save", label: "Bookmark link", tile: "Save", native: "context-bookmarklink" },
+];
+
+function contextActions(win, scope, concept) {
+  const doc = win.document;
+  const menu = doc.getElementById("contentAreaContextMenu");
+  if (!menu) return;
+  const group = doc.createXULElement("menugroup");
+  group.id = "lumen-ctx-actions";
+  group.setAttribute("lumen-style", concept === "prism" ? "tiles" : "rows");
+  if (concept === "prism") group.setAttribute("orient", "horizontal");
+  else group.setAttribute("orient", "vertical");
+  const items = ACTIONS.map(a => {
+    const mi = doc.createXULElement("menuitem");
+    mi.id = `lumen-ctx-${a.id}`;
+    mi.className = "lumen-ctx-action";
+    mi.setAttribute("label", concept === "prism" ? a.tile : a.label);
+    if (a.accel && concept !== "prism") mi.setAttribute("acceltext", a.accel);
+    mi.addEventListener("command", () => {
+      const cm = win.gContextMenu;
+      if (a.run) return a.run(win, cm);
+      (usable(a.native) || usable(a.fallback))?.doCommand();
+    });
+    group.append(mi);
+    return [a, mi];
+  });
+  // A native item Firefox offers here (present, shown, enabled), or null.
+  const usable = id => {
+    const el = id && doc.getElementById(id);
+    return el && !el.hidden && el.getAttribute("disabled") !== "true" ? el : null;
+  };
+  const sep = doc.createXULElement("menuseparator");
+  sep.id = "lumen-ctx-sep";
+  menu.prepend(group, sep);
+  scope.node(group);
+  scope.node(sep);
+  // Native entries we stand in for are hidden while the menu is open, so nothing appears twice.
+  let tucked = [];
+  const untuck = () => { for (const el of tucked) el.hidden = false; tucked = []; };
+  scope.listen(menu, "popupshowing", e => {
+    if (e.target !== menu) return;
+    untuck();
+    const cm = win.gContextMenu;
+    const onLink = !!cm?.onLink && /^https?:/.test(cm.linkURL || "");
+    let shown = 0;
+    for (const [a, mi] of items) {
+      const target = a.when ? null : usable(a.native) || usable(a.fallback);
+      const ok = onLink && (a.when ? a.when(win) : !!target);
+      mi.hidden = !ok;
+      if (!ok) continue;
+      shown++;
+      for (const id of [a.native, a.fallback === "context-copylink" ? null : a.fallback]) {
+        const el = id && doc.getElementById(id);
+        if (el && !el.hidden) { el.hidden = true; tucked.push(el); }
+      }
+    }
+    group.hidden = sep.hidden = !shown;
+  });
+  scope.listen(menu, "popuphidden", e => { if (e.target === menu) untuck(); });
+  scope.add(untuck);
 }
 
 export default {
@@ -93,11 +158,9 @@ export default {
     userPref(scope, "sidebar.verticalTabs", layout !== "top");
     if (layout !== "top") userPref(scope, "sidebar.position_start", layout === "left");
 
-    // In-content pages (Settings, Add-ons, New Tab…) share the design tokens:
-    // one global sheet, scoped with @-moz-document, built from the options.
     const accent = /^#[0-9a-f]{3,8}$/i.test(ctx.opt("accent")) ? ctx.opt("accent") : "#8b7bff";
     const r = Math.max(0, Math.min(ctx.opt("radius"), 32));
-    const css = contentCSS(ctx.opt("concept"), accent, r, ctx.opt("scheme"), ctx.opt("fonts"));
+    const css = contentCSS(ctx.opt("concept"), accent, r, ctx.opt("scheme"));
     const sss = Cc["@mozilla.org/content/style-sheet-service;1"].getService(Ci.nsIStyleSheetService);
     const uri = Services.io.newURI("data:text/css;charset=utf-8," + encodeURIComponent(css));
     sss.loadAndRegisterSheet(uri, sss.USER_SHEET);
@@ -111,12 +174,10 @@ export default {
     scope.attr(root, "lumen-scheme", ctx.opt("scheme"));
     scope.attr(root, "lumen-density", ctx.opt("density"));
     if (ctx.opt("glass")) scope.attr(root, "lumen-glass", "");
-    if (ctx.opt("fonts")) scope.attr(root, "lumen-fonts", "");
     const accent = win.CSS.supports("color", ctx.opt("accent")) ? ctx.opt("accent") : "#8b7bff";
     scope.cssVar(root, "--lumen-accent", accent);
     scope.cssVar(root, "--lumen-gap", Math.max(0, Math.min(ctx.opt("gap"), 32)) + "px");
     scope.cssVar(root, "--lumen-radius", Math.max(0, Math.min(ctx.opt("radius"), 32)) + "px");
-    scope.cssVar(root, "--lumen-font", FONTS[concept]);
 
     // Real layout, whoever changed it (us, Firefox's own toggle, about:config).
     const layout = () => {
@@ -129,14 +190,27 @@ export default {
     scope.pref("sidebar.position_start", layout);
     scope.add(() => root.removeAttribute("lumen-layout"));
 
-    if (!ctx.opt("siteColor")) return;
+    contextActions(win, scope, concept);
+
+    // The concept's shortcut hint at the end of the address bar (hidden while typing).
+    const box = doc.querySelector("#urlbar .urlbar-input-container");
+    if (box && concept === "islands") {
+      const key = doc.getElementById("focusURLBar");
+      let text = "Ctrl L";
+      try { text = ChromeUtils.importESModule("resource://gre/modules/ShortcutUtils.sys.mjs").ShortcutUtils.prettifyShortcut(key).replace(/\+/g, " "); } catch {}
+      scope.node(box.appendChild(h(doc, "span", { class: "lumen-urlbar-key", "aria-hidden": "true", text })));
+    }
+
+    // ── Frame tint
+    const tint = ctx.opt("tint");
+    const useSite = tint === "site" || (tint === "auto" && concept === "prism");
+    if (!useSite) return;
     scope.attr(root, "lumen-sitecolor", "");
-    // theme-color from the page wins; otherwise the favicon's dominant colour.
-    const themeColors = new WeakMap();
+    const themeColors = new WeakMap(); // browser.permanentKey -> { url, color }
     contentScript(scope, win, ctx.id);
     listen(scope, win, "lumen:theme:color", (data, browser) => {
       if (!browser?.permanentKey) return;
-      themeColors.set(browser.permanentKey, data?.color || "");
+      themeColors.set(browser.permanentKey, { url: data?.url || "", color: data?.color || "" });
       if (browser === gB.selectedBrowser) update();
     });
     let token = 0;
@@ -144,11 +218,16 @@ export default {
       const my = ++token;
       const browser = gB.selectedBrowser;
       const tc = themeColors.get(browser.permanentKey);
-      if (tc && win.CSS.supports("color", tc)) return root.style.setProperty("--lumen-site", tc);
-      const rgb = await faviconColor(win, gB.selectedTab.getAttribute("image"));
-      if (my !== token) return;
-      if (rgb) root.style.setProperty("--lumen-site", `rgb(${rgb.join(" ")})`);
-      else root.style.removeProperty("--lumen-site");
+      // A report from the previous page of this tab is stale.
+      let rgb = tc && tc.url === browser.currentURI?.spec ? parseColor(win, tc.color) : null;
+      let out = rgb && frameTint(rgb);
+      if (!out) {
+        rgb = await faviconColor(win, gB.selectedTab.getAttribute("image"));
+        if (my !== token) return;
+        out = rgb && frameTint(rgb);
+      }
+      if (out) root.style.setProperty("--lumen-site", out);
+      else root.style.removeProperty("--lumen-site"); // greys and no favicon: the accent
     };
     scope.listen(gB.tabContainer, "TabSelect", update);
     scope.listen(gB.tabContainer, "TabAttrModified", e => {

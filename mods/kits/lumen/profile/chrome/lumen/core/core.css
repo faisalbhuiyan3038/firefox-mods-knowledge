@@ -1,12 +1,23 @@
 /* Lumen shared chrome styles: fonts and toasts. Loaded into every browser window. */
+/* Every bundled face (OFL, see fonts/OFL-*.txt). Generated from modules/fonts/main.sys.mjs FACES. */
 @font-face { font-family: "Lumen Geist"; src: url("chrome://lumen/content/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
-@font-face { font-family: "Lumen Geist Mono"; src: url("chrome://lumen/content/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Lumen Instrument Sans"; src: url("chrome://lumen/content/fonts/InstrumentSans-Variable.woff2") format("woff2"); font-weight: 400 700; }
 @font-face { font-family: "Lumen Manrope"; src: url("chrome://lumen/content/fonts/Manrope-Variable.woff2") format("woff2"); font-weight: 200 800; }
+@font-face { font-family: "Lumen Sora"; src: url("chrome://lumen/content/fonts/Sora-Variable.ttf") format("truetype"); font-weight: 100 800; }
+@font-face { font-family: "Lumen Figtree"; src: url("chrome://lumen/content/fonts/Figtree-Variable.woff2") format("woff2"); font-weight: 300 900; }
+@font-face { font-family: "Lumen Geist Mono"; src: url("chrome://lumen/content/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Lumen IBM Plex Mono"; src: url("chrome://lumen/content/fonts/IBMPlexMono-Regular.ttf") format("truetype"); font-weight: 400; }
+@font-face { font-family: "Lumen IBM Plex Mono"; src: url("chrome://lumen/content/fonts/IBMPlexMono-Medium.ttf") format("truetype"); font-weight: 500; }
+@font-face { font-family: "Lumen JetBrains Mono"; src: url("chrome://lumen/content/fonts/JetBrainsMono-Variable.woff2") format("woff2"); font-weight: 100 800; }
+@font-face { font-family: "Lumen DM Mono"; src: url("chrome://lumen/content/fonts/DMMono-Regular.woff2") format("woff2"); font-weight: 400; }
+@font-face { font-family: "Lumen DM Mono"; src: url("chrome://lumen/content/fonts/DMMono-Medium.woff2") format("woff2"); font-weight: 500; }
+@font-face { font-family: "Lumen Fragment Mono"; src: url("chrome://lumen/content/fonts/FragmentMono-Regular.ttf") format("truetype"); font-weight: 400; }
 
 :root {
   --lumen-ease: cubic-bezier(.2, .8, .2, 1);
   --lumen-spring: cubic-bezier(.3, 1.4, .5, 1);
-  --lumen-surface: light-dark(rgb(255 255 255 / .92), rgb(30 30 42 / .9));
+  /* In-window surfaces are opaque: backdrop-filter does not blur web content (verified on real pixels). */
+  --lumen-surface: light-dark(#f7f7fb, #1e1e2a);
   --lumen-text: light-dark(#1b1c26, #ecedf6);
   --lumen-muted: light-dark(#5b5e74, #a3a6c2);
   --lumen-line: light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .1));
@@ -37,7 +48,6 @@
   color: var(--lumen-text);
   border: 1px solid var(--lumen-line);
   box-shadow: 0 14px 36px rgb(0 0 0 / .28);
-  backdrop-filter: blur(18px) saturate(1.4);
   font: 500 13px/1.3 var(--lumen-font, system-ui);
   transition: opacity .18s var(--lumen-ease), translate .18s var(--lumen-ease), scale .18s var(--lumen-ease);
   @starting-style { opacity: 0; translate: 0 12px; scale: .96; }
@@ -64,5 +74,5 @@
   .lumen-toast { transition: none; }
 }
 @media (forced-colors: active) {
-  .lumen-toast { background: Canvas; color: CanvasText; border-color: CanvasText; backdrop-filter: none; }
+  .lumen-toast { background: Canvas; color: CanvasText; border-color: CanvasText; }
 }

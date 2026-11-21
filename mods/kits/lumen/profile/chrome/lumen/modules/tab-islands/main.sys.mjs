@@ -14,7 +14,7 @@ export default {
       if (!opener || opener.pinned || tab.pinned || opener.closing) return;
       // Let Firefox place the tab first (it may already put it in the opener's group).
       win.setTimeout(() => {
-        if (!tab.isConnected || tab.group || tab.pinned) return;
+        if (!tab.isConnected || tab.group || tab.pinned || tab.hidden || tab.hasAttribute("lumen-peek")) return;
         try {
           if (opener.group) return gB.moveTabToExistingGroup(tab, opener.group);
           let host = "";

@@ -1,242 +1,414 @@
-/* MPL-2.0. Lumen theme — Islands and Prism, for horizontal tabs and for
-   vertical tabs on either side. Everything is keyed off root attributes the
-   module sets: lumen-theme (concept), lumen-layout (real layout),
-   lumen-scheme, lumen-density, lumen-glass, lumen-fonts, lumen-sitecolor.
-   Selectors use attributes and ids that are identical in Fx 160 and 163. */
+/* MPL-2.0. Lumen theme — Islands and Prism, for horizontal tabs and vertical
+   tabs on either side. Values come from the concept artboards; see
+   docs/05-concept-spec.md. Root attributes set by the module: lumen-theme,
+   lumen-layout (real layout), lumen-scheme, lumen-density, lumen-glass,
+   lumen-sitecolor. Selectors are ids/attributes identical in Fx 160 and 163. */
 
 @property --lumen-site { syntax: "<color>"; inherits: true; initial-value: #8b7bff; }
 
-/* ───────────────────────────── Tokens ───────────────────────────── */
+/* ═════════════════════════════ Tokens ═════════════════════════════ */
 :root[lumen-theme] {
   color-scheme: light dark;
-  transition: --lumen-site .6s var(--lumen-ease);
-  --lumen-g: var(--lumen-gap, 8px);
+  transition: --lumen-site .5s ease;
+  --lumen-g: var(--lumen-gap, 10px);
   --lumen-r: var(--lumen-radius, 14px);
-  --lumen-r-sm: calc(var(--lumen-r) * .7);
-  --lumen-r-xs: calc(var(--lumen-r) * .5);
   --lumen-tint: var(--lumen-accent);
-  --lumen-base: light-dark(#e6e7ee, #0d0e14);
-  --lumen-text: light-dark(#191a24, #ecedf6);
-  --lumen-muted: light-dark(#4f5268, #a3a6c2);
-  --lumen-line: light-dark(rgb(20 20 50 / .1), rgb(255 255 255 / .08));
-  --lumen-island: light-dark(rgb(255 255 255 / .62), rgb(255 255 255 / .045));
-  --lumen-hover: light-dark(rgb(20 20 50 / .06), rgb(255 255 255 / .07));
-  --lumen-active: color-mix(in oklch, var(--lumen-accent) 20%, transparent);
-  --lumen-active-line: color-mix(in oklch, var(--lumen-accent) 45%, transparent);
-  --lumen-field: light-dark(rgb(255 255 255 / .75), rgb(255 255 255 / .065));
-  --lumen-popup: light-dark(rgb(250 250 253 / .97), rgb(26 26 38 / .97));
-  --lumen-shadow: 0 10px 34px light-dark(rgb(30 30 60 / .16), rgb(0 0 0 / .42));
-  --lumen-tab-h: 34px;
-  --lumen-frame:
-    radial-gradient(90% 70% at 0% 0%, color-mix(in oklch, var(--lumen-tint) 24%, transparent), transparent 70%),
-    radial-gradient(70% 60% at 100% 100%, color-mix(in oklch, var(--lumen-tint) 12%, transparent), transparent 70%),
-    var(--lumen-base);
+  --lumen-mono: "Lumen Geist Mono", ui-monospace, monospace;
+}
+:root[lumen-theme][lumen-sitecolor] { --lumen-tint: var(--lumen-site); }
+:root[lumen-theme][privatebrowsingmode="temporary"] { --lumen-tint: #8a3ffc; --lumen-accent: #a26bff; }
+:root[lumen-theme][lumen-scheme="dark"] { color-scheme: dark; }
+:root[lumen-theme][lumen-scheme="light"] { color-scheme: light; }
 
-  /* Firefox tokens that still drive chrome in Fx 160 */
+/* ── Islands (concept 1) ── */
+:root[lumen-theme="islands"] {
+  --lumen-base: light-dark(#eceef4, #0d0e14);
+  --lumen-frame: linear-gradient(135deg,
+      color-mix(in oklch, var(--lumen-tint) 16%, light-dark(#eef0f6, #0d0e14)),
+      light-dark(#e8eaf1, #101624) 60%,
+      color-mix(in oklch, var(--lumen-tint) 6%, light-dark(#e5ecef, #0f1d22)));
+  --lumen-text: light-dark(#14151d, #e6e7f2);
+  --lumen-muted: light-dark(#555970, #8b8ea8);
+  --lumen-tab-text: light-dark(#3b3e52, #c9cbe0);
+  --lumen-island: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .04));
+  --lumen-island-line: light-dark(rgb(20 20 50 / .08), rgb(255 255 255 / .06));
+  --lumen-line: light-dark(rgb(20 20 50 / .1), rgb(255 255 255 / .08));
+  --lumen-hover: light-dark(rgb(20 20 50 / .06), rgb(255 255 255 / .06));
+  --lumen-active: color-mix(in srgb, var(--lumen-accent) 20%, transparent);
+  --lumen-active-line: color-mix(in srgb, var(--lumen-accent) 40%, transparent);
+  --lumen-active-text: light-dark(#0b0b12, #ffffff);
+  --lumen-tile: light-dark(rgb(20 20 50 / .05), rgb(255 255 255 / .06));
+  --lumen-field: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .07));
+  --lumen-field-line: light-dark(rgb(20 20 50 / .1), rgb(255 255 255 / .08));
+  --lumen-popup: light-dark(rgb(250 250 253 / .97), rgb(28 28 40 / .96));
+  --lumen-surface: light-dark(#f7f7fb, #1c1c28);
+  --lumen-popup-line: light-dark(rgb(20 20 50 / .1), rgb(255 255 255 / .1));
+  --lumen-popup-shadow: 0 18px 40px light-dark(rgb(30 30 60 / .18), rgb(0 0 0 / .5));
+  --lumen-page-shadow: 0 20px 50px light-dark(rgb(30 30 60 / .16), rgb(0 0 0 / .45));
+  --lumen-tab-h: 36px;
+  --lumen-tab-r: 10px;
+  --lumen-btn: 32px;
+  --lumen-btn-r: 9px;
+  --lumen-url-h: 40px;
+  --lumen-url-r: 12px;
+  --lumen-page-r: var(--lumen-r);
+  --lumen-menu-r: 14px;
+  --lumen-item-h: 32px;
+  --lumen-item-r: 8px;
+}
+:root[lumen-theme="islands"][lumen-glass] { --lumen-popup: light-dark(rgb(250 250 253 / .94), rgb(28 28 40 / .93)); }
+:root[lumen-theme="islands"][lumen-density="compact"] { --lumen-tab-h: 32px; --lumen-btn: 28px; --lumen-url-h: 34px; }
+:root[lumen-theme="islands"][lumen-density="roomy"] { --lumen-tab-h: 40px; --lumen-btn: 36px; --lumen-url-h: 44px; }
+
+/* ── Prism (concept 4) ── */
+:root[lumen-theme="prism"] {
+  --lumen-base: light-dark(#eeecf5, #0b0b10);
+  --lumen-frame: radial-gradient(120% 90% at 20% 0%,
+      light-dark(color-mix(in oklch, var(--lumen-tint) 55%, white), var(--lumen-tint)) 0%,
+      light-dark(color-mix(in oklch, var(--lumen-tint) 14%, #f1eff8), color-mix(in oklch, var(--lumen-tint) 12%, #151030)) 55%,
+      light-dark(#ebe9f2, #0b0b10) 100%);
+  --lumen-text: light-dark(#12101c, #ffffff);
+  --lumen-muted: light-dark(#4d4960, rgb(255 255 255 / .62));
+  --lumen-tab-text: light-dark(#26223a, rgb(255 255 255 / .82));
+  --lumen-island: light-dark(rgb(255 255 255 / .45), rgb(255 255 255 / .07));
+  --lumen-island-line: light-dark(rgb(255 255 255 / .7), rgb(255 255 255 / .1));
+  --lumen-line: light-dark(rgb(20 10 50 / .1), rgb(255 255 255 / .12));
+  --lumen-hover: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .14));
+  --lumen-pill: light-dark(rgb(255 255 255 / .4), rgb(255 255 255 / .08));
+  --lumen-bubble: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
+  --lumen-active: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .22));
+  --lumen-active-line: light-dark(rgb(255 255 255 / 1), rgb(255 255 255 / .35));
+  --lumen-active-text: light-dark(#0b0a12, #ffffff);
+  --lumen-tile: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .08));
+  --lumen-field: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .12));
+  --lumen-field-line: transparent;
+  --lumen-popup: color-mix(in oklch, var(--lumen-tint) 14%, light-dark(rgb(250 249 255 / .97), rgb(30 24 52 / .95)));
+  --lumen-surface: color-mix(in oklch, var(--lumen-tint) 14%, light-dark(#f8f7fd, #1e1834));
+  --lumen-popup-line: light-dark(rgb(255 255 255 / .9), rgb(255 255 255 / .14));
+  --lumen-popup-shadow: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / .25)), 0 24px 60px light-dark(rgb(30 20 60 / .2), rgb(0 0 0 / .5));
+  --lumen-page-shadow: 0 20px 50px light-dark(rgb(30 20 60 / .14), rgb(0 0 0 / .4));
+  --lumen-tab-h: 34px;
+  --lumen-tab-r: 17px;
+  --lumen-btn: 40px;
+  --lumen-btn-r: 20px;
+  --lumen-url-h: 42px;
+  --lumen-url-r: 21px;
+  --lumen-page-r: calc(var(--lumen-r) + 2px);
+  --lumen-menu-r: 18px;
+  --lumen-item-h: 32px;
+  --lumen-item-r: 9px;
+}
+:root[lumen-theme="prism"][lumen-glass] { --lumen-popup: color-mix(in oklch, var(--lumen-tint) 16%, light-dark(rgb(250 249 255 / .94), rgb(30 24 52 / .93))); }
+:root[lumen-theme="prism"][lumen-density="compact"] { --lumen-tab-h: 30px; --lumen-tab-r: 15px; --lumen-btn: 34px; --lumen-btn-r: 17px; --lumen-url-h: 36px; --lumen-url-r: 18px; }
+:root[lumen-theme="prism"][lumen-density="roomy"] { --lumen-tab-h: 38px; --lumen-tab-r: 19px; --lumen-btn: 44px; --lumen-btn-r: 22px; --lumen-url-h: 46px; --lumen-url-r: 23px; }
+
+/* Firefox tokens that still drive chrome in Fx 160 */
+:root[lumen-theme] {
   --color-accent-primary: var(--lumen-accent);
   --focus-outline-color: var(--lumen-accent);
   --toolbarbutton-icon-fill: var(--lumen-text);
-  --toolbarbutton-border-radius: var(--lumen-r-xs);
+  --toolbarbutton-border-radius: var(--lumen-btn-r);
   --toolbarbutton-hover-background: var(--lumen-hover);
   --toolbarbutton-active-background: var(--lumen-active);
-  --tab-border-radius: var(--lumen-r-sm);
-  --tab-min-height: var(--lumen-tab-h);
   --toolbar-field-background-color: var(--lumen-field);
-  --toolbar-field-border-color: var(--lumen-line);
+  --toolbar-field-border-color: var(--lumen-field-line);
   --sidebar-background-color: transparent;
   --sidebar-text-color: var(--lumen-text);
   --sidebar-border-color: transparent;
   --chrome-content-separator-color: transparent;
   --toolbarseparator-color: var(--lumen-line);
   --tabs-navbar-separator-color: transparent;
+  --toolbox-background-gradient: none;
 }
-:root[lumen-theme][lumen-sitecolor] { --lumen-tint: var(--lumen-site); }
-:root[lumen-theme][privatebrowsingmode="temporary"] { --lumen-tint: #8a3ffc; --lumen-accent: #a26bff; }
-:root[lumen-theme][lumen-scheme="dark"] { color-scheme: dark; }
-:root[lumen-theme][lumen-scheme="light"] { color-scheme: light; }
-:root[lumen-theme][lumen-density="compact"] { --lumen-tab-h: 28px; }
-:root[lumen-theme][lumen-density="roomy"] { --lumen-tab-h: 40px; }
-:root[lumen-theme][lumen-glass] { --lumen-popup: light-dark(rgb(250 250 253 / .9), rgb(26 26 38 / .9)); }
+:root[lumen-theme="prism"] { --color-accent-primary: color-mix(in oklch, var(--lumen-tint) 60%, var(--lumen-text)); }
 
-/* Prism: the site's colour flows through the frame, tabs are liquid pills. */
-:root[lumen-theme="prism"] {
-  --lumen-island: light-dark(rgb(255 255 255 / .42), rgb(255 255 255 / .07));
-  --lumen-active: light-dark(rgb(255 255 255 / .85), rgb(255 255 255 / .17));
-  --lumen-active-line: light-dark(rgb(255 255 255 / .95), rgb(255 255 255 / .28));
-  --lumen-hover: light-dark(rgb(255 255 255 / .45), rgb(255 255 255 / .08));
-  --lumen-field: light-dark(rgb(255 255 255 / .55), rgb(255 255 255 / .1));
-  --lumen-popup: color-mix(in oklch, var(--lumen-tint) 12%, light-dark(rgb(250 250 255 / .97), rgb(22 18 36 / .97)));
-  --lumen-frame:
-    radial-gradient(120% 100% at 12% 0%, color-mix(in oklch, var(--lumen-tint) 58%, var(--lumen-base)), transparent 72%),
-    radial-gradient(90% 80% at 100% 100%, color-mix(in oklch, var(--lumen-tint) 26%, var(--lumen-base)), transparent 70%),
-    var(--lumen-base);
-  --color-accent-primary: color-mix(in oklch, var(--lumen-tint) 70%, var(--lumen-text));
-  --tab-border-radius: 999px;
-}
-:root[lumen-theme="prism"][lumen-glass] { --lumen-popup: color-mix(in oklch, var(--lumen-tint) 14%, light-dark(rgb(250 250 255 / .9), rgb(22 18 36 / .88))); }
-
-/* ───────────────────────────── Fonts ───────────────────────────── */
-:root[lumen-theme][lumen-fonts] :is(#navigator-toolbox, #sidebar-container, #sidebar-box, menupopup, panel, tooltip),
-/* Window controls draw their glyphs with a system icon font: leave them alone. */
-:root[lumen-theme][lumen-fonts] :is(#navigator-toolbox, #sidebar-container, #sidebar-box, menupopup, panel, tooltip) :not(svg, svg *, .titlebar-button) {
-  font-family: var(--lumen-font) !important;
-}
-
-/* ───────────────────────────── Frame ───────────────────────────── */
+/* ═════════════════════════════ Frame ═════════════════════════════ */
 :root[lumen-theme] {
   background: var(--lumen-frame) !important;
   color: var(--lumen-text) !important;
 }
+/* Firefox's <body> paints its own gradient over the root: it must go, or no tint shows. */
+:root[lumen-theme] body { background: transparent !important; }
 :root[lumen-theme] :is(#navigator-toolbox, #TabsToolbar, #nav-bar, #PersonalToolbar, #toolbar-menubar, #titlebar) {
   background: transparent !important;
   border: none !important;
   box-shadow: none !important;
   color: var(--lumen-text) !important;
 }
-:root[lumen-theme] #nav-bar { padding-block: calc(var(--lumen-g) / 2) !important; }
-:root[lumen-theme] :is(#nav-bar, #TabsToolbar) toolbarbutton { transition: background-color .15s, color .15s; }
 
-/* ───────────────────────────── The page island ───────────────────────────── */
+/* ═════════════════════════════ Toolbar row ═════════════════════════════ */
+:root[lumen-theme] #nav-bar { padding-block: calc((44px - var(--lumen-btn)) / 2 + 2px) !important; padding-inline: calc(var(--lumen-g) / 2) !important; }
+:root[lumen-theme] #nav-bar .toolbarbutton-1 { --toolbarbutton-inner-padding: calc((var(--lumen-btn) - 16px) / 2); }
+:root[lumen-theme] #nav-bar .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text) { border-radius: var(--lumen-btn-r) !important; }
+/* Prism: the navigation buttons are round glass bubbles. */
+:root[lumen-theme="prism"] :is(#back-button, #forward-button, #reload-button, #stop-button, #sidebar-button, #PanelUI-menu-button) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--lumen-bubble) !important;
+}
+:root[lumen-theme="prism"] :is(#back-button, #forward-button, #reload-button, #stop-button, #sidebar-button, #PanelUI-menu-button):not([disabled]):hover > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) {
+  background-color: var(--lumen-hover) !important;
+}
+
+/* ═════════════════════════════ Address bar ═════════════════════════════ */
+:root[lumen-theme] #urlbar-container, :root[lumen-theme] #urlbar { --urlbar-height: var(--lumen-url-h) !important; }
+:root[lumen-theme="islands"] #urlbar-container { max-width: 620px !important; margin-inline: auto !important; }
+:root[lumen-theme] #urlbar > .urlbar-background {
+  background: var(--lumen-field) !important;
+  border: 1px solid var(--lumen-field-line) !important;
+  border-radius: var(--lumen-url-r) !important;
+  box-shadow: none !important;
+  transition: background-color .2s, box-shadow .25s, border-color .2s;
+}
+:root[lumen-theme="prism"] #urlbar:not([open]) > .urlbar-background { box-shadow: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / .2)) !important; }
+:root[lumen-theme] #urlbar[open] > .urlbar-background { border-radius: var(--lumen-menu-r) !important; }
+:root[lumen-theme] #urlbar:is([focused], [open]) > .urlbar-background {
+  background: var(--lumen-surface) !important;
+  border-color: var(--lumen-active-line) !important;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--lumen-accent) 22%, transparent), var(--lumen-popup-shadow) !important;
+}
+:root[lumen-theme] #urlbar { color: var(--lumen-text) !important; }
+:root[lumen-theme] .urlbar-input-container { padding-inline: 6px !important; }
+:root[lumen-theme] #urlbar-input { font-size: 14px !important; }
+.lumen-urlbar-key { font: 11px var(--lumen-mono); color: var(--lumen-muted); margin-inline: 8px 6px; align-self: center; white-space: nowrap; }
+:root[lumen-theme] #urlbar:is([focused], [open]) .lumen-urlbar-key { display: none; }
+:root[lumen-theme] .urlbarView-row { border-radius: var(--lumen-item-r) !important; }
+:root[lumen-theme] .urlbarView-row:is([selected], :hover) > .urlbarView-row-inner,
+:root[lumen-theme] .urlbarView-row[selected] {
+  background-color: var(--lumen-active) !important;
+  color: var(--lumen-text) !important;
+  border-radius: var(--lumen-item-r) !important;
+}
+:root[lumen-theme] :is(#identity-box, #tracking-protection-icon-container, .searchmode-switcher, #identity-icon-box, #identity-permission-box) { border-radius: calc(var(--lumen-url-r) - 4px) !important; }
+
+/* ═════════════════════════════ The page island ═════════════════════════════ */
 :root[lumen-theme] #browser { background: transparent !important; }
 :root[lumen-theme] #tabbrowser-tabbox {
   margin: 0 var(--lumen-g) var(--lumen-g) !important;
-  border-radius: var(--lumen-r) !important;
+  border-radius: var(--lumen-page-r) !important;
   overflow: clip !important;
   outline: none !important;
-  box-shadow: var(--lumen-shadow), 0 0 0 1px var(--lumen-line) !important;
+  box-shadow: var(--lumen-page-shadow) !important;
 }
-:root[lumen-theme="prism"] #tabbrowser-tabbox { border-radius: calc(var(--lumen-r) + 4px) !important; }
 :root[lumen-theme] #tabbrowser-tabpanels { background: light-dark(#fff, #1c1b22) !important; }
-/* A side panel (bookmarks, history…) next to the page becomes its own island. */
 :root[lumen-theme] #sidebar-box:not([hidden]) {
   margin-block-end: var(--lumen-g) !important;
   border-radius: var(--lumen-r) !important;
   background: var(--lumen-island) !important;
-  border: 1px solid var(--lumen-line) !important;
+  border: 1px solid var(--lumen-island-line) !important;
   overflow: clip;
 }
 :root[lumen-theme] #sidebar-splitter { border: none !important; background: transparent !important; width: var(--lumen-g) !important; }
 
-/* ───────────────────────────── Tabs (both orientations) ───────────────────────────── */
-:root[lumen-theme] .tabbrowser-tab { color: var(--lumen-muted) !important; }
-:root[lumen-theme] .tabbrowser-tab:is([selected], [multiselected]) { color: var(--lumen-text) !important; }
+/* ═════════════════════════════ Tabs ═════════════════════════════ */
+:root[lumen-theme] #tabbrowser-tabs { --tab-min-height: var(--lumen-tab-h) !important; --tab-border-radius: var(--lumen-tab-r) !important; }
+:root[lumen-theme] .tabbrowser-tab { color: var(--lumen-tab-text) !important; }
+:root[lumen-theme] .tabbrowser-tab:is([selected], [multiselected]) { color: var(--lumen-active-text) !important; }
+/* Firefox colours the label itself (its own theme text colour): make it follow the tab. */
+:root[lumen-theme] #tabbrowser-tabs { --tab-selected-textcolor: var(--lumen-active-text); }
+:root[lumen-theme] .tabbrowser-tab :is(.tab-label, .tab-content) { color: inherit !important; }
 :root[lumen-theme] .tabbrowser-tab > .tab-stack > .tab-background {
-  border-radius: var(--tab-border-radius) !important;
+  min-height: var(--lumen-tab-h) !important;
+  border-radius: var(--lumen-tab-r) !important;
   background: transparent !important;
   box-shadow: none !important;
   outline: none !important;
-  transition: background-color .2s var(--lumen-ease), box-shadow .2s var(--lumen-ease), scale .2s var(--lumen-ease);
+  transition: background-color .18s ease, box-shadow .18s ease;
 }
 :root[lumen-theme] .tabbrowser-tab:hover > .tab-stack > .tab-background { background: var(--lumen-hover) !important; }
-:root[lumen-theme] .tabbrowser-tab[multiselected] > .tab-stack > .tab-background { background: var(--lumen-hover) !important; box-shadow: inset 0 0 0 1px var(--lumen-active-line) !important; }
 :root[lumen-theme] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
   background: var(--lumen-active) !important;
   box-shadow: inset 0 0 0 1px var(--lumen-active-line) !important;
 }
-:root[lumen-theme="prism"] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
-  box-shadow: inset 0 1px 0 light-dark(#fff, rgb(255 255 255 / .35)), 0 4px 16px color-mix(in oklch, var(--lumen-tint) 35%, transparent) !important;
-}
-:root[lumen-theme] .tab-label { font-weight: 450; }
-:root[lumen-theme] .tabbrowser-tab[selected] .tab-label { font-weight: 600; }
-:root[lumen-theme] .tab-close-button { border-radius: var(--lumen-r-xs) !important; }
+:root[lumen-theme] .tabbrowser-tab[multiselected]:not([selected]) > .tab-stack > .tab-background { background: var(--lumen-hover) !important; box-shadow: inset 0 0 0 1px var(--lumen-active-line) !important; }
+:root[lumen-theme] .tab-content { padding-inline: 10px !important; gap: 0; }
+:root[lumen-theme] .tab-icon-image, :root[lumen-theme] .tab-icon-pending { width: 16px; height: 16px; }
+:root[lumen-theme] .tab-label-container { margin-inline-start: 10px !important; }
+:root[lumen-theme] .tab-label { font-size: 13px !important; font-weight: 450; }
+:root[lumen-theme] .tabbrowser-tab[selected] .tab-label { font-weight: 550; }
+:root[lumen-theme] .tab-close-button { border-radius: calc(var(--lumen-tab-r) - 3px) !important; }
 :root[lumen-theme] .tabbrowser-tab:not([selected], :hover) .tab-close-button { opacity: 0; }
-:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tab-close-button { transition: opacity .15s; }
 
-/* Tab groups keep their colours; the label becomes a soft chip. */
-:root[lumen-theme] .tab-group-label { border-radius: var(--lumen-r-xs) !important; }
+/* Prism: every tab is a glass pill; the active one catches the light. */
+:root[lumen-theme="prism"] .tabbrowser-tab:not([pinned]) > .tab-stack > .tab-background { background: var(--lumen-pill) !important; }
+:root[lumen-theme="prism"] .tabbrowser-tab:hover > .tab-stack > .tab-background { background: var(--lumen-hover) !important; }
+:root[lumen-theme="prism"] .tabbrowser-tab[selected] > .tab-stack > .tab-background {
+  background: var(--lumen-active) !important;
+  box-shadow: inset 0 1px 0 var(--lumen-active-line) !important;
+}
+:root[lumen-theme="prism"] .tab-icon-image { border-radius: 50%; }
+:root[lumen-theme="prism"] .tab-content { padding-inline: 10px 8px !important; }
+:root[lumen-theme="prism"] .tab-label-container { margin-inline-start: 8px !important; }
 
-/* Top layout: tabs sit on the frame, a little apart. */
-:root[lumen-theme][lumen-layout="top"] #TabsToolbar { padding-inline: calc(var(--lumen-g) / 2) !important; }
-:root[lumen-theme][lumen-layout="top"] .tabbrowser-tab { padding-inline: 2px !important; }
-:root[lumen-theme][lumen-layout="top"] #tabbrowser-tabs[orient="horizontal"] .tab-background { margin-block: 5px !important; }
+/* Horizontal tab strip */
+:root[lumen-theme][lumen-layout="top"] #TabsToolbar { padding-inline: calc(var(--lumen-g) / 2) !important; padding-top: 3px !important; }
+:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab { padding-inline: 2px !important; }
+:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tab-background { margin-block: calc((44px - var(--lumen-tab-h)) / 2) !important; }
+:root[lumen-theme="prism"] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab { padding-inline: 3px !important; }
+:root[lumen-theme] #tabs-newtab-button > .toolbarbutton-icon,
+:root[lumen-theme] #new-tab-button > .toolbarbutton-icon { border-radius: var(--lumen-tab-r) !important; }
+:root[lumen-theme="prism"] :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon { background: var(--lumen-pill) !important; }
 
-/* ───────────────────────────── Vertical tabs island (left / right) ───────────────────────────── */
+/* Tab groups — horizontal: a compact chip in the group's colour. */
+:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tab-group-label {
+  min-height: 22px !important;
+  padding: 0 8px !important;
+  border-radius: 6px !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  line-height: 22px !important;
+}
+:root[lumen-theme="prism"] #tabbrowser-tabs[orient="horizontal"] .tab-group-label { border-radius: 11px !important; }
+:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tab-group-line { border-radius: 2px; height: 2px !important; opacity: .8; }
+/* Tab groups — vertical: small-caps section headers, the colour as a dot (Islands concept). */
+:root[lumen-theme] #tabbrowser-tabs[orient="vertical"] tab-group > .tab-group-label-container { padding: 0 !important; }
+:root[lumen-theme] #tabbrowser-tabs[orient="vertical"] .tab-group-label {
+  background: transparent !important;
+  color: var(--lumen-muted) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  padding: 10px 10px 6px !important;
+  border-radius: 0 !important;
+  outline: none !important;
+}
+:root[lumen-theme] #tabbrowser-tabs[orient="vertical"] .tab-group-label::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-inline-end: 8px;
+  vertical-align: 1px;
+  background: var(--tab-group-color);
+}
+:root[lumen-theme] #tabbrowser-tabs[orient="vertical"] tab-group[collapsed] .tab-group-label::after { content: " ›"; }
+:root[lumen-theme] #tabbrowser-tabs[orient="vertical"] .tab-group-line { display: none !important; }
+
+/* ═════════════════════════════ Vertical tabs island ═════════════════════════════ */
 :root[lumen-theme] #sidebar-container:not([hidden]) {
   margin-block-end: var(--lumen-g) !important;
   margin-inline-start: var(--lumen-g) !important;
-  border-radius: var(--lumen-r) !important;
+  border-radius: calc(var(--lumen-r) + 2px) !important;
   background: var(--lumen-island) !important;
-  border: 1px solid var(--lumen-line) !important;
+  border: 1px solid var(--lumen-island-line) !important;
   overflow: clip;
-  transition: width .22s var(--lumen-ease), min-width .22s var(--lumen-ease);
 }
-:root[lumen-theme] #sidebar-container[sidebar-positionend] {
+:root[lumen-theme] #sidebar-container[sidebar-positionend]:not([hidden]) {
   margin-inline-start: 0 !important;
   margin-inline-end: var(--lumen-g) !important;
 }
 :root[lumen-theme]:is([lumen-layout="left"], [lumen-layout="right"]) #tabbrowser-tabbox { margin-inline: var(--lumen-g) !important; }
 :root[lumen-theme] #sidebar-launcher-splitter { background: transparent !important; border: none !important; }
-:root[lumen-theme] #vertical-tabs .tabbrowser-tab { padding-inline: 6px !important; }
-:root[lumen-theme] #vertical-tabs .tab-background { margin-block: 1px !important; }
+:root[lumen-theme] #vertical-tabs { padding: 6px 4px !important; }
+:root[lumen-theme] #vertical-tabs .tabbrowser-tab { padding-inline: 4px !important; }
+:root[lumen-theme] #vertical-tabs .tab-background { margin-block: 2px !important; }
+/* Pinned tabs: the icon grid at the top (Islands concept). */
+:root[lumen-theme] #pinned-tabs-container[orient="vertical"] { gap: 6px !important; padding: 4px 4px 10px !important; grid-template-columns: repeat(auto-fill, 44px) !important; }
+:root[lumen-theme] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab[pinned] { width: 44px !important; min-width: 44px !important; max-width: 44px !important; padding: 0 4px !important; }
+:root[lumen-theme] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab > .tab-stack > .tab-background {
+  min-height: 36px !important;
+  border-radius: 10px !important;
+  background: var(--lumen-tile) !important;
+}
+:root[lumen-theme] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab[selected] > .tab-stack > .tab-background { background: var(--lumen-active) !important; }
 
-/* ───────────────────────────── Address bar ───────────────────────────── */
-:root[lumen-theme] #urlbar > .urlbar-background {
-  background: var(--lumen-field) !important;
-  border: 1px solid var(--lumen-line) !important;
-  border-radius: var(--lumen-r-sm) !important;
-  box-shadow: none !important;
-  transition: background-color .2s var(--lumen-ease), box-shadow .25s var(--lumen-ease), border-color .2s;
+/* Expand on hover: Firefox lifts the expanded sidebar into an absolute overlay and gives
+   the page a margin of the collapsed width. Keep that margin (plus our gaps) so nothing
+   moves, and float the overlay as an island. No Lumen width transition: Firefox's own. */
+:root[lumen-theme][sidebar-expand-on-hover] #sidebar-container[sidebar-launcher-expanded] {
+  background: var(--lumen-surface) !important;
+  box-shadow: var(--lumen-popup-shadow) !important;
+  border-color: var(--lumen-popup-line) !important;
 }
-:root[lumen-theme="prism"] #urlbar:not([open]) > .urlbar-background { border-radius: 999px !important; }
-:root[lumen-theme] #urlbar:is([focused], [open]) > .urlbar-background {
-  background: var(--lumen-popup) !important;
-  border-color: var(--lumen-active-line) !important;
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--lumen-accent) 22%, transparent), var(--lumen-shadow) !important;
+:root[lumen-theme][sidebar-expand-on-hover] #tabbrowser-tabbox[sidebar-launcher-expanded]:not([sidebar-panel-open], [sidebar-positionend]) {
+  margin-inline-start: calc(var(--sidebar-launcher-collapsed-width) + 2 * var(--lumen-g)) !important;
 }
-:root[lumen-theme][lumen-glass] #urlbar[open] > .urlbar-background { backdrop-filter: blur(24px) saturate(1.5); }
-:root[lumen-theme] #urlbar { color: var(--lumen-text) !important; }
-:root[lumen-theme] .urlbarView-row { border-radius: var(--lumen-r-xs) !important; }
-:root[lumen-theme] .urlbarView-row:is([selected], :hover) > .urlbarView-row-inner,
-:root[lumen-theme] .urlbarView-row[selected] {
-  background-color: var(--lumen-active) !important;
-  color: var(--lumen-text) !important;
-  border-radius: var(--lumen-r-xs) !important;
+:root[lumen-theme][sidebar-expand-on-hover] #tabbrowser-tabbox[sidebar-launcher-expanded][sidebar-positionend]:not([sidebar-panel-open]) {
+  margin-inline-end: calc(var(--sidebar-launcher-collapsed-width) + 2 * var(--lumen-g)) !important;
 }
-:root[lumen-theme] :is(#identity-box, #tracking-protection-icon-container, .searchmode-switcher, #identity-icon-box, #identity-permission-box) { border-radius: var(--lumen-r-xs) !important; }
 
-/* ───────────────────────────── Menus and panels ───────────────────────────── */
+/* ═════════════════════════════ Menus and panels ═════════════════════════════ */
 :root[lumen-theme] :is(menupopup, panel) {
   --panel-background: var(--lumen-popup);
   --panel-color: var(--lumen-text);
-  --panel-border-color: var(--lumen-line);
-  --panel-border-radius: var(--lumen-r);
-  --panel-shadow: 0 16px 42px rgb(0 0 0 / .32);
+  --panel-border-color: var(--lumen-popup-line);
+  --panel-border-radius: var(--lumen-menu-r);
+  --panel-shadow: var(--lumen-popup-shadow);
   --panel-separator-color: var(--lumen-line);
   color: var(--lumen-text);
 }
-:root[lumen-theme] menupopup {
-  --panel-padding: 5px;
-  --panel-border-radius: calc(var(--lumen-r) - 2px);
-}
+:root[lumen-theme] menupopup { --panel-padding: 6px; }
+:root[lumen-theme="prism"] menupopup { --panel-padding: 8px; }
 :root[lumen-theme] menupopup :is(menuitem, menu) {
-  border-radius: var(--lumen-r-xs) !important;
-  min-height: 30px;
-  padding-inline: 8px !important;
+  border-radius: var(--lumen-item-r) !important;
+  min-height: var(--lumen-item-h);
+  padding-block: 0 !important;
+  padding-inline: 10px !important;
+  font-size: 13px;
 }
 :root[lumen-theme] menupopup :is(menuitem, menu)[_moz-menuactive]:not([disabled="true"]) {
   background-color: var(--lumen-active) !important;
   color: var(--lumen-text) !important;
 }
-:root[lumen-theme] menupopup menuseparator { padding-inline: 8px !important; }
+:root[lumen-theme] menupopup :is(.menu-accel, .menu-iconic-accel, .menu-accel-container) { font: 11px var(--lumen-mono) !important; color: var(--lumen-muted) !important; }
+:root[lumen-theme] menupopup menuseparator { padding: 6px 8px !important; }
 :root[lumen-theme] menupopup menuseparator::before { border-color: var(--lumen-line) !important; }
-:root[lumen-theme] panel :is(.subviewbutton, .toolbarbutton-1, .unified-extensions-item-action-button) { border-radius: var(--lumen-r-xs) !important; }
-:root[lumen-theme] panel .subviewbutton:not([disabled]):is(:hover, [open]) { background-color: var(--lumen-active) !important; }
-:root[lumen-theme] tooltip { --panel-border-radius: var(--lumen-r-xs); }
-
-/* ───────────────────────────── Find bar, notifications ───────────────────────────── */
-:root[lumen-theme] findbar {
-  background: var(--lumen-island) !important;
-  border-top: 1px solid var(--lumen-line) !important;
-  color: var(--lumen-text) !important;
+/* The back / reload / bookmark row as tiles (both concepts). */
+:root[lumen-theme] #context-navigation { gap: 4px; padding: 2px 2px 6px !important; }
+:root[lumen-theme] #context-navigation > menuitem {
+  flex: 1;
+  justify-content: center;
+  min-height: 32px !important;
+  border-radius: var(--lumen-btn-r) !important;
+  background: var(--lumen-tile) !important;
+  padding: 0 !important;
 }
-:root[lumen-theme] notification-message { border-radius: var(--lumen-r-sm) !important; margin: 4px var(--lumen-g) !important; }
+:root[lumen-theme="prism"] #context-navigation > menuitem { border-radius: 12px !important; }
+:root[lumen-theme] #context-navigation > menuitem[_moz-menuactive]:not([disabled="true"]) { background: var(--lumen-active) !important; }
+/* Lumen quick actions: rows (Islands), tiles (Prism). */
+#lumen-ctx-actions { gap: 0; }
+#lumen-ctx-actions[lumen-style="tiles"] { gap: 6px; padding: 0 0 6px; }
+#lumen-ctx-actions[lumen-style="tiles"] > menuitem {
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 5px;
+  min-height: 58px !important;
+  padding: 6px 4px !important;
+  border-radius: 12px !important;
+  background: var(--lumen-tile) !important;
+  font-size: 11px !important;
+  -moz-context-properties: fill;
+  fill: currentColor;
+}
+#lumen-ctx-actions[lumen-style="tiles"] > menuitem > .menu-text,
+#lumen-ctx-actions[lumen-style="tiles"] > menuitem > label { margin: 0 !important; text-align: center; }
+#lumen-ctx-actions[lumen-style="tiles"] > menuitem::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: currentColor;
+  mask: var(--lumen-ctx-icon) center / 16px no-repeat;
+}
+#lumen-ctx-peek { --lumen-ctx-icon: url("chrome://lumen/content/icons/peek.svg"); }
+#lumen-ctx-split { --lumen-ctx-icon: url("chrome://lumen/content/icons/split.svg"); }
+#lumen-ctx-copy { --lumen-ctx-icon: url("chrome://lumen/content/icons/copy.svg"); }
+#lumen-ctx-save { --lumen-ctx-icon: url("chrome://lumen/content/icons/save.svg"); }
+:root[lumen-theme] panel :is(.subviewbutton, .toolbarbutton-1, .unified-extensions-item-action-button) { border-radius: var(--lumen-item-r) !important; }
+:root[lumen-theme] panel .subviewbutton:not([disabled]):is(:hover, [open]) { background-color: var(--lumen-active) !important; }
+:root[lumen-theme] tooltip { --panel-border-radius: 8px; }
 
-/* ───────────────────────────── Accessibility ───────────────────────────── */
+/* ═════════════════════════════ Find bar, notifications ═════════════════════════════ */
+:root[lumen-theme] findbar { background: var(--lumen-island) !important; border-top: 1px solid var(--lumen-line) !important; color: var(--lumen-text) !important; }
+:root[lumen-theme] notification-message { border-radius: var(--lumen-r) !important; margin: 4px var(--lumen-g) !important; }
+
+/* ═════════════════════════════ Accessibility ═════════════════════════════ */
 @media (forced-colors: active) {
   :root[lumen-theme] {
-    --lumen-frame: Canvas; --lumen-base: Canvas; --lumen-text: CanvasText; --lumen-muted: GrayText;
-    --lumen-line: CanvasText; --lumen-island: Canvas; --lumen-popup: Canvas; --lumen-field: Field;
-    --lumen-active: SelectedItem; --lumen-active-line: SelectedItem; --lumen-hover: Canvas; --lumen-shadow: none;
+    --lumen-frame: Canvas; --lumen-base: Canvas; --lumen-text: CanvasText; --lumen-muted: GrayText; --lumen-tab-text: CanvasText;
+    --lumen-line: CanvasText; --lumen-island: Canvas; --lumen-island-line: CanvasText; --lumen-popup: Canvas; --lumen-popup-line: CanvasText;
+    --lumen-field: Field; --lumen-field-line: CanvasText; --lumen-active: SelectedItem; --lumen-active-line: SelectedItem; --lumen-active-text: SelectedItemText;
+    --lumen-hover: Canvas; --lumen-pill: Canvas; --lumen-tile: Canvas; --lumen-page-shadow: none; --lumen-popup-shadow: none;
   }
 }
 @media (prefers-reduced-motion: reduce) {

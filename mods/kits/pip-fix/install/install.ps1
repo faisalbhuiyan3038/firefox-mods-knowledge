@@ -64,8 +64,8 @@ function Read-Text([string]$Path) {
   $text = [Text.Encoding]::UTF8.GetString($bytes, $(if ($bom) { 3 } else { 0 }), $bytes.Length - $(if ($bom) { 3 } else { 0 }))
   return [pscustomobject]@{ Text = $text; Bom = $bom }
 }
-function Write-Text([string]$Path, [string]$Text, [bool]$Bom = $false) {
-  [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($Bom)))
+function Write-Text([string]$Path, [string]$Text) {
+  [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding($false)))
 }
 
 if ($ListProfiles -or -not $ProfileDir) {
@@ -186,7 +186,7 @@ if (Test-Path $cfg) {
     Copy-Item $cfg "$cfg.pipplus-backup" -Force
     Write-Host "Existing $cfgName found (another loader). Backup: $cfgName.pipplus-backup"
   }
-  Write-Text $cfg ($text + "`n" + $ourBlock.Trim() + "`n") $file.Bom
+  Write-Text $cfg ($text + "`n" + $ourBlock.Trim() + "`n")
   Write-Host "Merged the shared loader into $cfg"
 } else {
   Copy-Item (Join-Path $LoaderDir "config.js") $cfg

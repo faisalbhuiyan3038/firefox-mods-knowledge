@@ -17,6 +17,10 @@ async function snap(tab) {
 }
 
 export default {
+  start(scope, ctx) {
+    // A button too, so the overview never depends on one shortcut.
+    ctx.widget(scope, { id: "lumen-overview-button", label: "Tab overview", tooltip: `Tab overview (${ctx.opt("key")})`, onCommand: (_e, win) => win.lumenOverview?.() });
+  },
   window(win, scope, ctx) {
     const doc = win.document, gB = win.gBrowser;
     scope.listen(gB.tabContainer, "TabSelect", e => { if (e.detail?.previousTab) snap(e.detail.previousTab); });
@@ -58,7 +62,7 @@ export default {
         ui.cards = [];
         let lastGroup;
         for (const tab of gB.tabs) {
-          if (tab.hidden && !tab.group) continue;
+          if ((tab.hidden && !tab.group) || tab.hasAttribute("lumen-peek")) continue;
           const url = tab.linkedBrowser?.currentURI?.spec || "";
           if (q && !`${tab.label} ${url}`.toLowerCase().includes(q)) continue;
           if (tab.group !== lastGroup) {
@@ -113,6 +117,8 @@ export default {
     };
 
     hotkey(scope, win, ctx.opt("key"), open);
+    win.lumenOverview = open;
+    scope.add(() => delete win.lumenOverview);
     scope.add(() => ui?.el.remove());
   },
 };

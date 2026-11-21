@@ -15,8 +15,22 @@ const listeners = new Set();
 const setPinned = v => { pinned = v; for (const fn of listeners) fn(); };
 
 export default {
-  start(scope) {
+  start(scope, ctx) {
     scope.add(() => { pinned = false; });
+    // Auto-hide wins over Firefox's "expand on hover": while the sidebar auto-hides, it
+    // reveals at full width and hover-expand is parked (restored when auto-hide stops).
+    if (ctx.opt("sidebar")) {
+      let parked = false;
+      // Registered before the observer so teardown removes the observer first.
+      scope.add(() => { if (parked) Services.prefs.setStringPref("sidebar.visibility", "expand-on-hover"); });
+      const park = () => {
+        if (Services.prefs.getStringPref("sidebar.visibility", "") !== "expand-on-hover") return;
+        parked = true;
+        Services.prefs.setStringPref("sidebar.visibility", "always-show");
+      };
+      park();
+      scope.pref("sidebar.visibility", park);
+    }
   },
   window(win, scope, ctx) {
     const doc = win.document, root = doc.documentElement;

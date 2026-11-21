@@ -1,12 +1,13 @@
-/* MPL-2.0. Frame script: report the page's <meta name="theme-color"> to the theme module. */
+/* MPL-2.0. Frame script: report the page's <meta name="theme-color"> (with the page URL,
+ * so a late report from the previous page can be told apart) to the theme module. */
 (() => {
   const report = () => {
     try {
       if (content.top !== content) return;
       const metas = [...content.document.querySelectorAll('meta[name="theme-color"]')];
-      // Pick the meta matching the current colour scheme, else the first one.
-      const m = metas.find(x => !x.media || content.matchMedia(x.media).matches);
-      sendAsyncMessage("lumen:theme:color", { color: (m?.content || "").slice(0, 64) });
+      // The meta matching the current colour scheme, else the first one.
+      const m = metas.find(x => x.media && content.matchMedia(x.media).matches) || metas.find(x => !x.media);
+      sendAsyncMessage("lumen:theme:color", { color: (m?.content || "").slice(0, 64), url: content.location.href });
     } catch {}
   };
   const onLoad = e => { if (e.target === content.document) report(); };

@@ -2,7 +2,7 @@
 #lumen-keyhints { position: fixed; inset: 0; z-index: 2147483640; pointer-events: none; font: 500 12px var(--lumen-font, system-ui); }
 .lumen-kh-badge {
   position: absolute;
-  translate: -50% 0;
+
   padding: 2px 7px;
   border-radius: 6px;
   background: var(--lumen-accent, AccentColor);
@@ -26,11 +26,10 @@
   padding: 16px 20px;
   box-sizing: border-box;
   border-radius: var(--lumen-r, 14px);
-  background: var(--lumen-popup, Canvas);
+  background: var(--lumen-surface, Canvas);
   color: var(--lumen-text, CanvasText);
   border: 1px solid var(--lumen-line, GrayText);
   box-shadow: 0 20px 50px rgb(0 0 0 / .35);
-  backdrop-filter: blur(20px);
 }
 .lumen-kh-row { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
 .lumen-kh-row kbd { font: 500 11px var(--lumen-mono, ui-monospace, monospace); color: var(--lumen-muted, GrayText); }

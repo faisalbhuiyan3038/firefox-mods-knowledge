@@ -2,38 +2,30 @@
 
 Legend: `[x]` done and tested in real Firefox · `[!]` done with a limitation recorded in the README · `[ ]` open
 
-## Phase 1 – Surface map
-- [x] Research and live probes on Firefox 160.0.1 and Nightly 163.0a1 — `docs/01-surface-map.md`
+## Phases 1–3
+- [x] Surface map (`docs/01`), feature ideas (`docs/02`), five concepts (`docs/03`); Islands and Prism chosen
 
-## Phase 2 – Feature ideas
-- [x] 14 ideas proposed — `docs/02-feature-ideas.md`; all built except Boosts (dropped by request)
+## Phase 4 – Implementation (round 1)
+- [x] Foundation, settings page, installers, 17 modules
 
-## Phase 3 – Design concepts
-- [x] Five concepts on the Claude Design canvas — `docs/03-design-concepts.md`
-- [x] Chosen: **Islands** and **Prism**, each for every layout, each with full auto-hide
+## Round 2 – fixes from user testing (`docs/04-fix-plan.md`)
+- [x] Test tooling: incognifox `press_key` hold/auto-repeat and OS input, `click` modifiers/long-press/OS click, `screen_capture` (real pixels, native menus)
+- [x] Harness installs Lumen through the shared loader (`FX_KIT`), like a real install
+- [x] 1:1 concept spec and side-by-side captures — `docs/05-concept-spec.md`, `docs/results/`
+- [x] #1 Site tint: Firefox's `<body>` gradient removed; OKLCH clamping; stale reports ignored; Islands tints with the accent by default
+- [x] #2 Overview shortcut: Windows sends Space as `" "`, so shortcuts now match by physical key; toolbar button added
+- [x] #3 Reading ring anchored to the 16px favicon (0.00 px off centre); pinned-home dot too
+- [x] #4 Key hints survive auto-repeat; badges no longer overlap
+- [x] #5 Sites list is a multi-line textarea
+- [x] #6 Expand-on-hover: page no longer jumps; clip reveal; auto-hide parks hover-expand and restores it
+- [x] #7 Settings: one background for page and canvas token (no slab)
+- [x] #8 Islands/Prism rebuilt to the artboards (pinned grid, section headers, centred address bar, round buttons, menu rows/tiles)
+- [x] #9 Prism tabs: glass pills, compact group chips, readable labels in both schemes
+- [x] #10 Fonts module: UI + mono pickers, 10 bundled faces (Sora, IBM Plex Mono, Fragment Mono added)
+- [x] #11 Peek promotes natively (real tab, no reload, scroll kept); Split; long-press release no longer closes it
+- [!] Glass: no blur over web content (Firefox limit); in-window surfaces are opaque
+- [x] Regression: `test/unit.test.mjs` and 24 browser cases pass on Firefox 160.0.1 and Nightly 163.0a1
 
-## Phase 4 – Implementation
-### Foundation
-- [x] Package on the shared loader (`chrome.manifest`, `boot.sys.mjs`), Scope teardown, live toggling, failure isolation, late-import start
-- [x] Settings page (`chrome://lumen/content/options/options.html`, Tools menu)
-- [x] Installers (`install.ps1`, `install.sh`): merge with an existing loader, uninstall; merge logic self-checked
-
-### Look
-- [x] `theme` — Islands / Prism × top / left / right, scheme, accent, density, gap, radius, glass, bundled fonts, private-window tint, forced-colors fallback
-- [x] `theme` in-content pages — Settings, Add-ons, New Tab and other about: pages via a scoped global sheet
-- [x] `autohide` — toolbox + sidebar (either edge, RTL-aware), reveal on edge / focus / own menus, pin shortcut, peek on switch
-- [x] `motion` — tab switch (direction-aware), tab open/close, menus/panels/subviews, toolbar action gestures, star, downloads, urlbar, groups
-- [x] `throbber` — connecting / progress / done / error
-
-### Features
-- [!] `peek` — chrome side and split promotion tested; modifier detection in content not testable with synthetic events here; promote reloads
-- [x] `overview` · `reading-ring` · `undo-toast` · `tab-islands` · `pinned-home` · `little-things` · `key-hints` · `focus-session`
-- [x] `auto-archive` — panel and storage tested; sweep needs idle tabs (logic only)
-- [!] `now-playing` — widget wiring tested in idle state; playback controls need a playing page (untested)
-- [x] `download-toasts` — loads and registers its view; toast path untested without a real download
-
-### Verification
-- [x] Firefox 160.0.1: every module started and checked live (incognifox)
-- [x] Nightly 163.0a1: all 16 modules running; 6 concept × layout combinations with auto-hide measured
-- [ ] Automated regression cases in the VivaldiFox harness style
+## Open
+- [ ] Automated cases for now-playing (needs a playing page), download toasts (needs a download), auto-archive sweep (needs idle tabs)
 - [ ] Coexistence run with VivaldiFox + PiP Plus enabled

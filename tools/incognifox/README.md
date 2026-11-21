@@ -14,6 +14,16 @@ Incognifox is an MCP server that gives AI agents a real Firefox without automati
 
 If a site still blocks `incognifox`, stop and tell the user. Do not try to solve or bypass the challenge.
 
+## Test like a user
+
+Synthetic shortcuts hide real bugs. Use these when a feature depends on how input or pixels really arrive:
+
+- **Held keys:** `press_key` with `hold_ms` holds a key and sends Windows-style auto-repeat keydowns (`repeat: true`, first after 500 ms, then every 33 ms). Use it for "hold Ctrl" features.
+- **Modifier clicks and long-press:** `click` with `modifiers: ["Alt"]` or `hold_ms: 600`.
+- **OS input:** `press_key` with `os: true` sends real Windows input to the Firefox window, which catches shortcuts that Windows or other apps take first (for example Ctrl+Shift or Ctrl+Space switching keyboard layouts). It brings Firefox to the front and moves real keyboard state, so use it sparingly. Injected OS keys don't auto-repeat.
+- **Context menus:** a synthesized right-click doesn't open the page menu on Windows (it comes from a separate `contextmenu` event). Use `click` with `button: "right", os: true`, then `screen_capture` to see the native menu.
+- **Real pixels:** `screen_capture` captures the window from the screen, including native context menus and panels, Mica and backdrop blur. `screenshot` can't show these. It brings Firefox to the front.
+
 ## Save tokens
 
 Use the cheapest tool that answers the question:

@@ -268,25 +268,67 @@ e.scrollIntoView?.({block:'center',inline:'center'});const r=e.getBoundingClient
     return found;
   }
 
-  async mouse(x, y, { button = 0, count = 1 } = {}) {
+  // modifiers: ['Alt', ...] held during the click; holdMs > 0 keeps the button down (long-press).
+  async mouse(x, y, { button = 0, count = 1, modifiers = [], holdMs = 0 } = {}) {
     const buttons = button === 2 ? 2 : 1;
-    await this.chrome(`window.focus();const o={isAsyncEnabled:true},x=${x},y=${y};
-window.synthesizeMouseEvent('mousemove',x,y,{button:0,buttons:0},o);
-for(let i=1;i<=${count};i++){window.synthesizeMouseEvent('mousedown',x,y,{button:${button},buttons:${buttons},clickCount:i},o);
-window.synthesizeMouseEvent('mouseup',x,y,{button:${button},buttons:0,clickCount:i},o);}
+    const mask = `(${J(modifiers)}.reduce((m,k)=>m|({Control:Event.CONTROL_MASK,Shift:Event.SHIFT_MASK,Alt:Event.ALT_MASK,Meta:Event.META_MASK}[k]||0),0))`;
+    const head = `window.focus();const o={isAsyncEnabled:true},x=${x},y=${y},mod=${mask};`;
+    if (holdMs > 0) {
+      await this.chrome(`${head}window.synthesizeMouseEvent('mousemove',x,y,{button:0,buttons:0,modifiers:mod},o);
+window.synthesizeMouseEvent('mousedown',x,y,{button:${button},buttons:${buttons},clickCount:1,modifiers:mod},o);return true`);
+      await sleep(holdMs);
+      await this.chrome(`${head}window.synthesizeMouseEvent('mouseup',x,y,{button:${button},buttons:0,clickCount:1,modifiers:mod},o);return true`);
+      return;
+    }
+    await this.chrome(`${head}window.synthesizeMouseEvent('mousemove',x,y,{button:0,buttons:0,modifiers:mod},o);
+for(let i=1;i<=${count};i++){window.synthesizeMouseEvent('mousedown',x,y,{button:${button},buttons:${buttons},clickCount:i,modifiers:mod},o);
+window.synthesizeMouseEvent('mouseup',x,y,{button:${button},buttons:0,clickCount:i,modifiers:mod},o);}
 return true`);
   }
 
-  async keys(sequence, modifiers = []) {
-    await this.chrome(`const tip=Cc['@mozilla.org/text-input-processor;1'].createInstance(Ci.nsITextInputProcessor);
+  // holdMs > 0 holds the (single) key and sends auto-repeat keydowns like Windows does
+  // (first repeat after 500 ms, then every 33 ms), so "hold Ctrl" style features are exercised.
+  async keys(sequence, modifiers = [], { holdMs = 0 } = {}) {
+    const setup = `const tip=Cc['@mozilla.org/text-input-processor;1'].createInstance(Ci.nsITextInputProcessor);
 if(!tip.beginInputTransactionForTests(window))throw new Error('Keyboard unavailable');
-const named={Enter:13,Tab:9,Escape:27,Backspace:8,Delete:46,ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39,Home:36,End:35,PageUp:33,PageDown:34};
-const ev=k=>new KeyboardEvent('',named[k]?{key:k,code:k,keyCode:named[k]}:{key:k});
-const mods=${J(modifiers)}.map(m=>new KeyboardEvent('',{key:m,code:m+'Left'}));
+const named={Enter:13,Tab:9,Escape:27,Backspace:8,Delete:46,ArrowUp:38,ArrowDown:40,ArrowLeft:37,ArrowRight:39,Home:36,End:35,PageUp:33,PageDown:34,Space:32};
+const mcode={Control:'ControlLeft',Shift:'ShiftLeft',Alt:'AltLeft',Meta:'MetaLeft'};
+const ev=(k,o={})=>new KeyboardEvent('',k==='Space'?{key:' ',code:'Space',keyCode:32,...o}:named[k]?{key:k,code:k,keyCode:named[k],...o}:mcode[k]?{key:k,code:mcode[k],...o}:{key:k,...o});
+const mods=${J(modifiers)}.map(m=>new KeyboardEvent('',{key:m,code:mcode[m]||m}));`;
+    if (holdMs > 0) {
+      // One transaction per step: the processor keeps modifier state only inside a call.
+      const k = J(sequence[0]);
+      await this.chrome(`${setup}window.__ifxTip=tip;for(const m of mods)tip.keydown(m);tip.keydown(ev(${k}));return true`);
+      const start = Date.now();
+      await sleep(Math.min(500, holdMs));
+      while (Date.now() - start < holdMs) {
+        await this.chrome(`const tip=window.__ifxTip;const k=${k};const e=k==='Space'?{key:' ',code:'Space',keyCode:32}:/^(Control|Shift|Alt|Meta)$/.test(k)?{key:k,code:k+'Left'}:{key:k};tip.keydown(new KeyboardEvent('',{...e,repeat:true}));return true`);
+        await sleep(33);
+      }
+      await this.chrome(`const tip=window.__ifxTip;delete window.__ifxTip;const k=${k};const e=k==='Space'?{key:' ',code:'Space',keyCode:32}:/^(Control|Shift|Alt|Meta)$/.test(k)?{key:k,code:k+'Left'}:{key:k};tip.keyup(new KeyboardEvent('',e));
+for(const m of ${J([...modifiers].reverse())})tip.keyup(new KeyboardEvent('',{key:m,code:m+'Left'}));return true`);
+      return;
+    }
+    await this.chrome(`${setup}
 for(const m of mods)tip.keydown(m);
 for(const k of ${J(sequence)}){const e=ev(k);tip.keydown(e);tip.keyup(e);}
 for(const m of mods.reverse())tip.keyup(m);
 return true`);
+  }
+
+  // Real OS input / capture through Windows (see win-native.ps1). Brings Firefox to the front.
+  native(args, timeout = 20000) {
+    if (process.platform !== 'win32') throw new Error('Native input and capture are implemented for Windows only');
+    if (!this.child?.pid) throw new Error('Firefox was not started by incognifox');
+    const script = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), 'win-native.ps1');
+    return new Promise((resolve, reject) => {
+      const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, args[0], String(this.child.pid), ...args.slice(1)], { stdio: ['ignore', 'pipe', 'pipe'] });
+      let out = '', err = '';
+      p.stdout.on('data', d => (out += d));
+      p.stderr.on('data', d => (err += d));
+      const t = setTimeout(() => { p.kill(); reject(new Error('Native helper timed out')); }, timeout);
+      p.on('close', code => { clearTimeout(t); code === 0 ? resolve(out.trim()) : reject(new Error(err.trim() || `Native helper failed (${code})`)); });
+    });
   }
 
   async extTarget(id, page = 'background') {
@@ -405,6 +447,7 @@ const PAGE_PROPS = {
   query: { type: 'string', description: 'With with_page: keep only matching text and elements' },
   page_chars: { type: 'number', description: 'With with_page: excerpt size, default 1500, 0 for none' },
 };
+const MODS = { type: 'array', items: { type: 'string', enum: ['Control', 'Shift', 'Alt', 'Meta'] }, description: 'Modifier keys held during the action' };
 
 const withPage = (run) => async (args) => {
   const output = await run(args);
@@ -490,10 +533,16 @@ const TOOLS = {
   },
   click: {
     description: 'Trusted mouse click on a ref, selector or x,y point.',
-    props: { ref: str('Ref from snapshot'), selector: str('CSS selector'), x: num('X in the scope viewport'), y: num('Y in the scope viewport'), scope: SCOPE, button: { type: 'string', enum: ['left', 'right'] }, double: bool('Double click'), ...PAGE_PROPS },
+    props: { ref: str('Ref from snapshot'), selector: str('CSS selector'), x: num('X in the scope viewport'), y: num('Y in the scope viewport'), scope: SCOPE, button: { type: 'string', enum: ['left', 'right'] }, double: bool('Double click'), modifiers: MODS, hold_ms: num('Keep the button down this long (long-press)'), os: bool('Real OS mouse click (Windows): moves the real cursor; opens native context menus reliably'), ...PAGE_PROPS },
     run: withPage(async (args) => {
       const { x, y } = await browser.point(args);
-      await browser.mouse(x, y, { button: args.button === 'right' ? 2 : 0, count: args.double ? 2 : 1 });
+      if (args.os) {
+        // Window CSS px: the chrome viewport starts at the window's top-left (custom title bar).
+        await browser.native(['click', `${x},${y}`, args.button === 'right' ? 'right' : 'left']);
+        await sleep(250);
+        return 'Clicked (OS)';
+      }
+      await browser.mouse(x, y, { button: args.button === 'right' ? 2 : 0, count: args.double ? 2 : 1, modifiers: args.modifiers, holdMs: args.hold_ms });
       await sleep(150);
       return 'Clicked';
     }),
@@ -515,10 +564,32 @@ const TOOLS = {
     }),
   },
   press_key: {
-    description: 'Press a key such as Enter, Escape, Tab, ArrowDown or a letter, with optional modifiers.',
-    props: { key: str('Key name'), modifiers: { type: 'array', items: { type: 'string', enum: ['Control', 'Shift', 'Alt', 'Meta'] } }, ...PAGE_PROPS },
+    description: 'Press a key such as Enter, Escape, Tab, Space, ArrowDown, Control or a letter, with optional modifiers. hold_ms holds it with auto-repeat. os: true sends real Windows input instead (catches OS hotkeys; Firefox comes to the front; no auto-repeat).',
+    props: { key: str('Key name'), modifiers: MODS, hold_ms: num('Hold the key this long, with auto-repeat keydowns'), os: bool('Real OS-level input (Windows)'), ...PAGE_PROPS },
     required: ['key'],
-    run: withPage(async ({ key, modifiers = [] }) => { await browser.keys([key], modifiers); return 'Pressed'; }),
+    run: withPage(async ({ key, modifiers = [], hold_ms = 0, os: viaOs }) => {
+      if (viaOs) {
+        const VK = { Control: 0x11, Shift: 0x10, Alt: 0x12, Meta: 0x5B, Enter: 0x0D, Tab: 0x09, Escape: 0x1B, Space: 0x20, Backspace: 0x08, Delete: 0x2E, ArrowLeft: 0x25, ArrowUp: 0x26, ArrowRight: 0x27, ArrowDown: 0x28, Home: 0x24, End: 0x23, PageUp: 0x21, PageDown: 0x22 };
+        const vk = k => VK[k] ?? (/^[a-z0-9]$/i.test(k) ? k.toUpperCase().charCodeAt(0) : /^F(\d{1,2})$/.test(k) ? 0x6F + Number(k.slice(1)) : null);
+        const codes = [...modifiers, key].map(vk);
+        if (codes.some(c => c == null)) throw new Error(`No virtual-key code for ${key}`);
+        await browser.native(['keys', String(hold_ms || 60), codes.map(c => c.toString(16)).join(',')]);
+        await sleep(200);
+        return 'Pressed (OS)';
+      }
+      await browser.keys([key], modifiers, { holdMs: hold_ms });
+      return 'Pressed';
+    }),
+  },
+  screen_capture: {
+    description: 'Real screen capture of the Firefox window (Windows): includes native menus and panels, Mica and backdrop blur, which screenshot cannot show. Brings Firefox to the front.',
+    props: { path: str('Output file') },
+    run: async ({ path: output }) => {
+      fs.mkdirSync(SHOT_DIR, { recursive: true });
+      const file = output || path.join(SHOT_DIR, `screen-${Date.now()}.png`);
+      const size = await browser.native(['capture', file]);
+      return `${file} (${size})`;
+    },
   },
   wait_for: {
     description: 'Wait until a selector or text appears on the page.',
