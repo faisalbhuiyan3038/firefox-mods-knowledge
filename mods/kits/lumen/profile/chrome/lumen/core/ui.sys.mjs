@@ -64,7 +64,10 @@ export function toast(win, text, { actions = [], ms = 3500, icon = null } = {}) 
 
 /** "Ctrl+Shift+K" style combo of a keydown event (modifiers in fixed order). */
 export function comboOf(e) {
-  const k = e.key.length === 1 ? e.key.toUpperCase() : e.key === " " ? "Space" : e.key;
+  // Letters, digits and Space by physical key: e.key is " " for Space, a symbol for Shift+digit,
+  // and a non-Latin letter on other layouts.
+  const byCode = /^Key([A-Z])$|^Digit(\d)$|^(Space)$/.exec(e.code || "");
+  const k = byCode ? byCode[1] || byCode[2] || byCode[3] : e.key === " " ? "Space" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
   return [e.ctrlKey && "Ctrl", e.altKey && "Alt", e.shiftKey && "Shift", e.metaKey && "Meta", k].filter(Boolean).join("+");
 }
 export function normalizeCombo(s) {
@@ -103,6 +106,43 @@ export const Store = {
 };
 
 export const systemPrincipal = () => Services.scriptSecurityManager.getSystemPrincipal();
+
+/**
+ * Set a Firefox *user* pref for the scope's lifetime and restore the previous
+ * user value (or default) afterwards. For settings the user picked in Lumen
+ * that must win over what Firefox has, e.g. the tab layout.
+ */
+export function userPref(scope, name, value) {
+  const P = Services.prefs;
+  const kind = typeof value === "boolean" ? "Bool" : typeof value === "number" ? "Int" : "String";
+  const had = P.prefHasUserValue(name), old = had ? P[`get${kind}Pref`](name) : null;
+  P[`set${kind}Pref`](name, value);
+  scope.add(() => (had ? P[`set${kind}Pref`](name, old) : P.clearUserPref(name)));
+}
+
+/* Colour helpers (sRGB → OKLCH), for picking frame tints that stay readable. */
+const lin = c => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+export function rgbToOklch([r, g, b]) {
+  const [R, G, B] = [r, g, b].map(lin);
+  const l = Math.cbrt(0.4122214708 * R + 0.5363325363 * G + 0.0514459929 * B);
+  const m = Math.cbrt(0.2119034982 * R + 0.6806995451 * G + 0.1073969566 * B);
+  const s = Math.cbrt(0.0883024619 * R + 0.2817188376 * G + 0.6299787005 * B);
+  const L = 0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s;
+  const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const Bb = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  return [L, Math.hypot(A, Bb), (Math.atan2(Bb, A) * 180 / Math.PI + 360) % 360];
+}
+/**
+ * A site colour made fit for a frame: lightness and chroma clamped so white
+ * text stays readable on it (dark scheme) and it never goes muddy or neon.
+ * Near-greys (logos in black/white) return null: the caller falls back to the accent.
+ */
+export function frameTint(rgb) {
+  const [L, C, H] = rgbToOklch(rgb);
+  if (C < 0.045) return null;
+  const l = Math.min(0.62, Math.max(0.46, L)), c = Math.min(0.17, Math.max(0.08, C));
+  return `oklch(${l.toFixed(3)} ${c.toFixed(3)} ${H.toFixed(1)})`;
+}
 
 /*
  * Content bridge: frame scripts (modules/<id>/content.js). Runtime

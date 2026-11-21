@@ -29,8 +29,6 @@
 /* Address bar results rows. */
 :root[lumen-motion] .urlbarView-row-inner { transition: background-color 90ms ease; }
 
-/* Sidebar expand / collapse and the launcher icons. */
-:root[lumen-motion] sidebar-main { transition: width calc(var(--lumen-d) * 1.3) var(--lumen-ease); }
 
 @media (prefers-reduced-motion: reduce) {
   :root[lumen-motion] * { transition-duration: 0s !important; }

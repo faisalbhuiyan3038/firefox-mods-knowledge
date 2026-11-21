@@ -21,12 +21,20 @@ export const MODULES = [
       layout: { type: "enum", values: ["top", "left", "right"], default: "top", label: "Tabs" },
       scheme: { type: "enum", values: ["auto", "dark", "light"], default: "auto", label: "Colour scheme" },
       accent: { type: "string", default: "#8b7bff", label: "Accent colour" },
-      siteColor: { type: "bool", default: true, label: "Tint with the site's colour (Prism; Islands frame)" },
+      tint: { type: "enum", values: ["auto", "accent", "site"], default: "auto", label: "Frame tint (auto: Islands accent, Prism site)" },
       density: { type: "enum", values: ["compact", "normal", "roomy"], default: "normal", label: "Density" },
-      gap: { type: "int", default: 8, label: "Island gap (px)" },
+      gap: { type: "int", default: 10, label: "Island gap (px)" },
       radius: { type: "int", default: 14, label: "Corner radius (px)" },
-      glass: { type: "bool", default: true, label: "Glass (blur behind overlays and menus)" },
-      fonts: { type: "bool", default: true, label: "Use the concept's fonts" },
+      glass: { type: "bool", default: true, label: "Translucent menus and panels" },
+    },
+  },
+  {
+    id: "fonts", cat: "Look", title: "Fonts",
+    desc: "Interface and monospace fonts for the browser and Firefox's own pages. Websites keep theirs.",
+    module: true, css: true,
+    options: {
+      ui: { type: "enum", values: ["concept", "system", "geist", "instrument-sans", "manrope", "sora", "figtree"], default: "concept", label: "Interface font (concept: follows the theme)" },
+      mono: { type: "enum", values: ["concept", "system", "geist-mono", "ibm-plex-mono", "jetbrains-mono", "dm-mono", "fragment-mono"], default: "concept", label: "Monospace font (URLs, shortcuts)" },
     },
   },
   {
@@ -68,7 +76,7 @@ export const MODULES = [
   },
   {
     id: "overview", cat: "Tabs", title: "Tab overview",
-    desc: "Ctrl+Shift+Space shows every tab as a thumbnail grid. Type to filter, arrows and Enter to jump, Delete to close.",
+    desc: "Ctrl+Shift+Space (or the toolbar button) shows every tab as a thumbnail grid. Type to filter, arrows and Enter to jump, Delete to close.",
     module: true, css: true,
     options: { key: { type: "string", default: "Ctrl+Shift+Space", label: "Shortcut" } },
   },
@@ -129,7 +137,7 @@ export const MODULES = [
     desc: "A toolbar timer. During a session, distracting sites are covered by a calm screen and other tab groups collapse.",
     module: true, css: true,
     options: {
-      sites: { type: "string", default: "youtube.com, reddit.com, x.com, twitter.com, facebook.com, instagram.com, tiktok.com", label: "Sites to hold back", live: true },
+      sites: { type: "string", multiline: true, default: "youtube.com\nreddit.com\nx.com\ntwitter.com\nfacebook.com\ninstagram.com\ntiktok.com", label: "Sites to hold back", hint: "One site per line. Subdomains are included (youtube.com covers m.youtube.com).", live: true },
       collapseGroups: { type: "bool", default: true, label: "Collapse other tab groups", live: true },
     },
   },

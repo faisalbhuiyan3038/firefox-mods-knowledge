@@ -56,22 +56,19 @@
   transition-delay: 0s;
 }
 
-/* ───────────── With the Lumen theme: revealed regions are glass islands ───────────── */
+/* ───────────── With the Lumen theme: revealed regions are floating islands ─────────────
+   Opaque on purpose: backdrop-filter does not blur web content, so translucency would
+   only let page text show through. The toolbox wears the frame itself (fixed, so it
+   lines up with the window), which looks like the frame sliding over the page. */
 :root[lumen-theme][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
-  background: color-mix(in srgb, var(--lumen-base) 96%, transparent) !important;
+  background: var(--lumen-frame) !important;
+  background-attachment: fixed !important;
   border-end-start-radius: var(--lumen-r) !important;
   border-end-end-radius: var(--lumen-r) !important;
 }
-:root[lumen-theme][lumen-glass][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
-  background: color-mix(in srgb, var(--lumen-base) 84%, transparent) !important;
-  backdrop-filter: blur(22px) saturate(1.5);
-}
 :root[lumen-theme][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
-  background: var(--lumen-popup) !important;
+  background: var(--lumen-surface) !important;
   margin-block-start: var(--lumen-g) !important;
-}
-:root[lumen-theme][lumen-glass][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
-  backdrop-filter: blur(22px) saturate(1.5);
 }
 /* The page island keeps its gap from the edges once the chrome is gone. */
 :root[lumen-theme][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #tabbrowser-tabbox {

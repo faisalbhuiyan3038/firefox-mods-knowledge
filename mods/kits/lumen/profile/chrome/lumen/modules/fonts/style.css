@@ -1,0 +1,8 @@
+/* MPL-2.0. Fonts for the browser UI. The faces are declared in core/core.css; the
+   module sets --lumen-font and --lumen-mono. Window controls draw with a system icon
+   font and are left alone. */
+:root[lumen-fonts] :is(#navigator-toolbox, #sidebar-container, #sidebar-box, menupopup, panel, tooltip, findbar, #lumen-toasts, #lumen-overview, #lumen-peek, #lumen-keyhints),
+:root[lumen-fonts] :is(#navigator-toolbox, #sidebar-container, #sidebar-box, menupopup, panel, tooltip, findbar) :not(svg, svg *, .titlebar-button) {
+  font-family: var(--lumen-font) !important;
+}
+:root[lumen-fonts] :is(.menu-accel, .menu-iconic-accel, .lumen-urlbar-key, kbd, .lumen-kh-row kbd) { font-family: var(--lumen-mono) !important; }

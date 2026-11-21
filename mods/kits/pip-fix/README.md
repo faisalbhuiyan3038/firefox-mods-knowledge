@@ -44,7 +44,7 @@ Close Firefox, then run from an **Administrator** PowerShell. The hook goes into
 .\install\install.ps1 -FirefoxDir "C:\Program Files\Firefox Nightly" -ProfileDir <path>
 ```
 
-- The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `.pipplus-backup` copy is kept, and the file's BOM is preserved. An old `pipplus-begin` block from earlier versions is removed.
+- The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `.pipplus-backup` copy is kept, and the file is written as UTF-8 without a BOM (Firefox needs it to start with `//`). An old `pipplus-begin` block from earlier versions is removed.
 - `-Uninstall` removes the mod and the userChrome.css section. The shared loader stays, because other kits may use it; it does nothing without `<profile>/chrome/pipplus`.
 - `-CssOnly` installs only the userChrome.css restyle, with no privileged JS and no new features. Set `toolkit.legacyUserProfileCustomizations.stylesheets = true`. The CSS also stays installed in full mode as a fallback, and switches itself off while the JS is running.
 

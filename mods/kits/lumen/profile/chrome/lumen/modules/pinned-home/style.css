@@ -3,8 +3,8 @@
 :root[lumen-pinned-home] .tabbrowser-tab[lumen-away] .tab-icon-stack::after {
   content: "";
   position: absolute;
-  inset-inline-end: -3px;
-  bottom: -2px;
+  inset-inline-start: 11px; /* the favicon's corner: the stack itself is wider than the icon */
+  top: 11px;
   width: 7px;
   height: 7px;
   border-radius: 50%;

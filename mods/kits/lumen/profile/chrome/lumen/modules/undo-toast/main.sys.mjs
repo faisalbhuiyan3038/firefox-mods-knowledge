@@ -33,7 +33,7 @@ export default {
     };
     scope.listen(gB.tabContainer, "TabClose", e => {
       const tab = e.target;
-      if (e.detail?.adoptedBy || tab.hasAttribute("lumen-archiving")) return; // moved to another window / archived
+      if (e.detail?.adoptedBy || tab.hasAttribute("lumen-archiving") || tab.hasAttribute("lumen-peek")) return; // moved to another window, archived, or a peek
       const url = tab.linkedBrowser?.currentURI?.spec;
       if (!url || url === "about:blank" || url === "about:newtab") return;
       batch.push({ url, title: tab.label, icon: tab.getAttribute("image") });

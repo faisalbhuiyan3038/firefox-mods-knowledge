@@ -2,9 +2,9 @@
 
 A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every layout (tabs on top, vertical tabs on the left or right), with auto-hide for everything, motion throughout, and 13 features borrowed from other browsers or invented here.
 
-**Tested on** Firefox 160.0.1 and Nightly 163.0a1 (Windows 11).
+**Tested on** Firefox 160.0.1 and Nightly 163.0a1 (Windows 11): 24 regression cases pass on both. See [Testing](#testing).
 
-- **16 independent modules.** Each has its own switch, and none needs another. All are off after installation.
+- **17 independent modules.** Each has its own switch, and none needs another. All are off after installation.
 - **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
 - **Failure-isolated.** A module that breaks on a future Firefox is switched off and reported in the settings page, while the rest carry on.
 - **Update-friendly.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched; everything listens to events Firefox already fires.
@@ -37,8 +37,9 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 
 | Module | What it does |
 |---|---|
-| **Theme** | Two concepts. **Islands**: tabs, toolbar and page float as rounded islands over a frame tinted with your accent colour. **Prism**: the frame takes each site's colour (`theme-color`, or the favicon's main colour), with pill-shaped tabs and address bar. Options: layout (top / left / right), light/dark/auto, accent colour, density, gap, corner radius, glass, fonts (Geist for Islands, Manrope for Prism, both bundled). Context menus, panels, the address bar's results, the find bar, the sidebar and the in-content pages (Settings, Add-ons, New Tab and others) are restyled too. Private windows get a purple tint. |
-| **Auto-hide everything** | The toolbars (and top tabs) slide up, and vertical tabs or the sidebar slide out to their own edge. They come back when you touch the edge, focus inside them (Ctrl+L, Ctrl+T, F6) or open one of their menus. **Ctrl+Alt+H** pins the whole interface in place. There's an optional brief reveal on tab switch and an adjustable hide delay. Works with or without the theme, and stays out of the way in fullscreen and in Customize mode. |
+| **Theme** | Two concepts, each built to its artboard ([spec](docs/05-concept-spec.md)). **Islands**: tabs, toolbar and page float as rounded islands over a frame tinted with your accent colour. **Prism**: the frame takes each site's colour (`theme-color`, or the favicon's main colour, clamped so text stays readable), with glass pill tabs and round buttons. Options: layout (top / left / right), light/dark/auto, accent, frame tint, density, gap, corner radius, translucent menus. Context menus get the concept's quick actions (Islands: rows, Prism: tiles) that run Firefox's own commands. Menus, panels, the address bar's results, the find bar, the sidebar (including Firefox's expand-on-hover) and Firefox's own pages (Settings, Add-ons, New Tab and others) are restyled too. Private windows get a purple tint. |
+| **Fonts** | An interface font (Geist, Instrument Sans, Manrope, Sora, Figtree) and a monospace font (Geist Mono, IBM Plex Mono, JetBrains Mono, DM Mono, Fragment Mono), independent of the theme. "Concept" follows the theme. Applies to the browser and Firefox's own pages, not websites. All bundled (OFL). |
+| **Auto-hide everything** | The toolbars (and top tabs) slide up, and vertical tabs or the sidebar slide out to their own edge. They come back when you touch the edge, focus inside them (Ctrl+L, Ctrl+T, F6) or open one of their menus. **Ctrl+Alt+H** pins the whole interface in place. While the sidebar auto-hides, Firefox's expand-on-hover is parked and the edge reveals the full sidebar (restored when auto-hide is off). There's an optional brief reveal on tab switch and an adjustable hide delay. Works with or without the theme, and stays out of the way in fullscreen and in Customize mode. |
 | **Motion** | The page slides in from the side of the tab you came from (vertically with vertical tabs). Tabs grow in when opened and fade and shrink when closed. Menus and panels bloom open, and submenus slide in. Toolbar actions respond with a gesture: reload spins, back and forward nudge, new tab turns, the bookmark star pops, downloads bounce, the address bar lifts on focus. Speed: fast, normal or slow. Respects reduced motion. |
 | **Smart throbber** | The tab icon tells the truth: a spinning arc while connecting, a ring filling with real progress while loading, a pop when done, and a red ring on error. |
 
@@ -46,8 +47,8 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 
 | Module | What it does | From |
 |---|---|---|
-| **Peek** | Alt-click or long-press a link to open it in a floating card. Esc or a click outside closes it. **Open in tab** and **Split** promote it. | Arc Peek, Zen Glance |
-| **Tab overview** | **Ctrl+Shift+Space** shows every tab as a thumbnail, grouped by tab group. Type to filter, use the arrow keys and Enter to jump, Delete to close. | Safari, Exposé |
+| **Peek** | Alt-click or long-press a link: it opens as a floating card over a dimmed view of the page you were on. Esc or a click outside closes it. **Open in tab** keeps it as a normal tab without reloading (same page, scroll and history); **Split** puts it in a split view with the page behind. | Arc Peek, Zen Glance |
+| **Tab overview** | **Ctrl+Shift+Space**, or its toolbar button, shows every tab as a thumbnail, grouped by tab group. Type to filter, use the arrow keys and Enter to jump, Delete to close. | Safari, Exposé |
 | **Tab islands** | Links you open from a tab join a tab group with it. Islands you leave collapse (only the ones this module made). | Opera |
 | **Auto-archive** | Tabs idle for 12 hours (adjustable) close into an archive you can search from a toolbar button. Pinned, playing, grouped and selected tabs stay. | Arc |
 | **Pinned home** | A pinned tab remembers its page. Away from it, a dot appears; double-click the tab (or use its context menu) to go back. | Arc |
@@ -81,11 +82,17 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 ## Known limits
 
 - **Layout writes Firefox's own prefs.** Choosing Top, Left or Right sets `sidebar.verticalTabs` and `sidebar.position_start` as user prefs, and switching the theme off restores what you had. If you flip vertical tabs from Firefox's own menu while the theme is on, the theme follows. The next time you change the layout option, the option wins.
-- **Peek promotes by reloading.** "Open in tab" and "Split" load the page again in a real tab rather than moving the live page.
-- **Glass over web pages.** The frosted glass behind revealed toolbars and menus depends on the GPU compositor. On menus it needs Windows 11's popup Mica.
+- **No blur over web pages.** `backdrop-filter` does not blur page content (checked on real screen captures), so overlays inside the window (revealed toolbars, overview, peek bar, toasts) are opaque. Native menus can be translucent, without blur.
+- **Peek while it is open.** The peek is a real tab, selected but hidden from the strip, so the address bar shows its address. The page behind is a snapshot until you close the peek.
 - **Fonts on content-process pages.** New Tab and other about: pages that run in a content process can't load `chrome://` fonts, so they use the system font. Settings and Add-ons get the concept's font.
 - **Auto-archive after a restart.** Restored tabs keep their last-used time, so after a long break the first sweep (one minute after start) can archive many tabs at once. A toast tells you how many, and the archive keeps them.
 - **Frame scripts.** Peek, Reading ring and the site colour use frame scripts (runtime JSWindowActors are refused since Fx 159; see VivaldiFox's `core/content.sys.mjs`). They don't see cross-site iframes.
+
+## Testing
+
+- `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
+- `node mods/kits/lumen/test/run.mjs stable|nightly` runs 24 cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
+- Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
 
 ## Credits and licences
 
