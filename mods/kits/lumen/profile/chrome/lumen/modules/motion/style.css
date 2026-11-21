@@ -1,0 +1,37 @@
+/* MPL-2.0. Motion — the parts CSS does best: hover/press feedback and closing tabs. */
+:root[lumen-motion] {
+  --lumen-d: calc(180ms * var(--lumen-speed, 1));
+}
+
+/* Press: every toolbar button gives a little. */
+:root[lumen-motion] toolbarbutton:not([disabled]) > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text) {
+  transition: scale var(--lumen-d) var(--lumen-spring), background-color var(--lumen-d);
+}
+:root[lumen-motion] toolbarbutton:not([disabled]):active > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack) { scale: .86; }
+
+/* Closing tabs fade and shrink while Firefox collapses their width. */
+:root[lumen-motion] .tabbrowser-tab > .tab-stack {
+  transition: opacity var(--lumen-d) ease, scale var(--lumen-d) var(--lumen-ease), filter var(--lumen-d);
+}
+:root[lumen-motion] .tabbrowser-tab[closing] > .tab-stack { opacity: 0; scale: .88; filter: blur(2px); }
+
+/* Tab hover lift and close button. */
+:root[lumen-motion] .tab-close-button { transition: opacity var(--lumen-d), scale var(--lumen-d) var(--lumen-spring), background-color var(--lumen-d); }
+:root[lumen-motion] .tab-close-button:hover { scale: 1.1; }
+:root[lumen-motion] .tab-close-button:active { scale: .85; }
+:root[lumen-motion] .tab-icon-image { transition: scale var(--lumen-d) var(--lumen-spring); }
+:root[lumen-motion] .tabbrowser-tab:hover .tab-icon-image { scale: 1.08; }
+
+/* Menu items: hover highlight eases instead of snapping. */
+:root[lumen-motion] menupopup :is(menuitem, menu) { transition: background-color 90ms ease; }
+:root[lumen-motion] panel .subviewbutton { transition: background-color 90ms ease; }
+
+/* Address bar results rows. */
+:root[lumen-motion] .urlbarView-row-inner { transition: background-color 90ms ease; }
+
+/* Sidebar expand / collapse and the launcher icons. */
+:root[lumen-motion] sidebar-main { transition: width calc(var(--lumen-d) * 1.3) var(--lumen-ease); }
+
+@media (prefers-reduced-motion: reduce) {
+  :root[lumen-motion] * { transition-duration: 0s !important; }
+}

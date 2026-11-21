@@ -1,0 +1,39 @@
+/* MPL-2.0. Focus session button and the calm cover over held-back sites. */
+@property --lumen-focus { syntax: "<number>"; inherits: true; initial-value: 0; }
+#lumen-focus-button { list-style-image: url("chrome://lumen/content/icons/focus.svg"); }
+/* While focusing, a thin bar under the icon drains with the time left. */
+#lumen-focus-button[lumen-focusing] { fill: var(--lumen-accent, AccentColor); transition: --lumen-focus 1s linear; }
+#lumen-focus-button[lumen-focusing] > .toolbarbutton-badge-stack {
+  background: linear-gradient(var(--lumen-accent, AccentColor) 0 0) no-repeat left bottom / calc(var(--lumen-focus) * 100%) 2px !important;
+}
+#lumen-focus-button .toolbarbutton-badge { background: var(--lumen-accent, AccentColor) !important; color: #fff !important; }
+
+.lumen-focus-cover {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  display: grid;
+  place-items: center;
+  background: light-dark(#f2f1f6, #121219);
+  color: var(--lumen-text, CanvasText);
+  font: 15px var(--lumen-font, system-ui);
+  animation: lumen-focus-in .4s ease;
+}
+@keyframes lumen-focus-in { from { opacity: 0; } }
+.lumen-focus-card { display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; max-width: 420px; padding: 24px; }
+.lumen-focus-card h2 { margin: 8px 0 0; font-size: 26px; font-weight: 650; letter-spacing: -.01em; }
+.lumen-focus-card p { margin: 0; color: var(--lumen-muted, GrayText); }
+.lumen-focus-ring {
+  width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid color-mix(in srgb, var(--lumen-accent, AccentColor) 30%, transparent);
+  animation: lumen-breathe 5s ease-in-out infinite;
+}
+@keyframes lumen-breathe { 50% { scale: 1.25; border-color: var(--lumen-accent, AccentColor); } }
+.lumen-focus-actions { display: flex; gap: 10px; margin-top: 14px; }
+.lumen-focus-actions button {
+  appearance: none; border: 0; border-radius: 10px; padding: 10px 16px; font: inherit; font-weight: 600;
+  background: var(--lumen-accent, AccentColor); color: #fff;
+}
+.lumen-focus-actions button.secondary { background: var(--lumen-hover, color-mix(in srgb, currentColor 12%, transparent)); color: inherit; }
+.lumen-focus-actions button:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .lumen-focus-ring, .lumen-focus-cover { animation: none; } }

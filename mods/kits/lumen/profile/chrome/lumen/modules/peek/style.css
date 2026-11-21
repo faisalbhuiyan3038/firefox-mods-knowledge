@@ -1,0 +1,45 @@
+/* MPL-2.0. Peek card over the page. */
+#tabbrowser-tabbox { position: relative; }
+#lumen-peek {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(10 10 20 / .38);
+  backdrop-filter: blur(6px) saturate(.9);
+}
+.lumen-peek-card {
+  width: min(1100px, 86%);
+  height: 88%;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--lumen-r, 14px);
+  overflow: clip;
+  background: var(--lumen-popup, Canvas);
+  box-shadow: 0 30px 90px rgb(0 0 0 / .5), 0 0 0 1px var(--lumen-line, rgb(128 128 128 / .3));
+}
+.lumen-peek-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 6px 0 14px;
+  color: var(--lumen-text, CanvasText);
+  font: 500 13px var(--lumen-font, system-ui);
+}
+.lumen-peek-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; opacity: .8; }
+.lumen-peek-btn {
+  appearance: none;
+  border: 0;
+  border-radius: var(--lumen-r-xs, 7px);
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+}
+.lumen-peek-btn:hover { background: var(--lumen-hover, rgb(128 128 128 / .15)); }
+.lumen-peek-btn:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); }
+.lumen-peek-browser { flex: 1; min-height: 0; background: #fff; }
+@media (forced-colors: active) { #lumen-peek { background: transparent; backdrop-filter: none; } }

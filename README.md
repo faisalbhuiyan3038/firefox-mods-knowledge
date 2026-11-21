@@ -26,6 +26,7 @@ _template/          copy this to start a new mod
 
 | Kit | What it does |
 |---|---|
+| [Lumen](mods/kits/lumen/README.md) | A full UI rework, Islands or Prism, for horizontal or vertical tabs (left or right), with auto-hide for everything, motion, and 13 features such as Peek, Tab overview and Tab islands. Every module has its own switch. |
 | [VivaldiFox](mods/kits/vivaldifox/README.md) | Vivaldi's features in Firefox: workspaces, tiling, panels, two-level tabs, sessions, notes and more. Every feature has its own switch. |
 | [PiP Plus](mods/kits/pip-fix/README.md) | A new look and more controls for the Picture-in-Picture window, plus subtitles that sites draw in HTML, which stock PiP can't show. A userscript version is included. |
 | [Halo DevTools](mods/kits/devtools-skins/README.md) | A DevTools redesign with presets (Halo, Glass, Ember, Daylight, Terminal), bundled fonts and a settings page |
