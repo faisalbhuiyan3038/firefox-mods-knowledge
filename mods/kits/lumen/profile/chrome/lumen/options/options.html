@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: moz-icon: data:; style-src chrome: 'unsafe-inline'">
+  <title>Lumen Settings</title>
+  <link rel="stylesheet" href="chrome://lumen/content/options/options.css">
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>Lumen</h1>
+      <p id="summary" role="status"></p>
+    </div>
+    <label class="switch master"><input type="checkbox" id="master"><span>Lumen on</span></label>
+  </header>
+  <div class="bar">
+    <input type="search" id="filter" placeholder="Find a setting…" aria-label="Find a setting">
+    <button id="all-off" type="button">Turn everything off</button>
+  </div>
+  <main id="modules"></main>
+  <footer>
+    <p>Every module is independent and toggles live. Settings are stored as <code>lumen.*</code> prefs in about:config.</p>
+  </footer>
+  <script src="chrome://lumen/content/options/options.js"></script>
+</body>
+</html>

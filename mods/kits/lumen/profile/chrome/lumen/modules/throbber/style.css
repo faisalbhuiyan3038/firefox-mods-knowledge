@@ -1,0 +1,52 @@
+/* MPL-2.0. Smart throbber. Firefox shows .tab-throbber while a tab is [busy]
+   and adds [progress] once the response starts; we redraw it as a ring. */
+@property --lumen-p { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+:root[lumen-throbber] .tabbrowser-tab { transition: --lumen-p .3s linear; }
+:root[lumen-throbber] .tab-throbber {
+  --ring: var(--lumen-accent, var(--color-accent-primary, #8b7bff));
+  --track: color-mix(in srgb, currentColor 18%, transparent);
+  width: 16px !important;
+  height: 16px !important;
+  border-radius: 50%;
+  background: none !important;
+  list-style-image: none !important;
+  -moz-context-properties: none !important;
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 2px)) !important;
+}
+:root[lumen-throbber] .tab-throbber::before { display: none !important; }
+/* Connecting: an arc that spins. */
+:root[lumen-throbber] .tab-throbber[busy]:not([progress]) {
+  background: conic-gradient(var(--ring) 0 28%, var(--track) 0) !important;
+  animation: lumen-spin .8s linear infinite !important;
+}
+/* Loading: the ring fills with real progress (never below a sliver, so it reads as alive). */
+:root[lumen-throbber] .tab-throbber[busy][progress] {
+  background: conic-gradient(var(--ring) calc(max(var(--lumen-p), .08) * 1turn), var(--track) 0) !important;
+  animation: none !important;
+}
+@keyframes lumen-spin { to { rotate: 1turn; } }
+
+/* Done: the favicon pops once and a soft halo fades. */
+:root[lumen-throbber] .tabbrowser-tab[lumen-done] .tab-icon-image {
+  animation: lumen-done .55s var(--lumen-spring, ease-out);
+}
+@keyframes lumen-done {
+  0% { scale: .6; filter: drop-shadow(0 0 0 transparent); }
+  45% { scale: 1.18; filter: drop-shadow(0 0 5px var(--lumen-accent, #8b7bff)); }
+  100% { scale: 1; filter: drop-shadow(0 0 0 transparent); }
+}
+/* Firefox's own burst would compete with ours. */
+:root[lumen-throbber] .tab-loading-burst { display: none !important; }
+
+/* Error: the icon sits in a red ring until the next load. */
+:root[lumen-throbber] .tabbrowser-tab[lumen-error]:not([busy]) .tab-icon-image {
+  border-radius: 50%;
+  outline: 2px solid #ff5d73;
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root[lumen-throbber] .tab-throbber[busy]:not([progress]) { animation: none !important; background: conic-gradient(var(--ring) 0 50%, var(--track) 0) !important; }
+  :root[lumen-throbber] .tabbrowser-tab[lumen-done] .tab-icon-image { animation: none; }
+}

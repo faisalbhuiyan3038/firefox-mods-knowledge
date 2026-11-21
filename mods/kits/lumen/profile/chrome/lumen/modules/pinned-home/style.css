@@ -1,0 +1,16 @@
+/* MPL-2.0. Pinned tab away from its home page: a small dot on the icon. */
+:root[lumen-pinned-home] .tabbrowser-tab[lumen-away] .tab-icon-stack { position: relative; }
+:root[lumen-pinned-home] .tabbrowser-tab[lumen-away] .tab-icon-stack::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -3px;
+  bottom: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--lumen-accent, var(--color-accent-primary, AccentColor));
+  box-shadow: 0 0 0 2px var(--lumen-base, Canvas);
+  animation: lumen-away-in .3s var(--lumen-spring, ease-out);
+}
+@keyframes lumen-away-in { from { scale: 0; } }
+@media (prefers-reduced-motion: reduce) { :root[lumen-pinned-home] .tabbrowser-tab[lumen-away] .tab-icon-stack::after { animation: none; } }

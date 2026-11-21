@@ -1,0 +1,86 @@
+/* MPL-2.0. Auto-hide for every region and layout. Works with or without the
+   Lumen theme; with it, revealed regions float as glass islands. */
+:root {
+  --lumen-hot: 5px;
+  --lumen-slide: translate .26s var(--lumen-ease, ease-out) var(--lumen-hide-delay, .35s),
+                 opacity .2s ease var(--lumen-hide-delay, .35s);
+}
+
+/* ───────────── Toolbox (nav bar, bookmarks, top tabs) ───────────── */
+:root[lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
+  position: relative;
+  z-index: 10;
+  margin-bottom: calc(var(--lumen-hot) - var(--lumen-toolbox-h, 80px)) !important;
+  translate: 0 calc(var(--lumen-hot) - 100%);
+  opacity: 0;
+  transition: var(--lumen-slide);
+  /* Opaque while it overlays the page; theme header image and colours if any. */
+  background-color: Canvas !important;
+  background-image:
+    var(--lwt-header-image, none),
+    linear-gradient(var(--toolbox-bgcolor, transparent), var(--toolbox-bgcolor, transparent)) !important;
+  box-shadow: 0 6px 24px rgb(0 0 0 / .28) !important;
+}
+:root[lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox:is(:hover, :focus-within),
+:root[lumen-autohide-toolbars][lumen-reveal-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
+  translate: 0 0;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* ───────────── Sidebar container (vertical tabs + launcher) ───────────── */
+:root[lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
+  position: relative;
+  z-index: 9;
+  margin-inline-start: 0 !important;
+  margin-inline-end: calc(var(--lumen-hot) - var(--lumen-sidebar-w, 240px)) !important;
+  translate: calc(var(--lumen-hot) - 100%) 0;
+  opacity: 0;
+  transition: var(--lumen-slide);
+  background: var(--sidebar-background-color, Canvas);
+  box-shadow: 0 8px 30px rgb(0 0 0 / .3) !important;
+}
+:root[lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container[sidebar-positionend]:not([hidden]) {
+  margin-inline-end: 0 !important;
+  margin-inline-start: calc(var(--lumen-hot) - var(--lumen-sidebar-w, 240px)) !important;
+  translate: calc(100% - var(--lumen-hot)) 0;
+}
+/* translate is physical: mirror it in right-to-left windows. */
+:root[dir="rtl"][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) { translate: calc(100% - var(--lumen-hot)) 0; }
+:root[dir="rtl"][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container[sidebar-positionend]:not([hidden]) { translate: calc(var(--lumen-hot) - 100%) 0; }
+
+:root[lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]):is(:hover, :focus-within),
+:root[lumen-autohide-sidebar][lumen-reveal-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
+  translate: 0 0 !important;
+  opacity: 1;
+  transition-delay: 0s;
+}
+
+/* ───────────── With the Lumen theme: revealed regions are glass islands ───────────── */
+:root[lumen-theme][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
+  background: color-mix(in srgb, var(--lumen-base) 96%, transparent) !important;
+  border-end-start-radius: var(--lumen-r) !important;
+  border-end-end-radius: var(--lumen-r) !important;
+}
+:root[lumen-theme][lumen-glass][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #navigator-toolbox {
+  background: color-mix(in srgb, var(--lumen-base) 84%, transparent) !important;
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+:root[lumen-theme][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
+  background: var(--lumen-popup) !important;
+  margin-block-start: var(--lumen-g) !important;
+}
+:root[lumen-theme][lumen-glass][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #sidebar-container:not([hidden]) {
+  backdrop-filter: blur(22px) saturate(1.5);
+}
+/* The page island keeps its gap from the edges once the chrome is gone. */
+:root[lumen-theme][lumen-autohide-toolbars]:not([inFullscreen], [inDOMFullscreen], [customizing]) #tabbrowser-tabbox {
+  margin-top: max(0px, calc(var(--lumen-g) - var(--lumen-hot))) !important;
+}
+:root[lumen-theme][lumen-autohide-sidebar]:not([inFullscreen], [inDOMFullscreen], [customizing]) #tabbrowser-tabbox {
+  margin-inline: max(0px, calc(var(--lumen-g) - var(--lumen-hot))) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --lumen-slide: opacity .01s linear var(--lumen-hide-delay, .35s); }
+}

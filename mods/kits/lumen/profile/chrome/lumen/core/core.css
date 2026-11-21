@@ -1,0 +1,68 @@
+/* Lumen shared chrome styles: fonts and toasts. Loaded into every browser window. */
+@font-face { font-family: "Lumen Geist"; src: url("chrome://lumen/content/fonts/Geist-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Lumen Geist Mono"; src: url("chrome://lumen/content/fonts/GeistMono-Variable.woff2") format("woff2"); font-weight: 100 900; }
+@font-face { font-family: "Lumen Manrope"; src: url("chrome://lumen/content/fonts/Manrope-Variable.woff2") format("woff2"); font-weight: 200 800; }
+
+:root {
+  --lumen-ease: cubic-bezier(.2, .8, .2, 1);
+  --lumen-spring: cubic-bezier(.3, 1.4, .5, 1);
+  --lumen-surface: light-dark(rgb(255 255 255 / .92), rgb(30 30 42 / .9));
+  --lumen-text: light-dark(#1b1c26, #ecedf6);
+  --lumen-muted: light-dark(#5b5e74, #a3a6c2);
+  --lumen-line: light-dark(rgb(0 0 0 / .1), rgb(255 255 255 / .1));
+  --lumen-accent-fallback: var(--lumen-accent, var(--color-accent-primary, #8b7bff));
+}
+
+#lumen-toasts {
+  position: fixed;
+  inset-inline: 0;
+  bottom: 18px;
+  z-index: 2147483647;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+.lumen-toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 40px;
+  max-width: min(560px, 90vw);
+  padding: 4px 6px 4px 14px;
+  border-radius: 14px;
+  background: var(--lumen-surface);
+  color: var(--lumen-text);
+  border: 1px solid var(--lumen-line);
+  box-shadow: 0 14px 36px rgb(0 0 0 / .28);
+  backdrop-filter: blur(18px) saturate(1.4);
+  font: 500 13px/1.3 var(--lumen-font, system-ui);
+  transition: opacity .18s var(--lumen-ease), translate .18s var(--lumen-ease), scale .18s var(--lumen-ease);
+  @starting-style { opacity: 0; translate: 0 12px; scale: .96; }
+}
+.lumen-toast[leaving] { opacity: 0; translate: 0 8px; scale: .97; }
+.lumen-toast-icon { width: 16px; height: 16px; border-radius: 4px; }
+.lumen-toast-text { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lumen-toast :is(button) {
+  appearance: none;
+  border: 0;
+  border-radius: 9px;
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+  background: transparent;
+  cursor: default;
+}
+.lumen-toast-action { color: var(--lumen-accent-fallback) !important; font-weight: 650 !important; }
+.lumen-toast :is(button):hover { background: var(--lumen-line); }
+.lumen-toast :is(button):focus-visible { outline: 2px solid var(--lumen-accent-fallback); outline-offset: 1px; }
+.lumen-toast-close { color: var(--lumen-muted) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  .lumen-toast { transition: none; }
+}
+@media (forced-colors: active) {
+  .lumen-toast { background: Canvas; color: CanvasText; border-color: CanvasText; backdrop-filter: none; }
+}

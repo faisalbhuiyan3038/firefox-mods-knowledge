@@ -1,0 +1,21 @@
+/* MPL-2.0. Archive button and panel. */
+#lumen-archive-button { list-style-image: url("chrome://lumen/content/icons/archive.svg"); }
+#lumen-archive-panel { --panel-padding: 8px; }
+.lumen-ar { width: 380px; display: flex; flex-direction: column; gap: 8px; font: 13px var(--lumen-font, system-ui); color: var(--lumen-text, inherit); }
+.lumen-ar-filter {
+  height: 34px; padding: 0 12px; border-radius: var(--lumen-r-xs, 8px);
+  border: 1px solid var(--lumen-line, GrayText); background: var(--lumen-field, Field); color: inherit; font: inherit;
+}
+.lumen-ar-filter:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); outline-offset: 1px; }
+.lumen-ar-list { max-height: 420px; overflow: auto; display: flex; flex-direction: column; gap: 1px; }
+.lumen-ar-item { display: flex; align-items: center; border-radius: var(--lumen-r-xs, 8px); }
+.lumen-ar-item:hover { background: var(--lumen-hover, color-mix(in srgb, currentColor 10%, transparent)); }
+.lumen-ar-item button { appearance: none; border: 0; background: transparent; color: inherit; font: inherit; border-radius: var(--lumen-r-xs, 8px); }
+.lumen-ar-item button:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); }
+.lumen-ar-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 7px 8px; text-align: start; }
+.lumen-ar-open img, .lumen-ar-noicon { width: 16px; height: 16px; flex: none; }
+.lumen-ar-title { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lumen-ar-time { color: var(--lumen-muted, GrayText); font-size: 11px; }
+.lumen-ar-forget { padding: 4px 8px; opacity: 0; }
+.lumen-ar-item:hover .lumen-ar-forget, .lumen-ar-forget:focus-visible { opacity: .7; }
+.lumen-ar-empty { padding: 18px 8px; color: var(--lumen-muted, GrayText); text-align: center; }
