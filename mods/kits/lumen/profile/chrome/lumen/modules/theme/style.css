@@ -24,9 +24,9 @@
 :root[lumen-theme="islands"] {
   --lumen-base: light-dark(#eceef4, #0d0e14);
   --lumen-frame: linear-gradient(135deg,
-      color-mix(in oklch, var(--lumen-tint) 16%, light-dark(#eef0f6, #0d0e14)),
+      color-mix(in oklab, var(--lumen-tint) 16%, light-dark(#eef0f6, #0d0e14)),
       light-dark(#e8eaf1, #101624) 60%,
-      color-mix(in oklch, var(--lumen-tint) 6%, light-dark(#e5ecef, #0f1d22)));
+      color-mix(in oklab, var(--lumen-tint) 6%, light-dark(#e5ecef, #0f1d22)));
   --lumen-text: light-dark(#14151d, #e6e7f2);
   --lumen-muted: light-dark(#555970, #8b8ea8);
   --lumen-tab-text: light-dark(#3b3e52, #c9cbe0);
@@ -56,6 +56,13 @@
   --lumen-item-h: 32px;
   --lumen-item-r: 8px;
 }
+/* Site tint chosen explicitly: strong enough to read as the site's colour, not a hint of it. */
+:root[lumen-theme="islands"][lumen-sitecolor] {
+  --lumen-frame: linear-gradient(135deg,
+      color-mix(in oklab, var(--lumen-tint) 34%, light-dark(#eef0f6, #0d0e14)),
+      color-mix(in oklab, var(--lumen-tint) 8%, light-dark(#e8eaf1, #101624)) 60%,
+      color-mix(in oklab, var(--lumen-tint) 14%, light-dark(#e5ecef, #0f1d22)));
+}
 :root[lumen-theme="islands"][lumen-glass] { --lumen-popup: light-dark(rgb(250 250 253 / .94), rgb(28 28 40 / .93)); }
 :root[lumen-theme="islands"][lumen-density="compact"] { --lumen-tab-h: 32px; --lumen-btn: 28px; --lumen-url-h: 34px; }
 :root[lumen-theme="islands"][lumen-density="roomy"] { --lumen-tab-h: 40px; --lumen-btn: 36px; --lumen-url-h: 44px; }
@@ -65,7 +72,7 @@
   --lumen-base: light-dark(#eeecf5, #0b0b10);
   --lumen-frame: radial-gradient(120% 90% at 20% 0%,
       light-dark(color-mix(in oklch, var(--lumen-tint) 55%, white), var(--lumen-tint)) 0%,
-      light-dark(color-mix(in oklch, var(--lumen-tint) 14%, #f1eff8), color-mix(in oklch, var(--lumen-tint) 12%, #151030)) 55%,
+      light-dark(color-mix(in oklab, var(--lumen-tint) 14%, #f1eff8), color-mix(in oklab, var(--lumen-tint) 12%, #151030)) 55%,
       light-dark(#ebe9f2, #0b0b10) 100%);
   --lumen-text: light-dark(#12101c, #ffffff);
   --lumen-muted: light-dark(#4d4960, rgb(255 255 255 / .62));
@@ -189,6 +196,8 @@
   box-shadow: var(--lumen-page-shadow) !important;
 }
 :root[lumen-theme] #tabbrowser-tabpanels { background: light-dark(#fff, #1c1b22) !important; }
+/* Page fullscreen (video): edge to edge, or the rounding crops the picture. */
+:root[lumen-theme][inDOMFullscreen] #tabbrowser-tabbox { margin: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
 :root[lumen-theme] #sidebar-box:not([hidden]) {
   margin-block-end: var(--lumen-g) !important;
   border-radius: var(--lumen-r) !important;
@@ -243,6 +252,8 @@
 :root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab { padding-inline: 2px !important; }
 :root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] .tab-background { margin-block: calc((44px - var(--lumen-tab-h)) / 2) !important; }
 :root[lumen-theme="prism"] #tabbrowser-tabs[orient="horizontal"] .tabbrowser-tab { padding-inline: 3px !important; }
+/* Firefox folds a collapsed group's tabs to zero width; our padding left 6px slivers beside the label. */
+:root[lumen-theme] #tabbrowser-tabs[orient="horizontal"] tab-group[collapsed] > .tabbrowser-tab:not([selected]) { padding-inline: 0 !important; overflow: clip !important; }
 :root[lumen-theme] #tabs-newtab-button > .toolbarbutton-icon,
 :root[lumen-theme] #new-tab-button > .toolbarbutton-icon { border-radius: var(--lumen-tab-r) !important; }
 :root[lumen-theme="prism"] :is(#tabs-newtab-button, #new-tab-button) > .toolbarbutton-icon { background: var(--lumen-pill) !important; }
@@ -282,7 +293,36 @@
   background: var(--tab-group-color);
 }
 :root[lumen-theme] #tabbrowser-tabs[orient="vertical"] tab-group[collapsed] .tab-group-label::after { content: " ›"; }
+/* Icons-only sidebar: the dot alone, centred over the tab icons. */
+:root[lumen-theme] #sidebar-container:not([sidebar-launcher-expanded]) #tabbrowser-tabs[orient="vertical"] .tab-group-label { padding-inline: 0 !important; text-align: center; }
+:root[lumen-theme] #sidebar-container:not([sidebar-launcher-expanded]) #tabbrowser-tabs[orient="vertical"] .tab-group-label::before { margin-inline-end: 0; }
 :root[lumen-theme] #tabbrowser-tabs[orient="vertical"] .tab-group-line { display: none !important; }
+
+/* VivaldiFox two-level stacks: the second row is part of the tab strip. */
+:root[lumen-theme] #vfx-stack-row {
+  background: transparent !important;
+  color: var(--lumen-text) !important;
+  border-top: none !important;
+  min-height: calc(var(--lumen-tab-h) - 2px);
+  padding: 0 calc(var(--lumen-g) / 2 + 2px) 2px !important;
+  gap: 4px;
+}
+:root[lumen-theme] .vfx-stack-name { border-radius: 6px; font-size: 11.5px; padding: 3px 8px; background: color-mix(in srgb, var(--vfx-stack-color, var(--lumen-accent)) 35%, transparent); }
+:root[lumen-theme="prism"] .vfx-stack-name { border-radius: 11px; }
+:root[lumen-theme] .vfx-stack-tab {
+  height: calc(var(--lumen-tab-h) - 6px);
+  padding-inline: 10px 4px;
+  border-radius: var(--lumen-tab-r);
+  color: var(--lumen-tab-text);
+  font-size: 12.5px;
+  transition: background-color .18s ease, box-shadow .18s ease;
+}
+:root[lumen-theme="prism"] .vfx-stack-tab { background: var(--lumen-pill); }
+:root[lumen-theme] .vfx-stack-tab:hover { background: var(--lumen-hover); }
+:root[lumen-theme] .vfx-stack-tab[selected] { background: var(--lumen-active); box-shadow: inset 0 0 0 1px var(--lumen-active-line); color: var(--lumen-active-text); font-weight: 550; }
+:root[lumen-theme="prism"] .vfx-stack-tab[selected] { box-shadow: inset 0 1px 0 var(--lumen-active-line); }
+:root[lumen-theme] :is(.vfx-stack-close, .vfx-stack-add) { border-radius: calc(var(--lumen-tab-r) - 3px); }
+:root[lumen-theme="prism"] .vfx-stack-icon { border-radius: 50%; }
 
 /* ═════════════════════════════ Vertical tabs island ═════════════════════════════ */
 :root[lumen-theme] #sidebar-container:not([hidden]) {
@@ -302,6 +342,14 @@
 :root[lumen-theme] #vertical-tabs { padding: 6px 4px !important; }
 :root[lumen-theme] #vertical-tabs .tabbrowser-tab { padding-inline: 4px !important; }
 :root[lumen-theme] #vertical-tabs .tab-background { margin-block: 2px !important; }
+/* Firefox insets the background 9px but not the content, so the icon and close button ran
+   over the pill's rounded ends. The tab's padding is the inset now. */
+:root[lumen-theme] #vertical-tabs .tabbrowser-tab:not([pinned]) > .tab-stack > .tab-background { margin-inline: 0 !important; }
+/* Icons-only sidebar (collapsed, or expand-on-hover at rest): Firefox centres a fixed-width
+   frame in the tab; our paddings would push the frame and the favicon off that centre. */
+:root[lumen-theme] #sidebar-container:not([sidebar-launcher-expanded]) #vertical-tabs .tabbrowser-tab:not([pinned]) { padding-inline: 0 !important; }
+:root[lumen-theme] #sidebar-container:not([sidebar-launcher-expanded]) #vertical-tabs .tabbrowser-tab:not([pinned]) > .tab-stack > .tab-background { margin-inline: auto !important; }
+:root[lumen-theme] #sidebar-container:not([sidebar-launcher-expanded]) #vertical-tabs .tabbrowser-tab:not([pinned]) .tab-content { padding-inline: 0 !important; justify-content: center; }
 /* Pinned tabs: the icon grid at the top (Islands concept). */
 :root[lumen-theme] #pinned-tabs-container[orient="vertical"] { gap: 6px !important; padding: 4px 4px 10px !important; grid-template-columns: repeat(auto-fill, 44px) !important; }
 :root[lumen-theme] #pinned-tabs-container[orient="vertical"] .tabbrowser-tab[pinned] { width: 44px !important; min-width: 44px !important; max-width: 44px !important; padding: 0 4px !important; }

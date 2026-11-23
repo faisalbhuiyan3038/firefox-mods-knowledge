@@ -17,6 +17,7 @@
 }
 /* Vertical tabs have no second row. */
 :root[sidebar-revamp-verticaltabs] #vfx-stack-row,
+:root:has(#tabbrowser-tabs[orient="vertical"]) #vfx-stack-row,
 #TabsToolbar[collapsed="true"] + #vfx-stack-row,
 :root:is([inFullscreen], [inDOMFullscreen]) #vfx-stack-row {
   display: none;

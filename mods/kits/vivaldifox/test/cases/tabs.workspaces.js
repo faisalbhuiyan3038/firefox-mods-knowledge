@@ -18,7 +18,19 @@ W.moveTab(b, ws.id);
 await waitFor(() => b.hidden, "tab moved to another workspace disappears from this one");
 gBrowser.selectedTab = c;  // external selection of a hidden workspace's tab
 await waitFor(() => W.active() === ws.id && !b.hidden && a.hidden, "selecting a tab of another workspace follows it");
+// A session restore that lands after start-up must not be overruled by the Default fallback.
+const { SessionStore } = ChromeUtils.importESModule("moz-src:///browser/components/sessionstore/SessionStore.sys.mjs");
+const state = SessionStore.getWindowState(win);
+win.vfxWorkspaceActive = "default"; // what an early start-up apply used to cache
+const before = gBrowser.tabs.length;
+SessionStore.setWindowState(win, state, true);
+await waitFor(() => W.active() === ws.id && gBrowser.visibleTabs.some(t => W.wsOf(t) === ws.id), "restored window comes back in its workspace");
+assert(!gBrowser.visibleTabs.some(t => !t.pinned && W.wsOf(t) === "default"), "no stray Default tab after a late restore");
+assert(gBrowser.tabs.length === before, "restore kept every tab");
+// Closing a workspace's last visible tab must not close the window (and the hidden workspaces with it).
+for (const t of gBrowser.visibleTabs.filter(t => !t.pinned)) gBrowser.removeTab(t, { animate: false });
+await waitFor(() => gBrowser.visibleTabs.length === 1, "workspace got a fresh tab");
+assert(!win.closed && W.wsOf(gBrowser.visibleTabs[0]) === ws.id && gBrowser.tabs.some(t => t.hidden), "window and the other workspace survive");
 W.remove(ws.id);
 await waitFor(() => gBrowser.tabs.every(t => !t.hidden), "deleting a workspace keeps and reveals its tabs");
-assert(gBrowser.tabs.length === total + 2, "no tab was closed at any point");
-return "create/switch/move/delete workspaces: tabs only hidden and shown, never closed";
+return "create/switch/move/restore/delete workspaces: tabs only hidden and shown; closing a workspace's last tab keeps the window";

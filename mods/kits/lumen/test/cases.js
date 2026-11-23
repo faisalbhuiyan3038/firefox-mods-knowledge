@@ -73,6 +73,21 @@ gBrowser.selectedBrowser.focus();
   const t2 = tip(); t2.keydown(e); t2.keyup(e);
   await sleep(400);
   check("overview: Esc closes it", !document.getElementById("lumen-overview"));
+  // Hidden tabs (another workspace's) appear only with "All tabs" (Alt+A).
+  const hid = gBrowser.addTab("about:blank", { triggeringPrincipal: P });
+  gBrowser.hideTab(hid);
+  window.lumenOverview();
+  await sleep(400);
+  const count = () => document.querySelectorAll("#lumen-overview .lumen-ov-card").length;
+  const n1 = count();
+  const t3 = tip(), alt = new KeyboardEvent("", { key: "Alt", code: "AltLeft" }), ka = new KeyboardEvent("", { key: "a", code: "KeyA", keyCode: 65 });
+  t3.keydown(alt); t3.keydown(ka); t3.keyup(ka); t3.keyup(alt);
+  await sleep(300);
+  check("overview: Alt+A shows hidden tabs too", count() === n1 + 1, `${n1} → ${count()}`);
+  t3.keydown(alt); t3.keydown(ka); t3.keyup(ka); t3.keyup(alt); // back off for the rest of the run
+  window.lumenOverview();
+  await sleep(400);
+  gBrowser.removeTab(hid);
 }
 
 // Key hints: hold Ctrl with Windows-style auto-repeat.

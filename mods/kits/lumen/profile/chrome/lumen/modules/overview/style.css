@@ -27,6 +27,21 @@
 }
 .lumen-ov-filter:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); outline-offset: 1px; }
 .lumen-ov-hint { color: var(--lumen-muted, GrayText); }
+.lumen-ov-all {
+  appearance: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--lumen-r-sm, 10px);
+  border: 1px solid var(--lumen-line, GrayText);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+.lumen-ov-all:hover { background: var(--lumen-hover, rgb(128 128 128 / .18)); }
+.lumen-ov-all[aria-pressed="true"] { background: var(--lumen-active, Highlight); border-color: var(--lumen-active-line, Highlight); }
+.lumen-ov-all:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); outline-offset: 1px; }
+.lumen-ov-ws { font-size: 15px; margin-top: 14px; }
+.lumen-ov-ws::before { display: none; }
 .lumen-ov-grid {
   flex: 1;
   overflow: auto;
