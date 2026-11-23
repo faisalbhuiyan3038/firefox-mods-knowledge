@@ -5,6 +5,7 @@
 import { animate, h, hotkey } from "../../core/ui.sys.mjs";
 
 const thumbs = new WeakMap(); // tab -> ImageBitmap
+let showAll = false; // "All tabs" toggle, remembered for the session
 
 async function snap(tab) {
   try {
@@ -40,7 +41,11 @@ export default {
       const a = animate(el, [{ opacity: 1 }, { opacity: 0 }], { duration: card ? 260 : 160, fill: "forwards" });
       const done = () => el.remove();
       a ? (a.onfinish = done) : done();
-      if (chosen) gB.selectedTab = chosen;
+      if (chosen) {
+        // VivaldiFox workspaces follow a selected tab into its workspace; otherwise unhide it.
+        if (chosen.hidden && !win.vfxWorkspaces) gB.showTab(chosen);
+        gB.selectedTab = chosen;
+      }
       gB.selectedBrowser.focus();
     };
 
@@ -49,22 +54,47 @@ export default {
       await snap(gB.selectedTab);
       const input = h(doc, "input", { class: "lumen-ov-filter", type: "search", placeholder: "Filter tabs…", "aria-label": "Filter tabs" });
       const grid = h(doc, "div", { class: "lumen-ov-grid", role: "listbox", "aria-label": "Tabs" });
+      // Hidden tabs are other workspaces' (VivaldiFox) or an extension's; the toggle shows them too.
+      const allBtn = h(doc, "button", { class: "lumen-ov-all", "aria-pressed": String(showAll), title: "Alt+A", text: "All tabs", onclick: () => toggleAll() });
       const el = h(doc, "div", { id: "lumen-overview", role: "dialog", "aria-label": "Tab overview" }, [
-        h(doc, "div", { class: "lumen-ov-head" }, [input, h(doc, "span", { class: "lumen-ov-hint", text: "↑↓←→ move · Enter open · Delete close · Esc" })]),
+        h(doc, "div", { class: "lumen-ov-head" }, [input, allBtn, h(doc, "span", { class: "lumen-ov-hint", text: "↑↓←→ move · Enter open · Delete close · Alt+A all tabs · Esc" })]),
         grid,
       ]);
       doc.documentElement.append(el);
       ui = { el, cards: [], sel: 0 };
 
+      const ws = win.vfxWorkspaces;
+      const wsName = tab => (ws && !tab.pinned ? ws.list().find(w => w.id === ws.wsOf(tab))?.name : null);
+      const listed = () => {
+        const tabs = [...gB.tabs].filter(t => !t.hasAttribute("lumen-peek") && (showAll || !(t.hidden && !t.group)));
+        if (!showAll || !ws) return tabs;
+        // All workspaces: one section each, in the workspace list's order (sort is stable).
+        const order = ws.list().map(w => w.id);
+        return tabs.sort((a, b) => (a.pinned ? -1 : order.indexOf(ws.wsOf(a))) - (b.pinned ? -1 : order.indexOf(ws.wsOf(b))));
+      };
+      const toggleAll = () => {
+        showAll = !showAll;
+        allBtn.setAttribute("aria-pressed", String(showAll));
+        const cur = ui.cards[ui.sel]?.tab;
+        render();
+        ui.sel = Math.max(0, ui.cards.findIndex(c => c.tab === cur));
+        mark();
+      };
+
       const render = () => {
         const q = input.value.trim().toLowerCase();
         grid.replaceChildren();
         ui.cards = [];
-        let lastGroup;
-        for (const tab of gB.tabs) {
-          if ((tab.hidden && !tab.group) || tab.hasAttribute("lumen-peek")) continue;
+        let lastGroup, lastWs;
+        for (const tab of listed()) {
           const url = tab.linkedBrowser?.currentURI?.spec || "";
           if (q && !`${tab.label} ${url}`.toLowerCase().includes(q)) continue;
+          const name = showAll ? wsName(tab) : null;
+          if (name && name !== lastWs) {
+            lastWs = name;
+            lastGroup = undefined;
+            grid.append(h(doc, "div", { class: "lumen-ov-group lumen-ov-ws", text: name }));
+          }
           if (tab.group !== lastGroup) {
             lastGroup = tab.group;
             if (tab.group) grid.append(h(doc, "div", { class: "lumen-ov-group", style: { "--g": `var(--tab-group-color-${tab.group.color}, var(--lumen-accent))` }, text: tab.group.label || "Group" }));
@@ -107,10 +137,12 @@ export default {
         else if (e.key === "Enter" && n) { close(ui.cards[ui.sel].tab); e.preventDefault(); }
         else if (e.key === "Delete" && n && !input.value) { gB.removeTab(ui.cards[ui.sel].tab, { animate: true }); render(); e.preventDefault(); }
         else if (e.key === "Escape") { close(); e.preventDefault(); }
+        else if (e.altKey && e.code === "KeyA") { toggleAll(); e.preventDefault(); }
       });
       el.addEventListener("click", e => { if (e.target === el || e.target === grid) close(); });
-      ui.sel = Math.max(0, [...gB.tabs].filter(t => !(t.hidden && !t.group)).indexOf(gB.selectedTab));
       render();
+      ui.sel = Math.max(0, ui.cards.findIndex(c => c.tab === gB.selectedTab));
+      mark();
       input.focus();
       animate(el, [{ opacity: 0 }, { opacity: 1 }], { duration: 180 });
       ui.cards.forEach((c, i) => animate(c.el, [{ opacity: 0, transform: "translateY(14px) scale(.96)" }, { opacity: 1, transform: "none" }], { duration: 260, delay: Math.min(i * 18, 300), fill: "backwards" }));

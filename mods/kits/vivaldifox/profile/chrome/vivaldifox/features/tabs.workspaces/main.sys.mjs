@@ -5,6 +5,9 @@
  * is a SessionStore custom value on the tab, and switching only calls
  * gBrowser.hideTab()/showTab() (the API the WebExtension tabs.hide uses).
  * If the feature is turned off, or fails, every tab is simply shown again.
+ * Closing a workspace's last tab opens a new one instead of closing the window
+ * (Firefox would otherwise close it, hidden workspaces included), and nothing is
+ * shown or hidden while SessionStore is restoring the window.
  * Workspace names live in <profile>/vivaldifox-data/workspaces.json.
  *
  * Tab groups belong to the workspace of their tabs: a group whose tabs are all
@@ -70,8 +73,8 @@ function groupWs(group, except) {
 
 /** Show exactly the tabs of the active workspace (pinned tabs are shared). */
 function apply(win) {
+  // Not cached here: before a session restore lands, this is only the Default fallback.
   const gB = win.gBrowser, active = activeOf(win);
-  win.vfxWorkspaceActive = active;
   // The selected tab can never be hidden, so make sure it belongs here first.
   if (!gB.selectedTab.pinned && wsOf(gB.selectedTab) !== active) {
     const mine = gB.tabs.filter(t => !t.closing && (t.pinned || wsOf(t) === active));
@@ -253,8 +256,34 @@ export default {
       if (wsOfRaw(e.target) === DEFAULT && activeOf(win) !== DEFAULT) setWs(e.target, activeOf(win));
     });
     // Restored tabs carry their workspace: re-evaluate visibility once known.
-    let pending = 0;
-    const later = () => { win.clearTimeout(pending); pending = win.setTimeout(() => apply(win), 50); };
+    // While SessionStore restores this window, its tabs and its active workspace arrive
+    // piecemeal. Acting on that half state hid every restored tab behind a fresh one in
+    // Default (and closing that tab then closed the whole window), so wait for the end.
+    let pending = 0, restoring = false;
+    const later = () => {
+      win.clearTimeout(pending);
+      if (!restoring) pending = win.setTimeout(() => apply(win), 50);
+    };
+    scope.listen(win, "SSWindowRestoring", () => { restoring = true; delete win.vfxWorkspaceActive; });
+    scope.listen(win, "SSWindowRestored", () => { restoring = false; delete win.vfxWorkspaceActive; later(); });
+
+    // Firefox closes the window when the tab being closed is the last *visible* one, and
+    // every other workspace's tabs are hidden, so they would all go with it. Keep the
+    // window: give this workspace a fresh tab first (as Vivaldi does). Every close path
+    // (button, Ctrl+W, multi-close) goes through gBrowser.removeTab.
+    const nativeRemoveTab = gB.removeTab, ownRemoveTab = Object.hasOwn(gB, "removeTab");
+    const guardedRemoveTab = function (tab, ...rest) {
+      if (tab && !tab.closing && !tab.hidden && gB.tabs.some(t => t.hidden && !t.closing) && !gB.visibleTabs.some(t => t !== tab && !t.closing)) {
+        gB.addTrustedTab(win.BROWSER_NEW_TAB_URL || "about:newtab", { inBackground: true });
+      }
+      return nativeRemoveTab.call(this, tab, ...rest);
+    };
+    gB.removeTab = guardedRemoveTab;
+    scope.add(() => {
+      if (gB.removeTab !== guardedRemoveTab) return; // someone wrapped it after us; leave theirs
+      if (ownRemoveTab) gB.removeTab = nativeRemoveTab;
+      else delete gB.removeTab;
+    });
     scope.listen(strip, "SSTabRestoring", later);
     scope.listen(strip, "TabUnpinned", later);
     // Group changes can change which group labels belong in this workspace.
@@ -306,7 +335,10 @@ export default {
         }
       });
     }
-    apply(win);
+    // At startup the session may still be on its way into this window.
+    let ready;
+    try { ready = Fx.SessionStore.promiseAllWindowsRestored; } catch {}
+    Promise.resolve(ready).catch(() => {}).then(() => { if (!scope.disposed) apply(win); });
     win.vfxWorkspaces = { list: () => state.list, active: () => activeOf(win), switchTo: id => switchTo(win, id), cycle: d => cycle(win, d), create: n => create(win, n), remove, moveTab: (t, id) => moveTab(win, t, id), moveGroup: (g, id) => moveGroup(win, g, id), wsOf };
     scope.add(() => delete win.vfxWorkspaces);
   },

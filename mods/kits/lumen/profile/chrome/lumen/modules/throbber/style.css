@@ -15,6 +15,13 @@
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.2px), #000 calc(100% - 2px)) !important;
 }
 :root[lumen-throbber] .tab-throbber::before { display: none !important; }
+/* Prism's frame and pills are tinted with the accent, which swallows an accent ring:
+   draw it in the tab's own text colour, a little heavier. */
+:root[lumen-throbber][lumen-theme="prism"] .tab-throbber {
+  --ring: currentColor;
+  --track: color-mix(in srgb, currentColor 25%, transparent);
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.7px), #000 calc(100% - 2.5px)) !important;
+}
 /* Connecting: an arc that spins. */
 :root[lumen-throbber] .tab-throbber[busy]:not([progress]) {
   background: conic-gradient(var(--ring) 0 28%, var(--track) 0) !important;

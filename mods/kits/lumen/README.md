@@ -2,7 +2,7 @@
 
 A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every layout (tabs on top, vertical tabs on the left or right), with auto-hide for everything, motion throughout, and 13 features borrowed from other browsers or invented here.
 
-**Tested on** Firefox 160.0.1 and Nightly 163.0a1 (Windows 11): 24 regression cases pass on both. See [Testing](#testing).
+**Tested on** Firefox 160.0.1 and Nightly 163.0a1 (Windows 11): 25 regression cases pass on Firefox 160.0.1 (Nightly last run with 24). See [Testing](#testing).
 
 - **17 independent modules.** Each has its own switch, and none needs another. All are off after installation.
 - **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
@@ -91,7 +91,7 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 ## Testing
 
 - `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
-- `node mods/kits/lumen/test/run.mjs stable|nightly` runs 24 cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
+- `node mods/kits/lumen/test/run.mjs stable|nightly` runs 25 cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
 - Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
 
 ## Credits and licences

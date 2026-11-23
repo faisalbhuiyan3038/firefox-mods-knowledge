@@ -2,6 +2,7 @@
 #lumen-now-playing {
   gap: 2px;
   height: 32px;
+  align-self: center; /* toolbar rows stretch items to their full height */
   margin-inline: 4px;
   padding-inline: 10px 2px;
   border-radius: 999px;
