@@ -141,4 +141,12 @@ export const MODULES = [
       collapseGroups: { type: "bool", default: true, label: "Collapse other tab groups", live: true },
     },
   },
+  {
+    id: "lazy-media", cat: "Everyday", title: "Lazy media",
+    desc: "Videos, audio and images below the fold wait until you scroll to them. Iframes and things a page hides on purpose (captcha and login checks) are left alone.",
+    module: true,
+    options: {
+      exclude: { type: "string", multiline: true, default: "claude.ai\naccounts.google.com\nlogin.microsoftonline.com", label: "Sites to leave alone", hint: "One site per line. Subdomains are included." },
+    },
+  },
 ];

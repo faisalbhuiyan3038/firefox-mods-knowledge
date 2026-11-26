@@ -64,6 +64,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 | **Key hints** | Hold Ctrl for a moment: shortcut badges appear on toolbar buttons, with a cheat sheet that includes Lumen's own shortcuts. | — |
 | **Little things** | **Alt+Shift+C** copies the page link without tracking parameters, **Alt+Shift+M** copies it as Markdown. Copied links show up as an address bar suggestion. | Arc |
 | **Focus session** | A toolbar timer (25, 50 or 90 minutes). During a session, sites on your list are covered by a calm screen (Go back / Allow 5 minutes) and other tab groups collapse. | — |
+| **Lazy media** | Videos, audio and images below the fold wait until you scroll to them. It works on the page itself only: iframes, and probes a page parks off-screen on purpose, load normally, so captcha and login checks (hCaptcha on claude.ai, for example) still pass. A list of sites to leave alone is in the options. | — |
 
 ## How it fits together
 
