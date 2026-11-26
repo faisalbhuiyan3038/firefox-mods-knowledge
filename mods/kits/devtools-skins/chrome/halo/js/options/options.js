@@ -2,7 +2,7 @@
  * A thin view over about:config: every control reads/writes one
  * halo.devtools.* pref; the module and the CSS react to the pref change.
  * The page keeps no state of its own, so it, about:config and user.js agree. */
-const { Halo } = ChromeUtils.importESModule("chrome://halo/content/halo.sys.mjs");
+const { Halo } = ChromeUtils.importESModule("chrome://halo/content/js/halo.sys.mjs");
 const P = Services.prefs;
 const X = Halo.PREFIX;
 const $ = s => document.querySelector(s);
@@ -56,6 +56,20 @@ const SECTIONS = [
       "js.console-copy": "Hover a console message to get a Copy button.",
       "js.toasts": "A small toast in DevTools confirms each setting change.",
       "js.hotkeys": "The Ctrl+Alt+Shift hotkeys listed at the bottom of this page.",
+    },
+  },
+  {
+    title: "DevTools tools",
+    sub: "Chrome-style extras. Snippets and live expressions are saved in <profile>/halo/.",
+    items: {
+      "js.live-expressions": "Pinned expressions above the console input, re-evaluated every 250 ms while the console is visible.",
+      "js.snippets": "A Snippets button in the console toolbar: run, edit, delete or add named JS snippets.",
+      "js.inspector-copy": "Inspector context menu › Copy › Copy JS Path and Copy Styles.",
+      "js.command-palette": "Ctrl+Shift+P in DevTools: panels, cache/JS toggles, responsive mode, colour-scheme emulation, screenshots, clear site data, snippets.",
+      "js.css-overview": "Palette command that prints the page’s colours, fonts, font sizes and media queries to the console.",
+      "js.geo-override": "Palette command that fakes the geolocation until the toolbox closes.",
+      "js.auto-open-popups": "Open DevTools in popups opened from a tab whose toolbox is open.",
+      "js.relative-timestamps": "With the console’s Show Timestamps on, show time since navigation instead of the clock.",
     },
   },
 ];
