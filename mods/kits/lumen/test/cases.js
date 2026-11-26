@@ -10,12 +10,12 @@ const results = [];
 const check = (name, ok, info = "") => results.push(`${ok ? "PASS" : "FAIL"} ${name}${info ? " — " + info : ""}`);
 const enable = (...ids) => ids.forEach(id => Services.prefs.setBoolPref(`lumen.${id}.enabled`, true));
 const tip = () => { const t = Cc["@mozilla.org/text-input-processor;1"].createInstance(Ci.nsITextInputProcessor); t.beginInputTransactionForTests(window); return t; };
-const click = async (x, y, { mods = 0, hold = 0 } = {}) => {
+const click = async (x, y, { mods = 0, hold = 0, button = 0 } = {}) => {
   const o = { isAsyncEnabled: true };
   window.synthesizeMouseEvent("mousemove", x, y, { button: 0, buttons: 0, modifiers: mods }, o);
-  window.synthesizeMouseEvent("mousedown", x, y, { button: 0, buttons: 1, clickCount: 1, modifiers: mods }, o);
+  window.synthesizeMouseEvent("mousedown", x, y, { button, buttons: button ? 4 : 1, clickCount: 1, modifiers: mods }, o);
   if (hold) await sleep(hold);
-  window.synthesizeMouseEvent("mouseup", x, y, { button: 0, buttons: 0, clickCount: 1, modifiers: mods }, o);
+  window.synthesizeMouseEvent("mouseup", x, y, { button, buttons: 0, clickCount: 1, modifiers: mods }, o);
 };
 const inPage = (browser, code) => new Promise(res => {
   const mm = browser.messageManager, name = "lumen:test:" + Math.random().toString(36).slice(2);
@@ -116,7 +116,7 @@ gBrowser.selectedBrowser.focus();
   if (pk) {
     await inPage(pk.linkedBrowser, "content.wrappedJSObject.__lumenMark=42;content.scrollTo(0,400);return 1");
     await sleep(200);
-    [...document.querySelectorAll(".lumen-peek-btn")].find(b => b.textContent === "Open in tab").click();
+    document.querySelector(".lumen-peek-open").click();
     await sleep(600);
     const st = await inPage(pk.linkedBrowser, "return {v:content.wrappedJSObject.__lumenMark,y:content.scrollY}");
     check("peek: promoted without reload", st?.v === 42 && st?.y === 400, JSON.stringify(st));
@@ -128,10 +128,50 @@ gBrowser.selectedBrowser.focus();
   await click(pt2.x, pt2.y, { hold: 700 });
   await sleep(2500);
   check("peek: long-press opens and stays open after release", !!peekTab());
+  {
+    const panel = gBrowser.getPanel(peekTab().linkedBrowser).getBoundingClientRect();
+    const rail = document.querySelector(".lumen-peek-rail")?.getBoundingClientRect();
+    check("peek: button rail sits right of the card", !!rail && rail.width > 0 && rail.left >= panel.right, `rail ${rail?.left} card right ${panel.right}`);
+    // Scroll on the backdrop → island; the real page behind is selected again.
+    document.getElementById("tabbrowser-tabpanels").dispatchEvent(new WheelEvent("wheel", { deltaY: 3, bubbles: true }));
+    await sleep(800);
+    const island = document.querySelector(".lumen-peek-island");
+    check("peek: scroll on the backdrop minimizes to the island", !!peekTab() && gBrowser.selectedTab === wiki && island?.classList.contains("visible") && document.getElementById("tabbrowser-tabbox").hasAttribute("lumen-peek-home") && getComputedStyle(island).opacity !== "0");
+    island?.click();
+    await sleep(900);
+    check("peek: clicking the island restores the card", gBrowser.selectedTab === peekTab() && document.getElementById("tabbrowser-tabbox").hasAttribute("lumen-peeking") && !island.classList.contains("visible"));
+  }
   const e = new KeyboardEvent("", { key: "Escape", code: "Escape", keyCode: 27 });
   const t = tip(); t.keydown(e); t.keyup(e);
   await sleep(500);
   check("peek: Esc closes and removes the peek tab", !peekTab() && gBrowser.selectedTab === wiki);
+
+  // Middle-button hold peeks and does not also open a background tab.
+  const n = gBrowser.tabs.length;
+  const pt3 = await linkPoint(wiki.linkedBrowser);
+  await click(pt3.x, pt3.y, { button: 1, hold: 650 });
+  await sleep(2500);
+  check("peek: middle-button hold opens a peek, no extra tab", !!peekTab() && gBrowser.tabs.length === n + 1, `tabs ${n} → ${gBrowser.tabs.length}`);
+  {
+    const ctrlW = new KeyboardEvent("", { key: "w", code: "KeyW", keyCode: 87 }), ctrl = new KeyboardEvent("", { key: "Control", code: "ControlLeft" });
+    const t2 = tip(); t2.keydown(ctrl); t2.keydown(ctrlW); t2.keyup(ctrlW); t2.keyup(ctrl);
+    await sleep(600);
+    check("peek: Ctrl+W closes the peek, not the page behind", !peekTab() && wiki.isConnected && gBrowser.selectedTab === wiki);
+  }
+
+  // Auto-open ("pin" rule): in a pinned tab a plain click on a link to another site peeks.
+  gBrowser.pinTab(wiki);
+  await sleep(400);
+  await inPage(wiki.linkedBrowser, `const a=content.document.createElement("a");a.id="lumen-ext";a.href="https://example.com/";a.textContent="external";a.style.cssText="position:fixed;top:200px;left:200px;z-index:99999;font-size:24px;background:#ff0";content.document.body.append(a);return 1`);
+  const ext = await inPage(wiki.linkedBrowser, `const r=content.document.getElementById("lumen-ext").getBoundingClientRect();return {x:r.x+r.width/2,y:r.y+r.height/2}`);
+  const wb = wiki.linkedBrowser.getBoundingClientRect();
+  await click(wb.left + ext.x, wb.top + ext.y);
+  await sleep(2500);
+  check("peek: auto-open from a pinned tab", peekTab()?.linkedBrowser.currentURI.spec === "https://example.com/" && wiki.linkedBrowser.currentURI.spec.endsWith("/Firefox"), peekTab()?.linkedBrowser.currentURI.spec);
+  { const t3 = tip(); t3.keydown(e); t3.keyup(e); }
+  await sleep(500);
+  gBrowser.unpinTab(wiki);
+  await inPage(wiki.linkedBrowser, `content.document.getElementById("lumen-ext")?.remove();return 1`);
 }
 
 // Tint: a colourful favicon/theme-color gives a clamped OKLCH tint; Prism picks it by default.

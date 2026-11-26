@@ -67,11 +67,14 @@ export const MODULES = [
   // ─────────────────────────── Tabs ───────────────────────────
   {
     id: "peek", cat: "Tabs", title: "Peek",
-    desc: "Alt-click (or long-press) a link to open it in a floating card. Esc closes; buttons promote it to a tab or a split view.",
+    desc: "Alt-click (or hold the left or middle button on) a link to open it in a floating card. Scroll outside it to shrink it to a pill; Esc closes; the side buttons open it as a tab, here, in the background or in a split view.",
     module: true, css: true,
     options: {
       modifier: { type: "enum", values: ["alt", "shift", "ctrl+alt"], default: "alt", label: "Modifier" },
-      longPress: { type: "bool", default: true, label: "Long-press a link to peek" },
+      longPress: { type: "bool", default: true, label: "Hold a link to peek" },
+      longPressButton: { type: "enum", values: ["both", "left", "middle"], default: "both", label: "Button to hold" },
+      autoOpen: { type: "string", multiline: true, default: "pin", label: "Open in peek automatically", hint: "One rule per line: \"pin\" peeks links to other sites from pinned tabs; a site (google.com) peeks links to other sites from its pages. Subdomains are included." },
+      scaleBackground: { type: "bool", default: true, label: "Shrink the page behind" },
     },
   },
   {
