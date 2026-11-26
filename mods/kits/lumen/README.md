@@ -47,7 +47,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 
 | Module | What it does | From |
 |---|---|---|
-| **Peek** | Alt-click or long-press a link: it opens as a floating card over a dimmed view of the page you were on. Esc or a click outside closes it. **Open in tab** keeps it as a normal tab without reloading (same page, scroll and history); **Split** puts it in a split view with the page behind. | Arc Peek, Zen Glance |
+| **Peek** | Alt-click a link, or hold the left or middle button on it: it flies out of the link as a floating card over the page you were on, which shrinks back and dims. A rail beside the card has Close, **Open in tab** (no reload; hover for *Open here* and *Open in background*), **Split**, Reload (hover for Back/Forward), Copy link, and Firefox's own **Reader view** and **Translate** when the page supports them. **Scroll outside the card** to shrink it to a pill at the top of the page and keep working; click the pill (or the badge on the tab) to bring it back. Links to other sites open in a peek automatically from pinned tabs, and from any sites you list. Esc, Ctrl+W or a click outside closes it. | Arc Peek, Zen Glance, VividPeek |
 | **Tab overview** | **Ctrl+Shift+Space**, or its toolbar button, shows every tab as a thumbnail, grouped by tab group. Type to filter, use the arrow keys and Enter to jump, Delete to close. | Safari, Exposé |
 | **Tab islands** | Links you open from a tab join a tab group with it. Islands you leave collapse (only the ones this module made). | Opera |
 | **Auto-archive** | Tabs idle for 12 hours (adjustable) close into an archive you can search from a toolbar button. Pinned, playing, grouped and selected tabs stay. | Arc |
@@ -92,7 +92,7 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 ## Testing
 
 - `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
-- `node mods/kits/lumen/test/run.mjs stable|nightly` runs 25 cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
+- `node mods/kits/lumen/test/run.mjs stable|nightly` runs the regression cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, minimizing to its pill and auto-opening from a pinned tab, Lazy media leaving off-page captcha frames alone, the bookmarks-bar spacing, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
 - Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
 
 ## Credits and licences
