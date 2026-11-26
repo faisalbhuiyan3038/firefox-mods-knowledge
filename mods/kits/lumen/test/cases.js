@@ -236,6 +236,27 @@ await sleep(1000);
   check("theme: selected tab label contrast ≥ 4.5 (both looks, both schemes)", !bad.length, bad.join("; "));
 }
 
+// Bookmarks bar: when shown it carries the nav-bar's gap above the page and lines up with its insets.
+{
+  const pt = document.getElementById("PersonalToolbar"), nav = document.getElementById("nav-bar");
+  setToolbarVisibility(pt, true, false);
+  const bad = [];
+  for (const concept of ["islands", "prism"]) {
+    Services.prefs.setStringPref("lumen.theme.concept", concept);
+    await sleep(800);
+    const p = getComputedStyle(pt), n = getComputedStyle(nav);
+    const gap = document.getElementById("tabbrowser-tabbox").getBoundingClientRect().top - pt.getBoundingClientRect().bottom;
+    if (p.paddingBottom !== n.paddingTop || p.paddingLeft !== n.paddingLeft || n.paddingBottom !== "2px" || gap < 0)
+      bad.push(`${concept}: pt pad-b ${p.paddingBottom} vs nav pad-t ${n.paddingTop}, pad-l ${p.paddingLeft} vs ${n.paddingLeft}, nav pad-b ${n.paddingBottom}, gap ${gap}`);
+  }
+  setToolbarVisibility(pt, false, false);
+  await sleep(500);
+  if (getComputedStyle(nav).paddingBottom === "2px") bad.push("nav-bar keeps 2px bottom padding after the bar is hidden");
+  Services.prefs.setStringPref("lumen.theme.concept", "islands");
+  await sleep(800);
+  check("theme: bookmarks bar spacing matches the nav-bar row", !bad.length, bad.join("; "));
+}
+
 // Focus session: the sites option is a multi-line list.
 check("focus-session: sites option is multiline", Lumen.MODULES.find(m => m.id === "focus-session").options.sites.multiline === true && Lumen.opt("focus-session", "sites").includes("\n"));
 
