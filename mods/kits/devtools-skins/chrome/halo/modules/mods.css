@@ -164,4 +164,199 @@
     color: var(--halo-accent-text);
     font-weight: 600;
   }
+
+  /* Live expressions (halo.devtools.js.live-expressions) */
+  .halo-live {
+    flex: none;
+    max-height: 30vh;
+    overflow-y: auto;
+    border-top: 1px solid var(--halo-border, var(--theme-splitter-color));
+    font: 11px/1.4 var(--halo-font-mono, monospace);
+  }
+  .halo-live-head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    color: var(--halo-text-muted, var(--theme-comment));
+    font-family: var(--halo-font-ui, sans-serif);
+  }
+  .halo-live-title { flex: 1; }
+  .halo-live-add,
+  .halo-live-del {
+    width: 18px;
+    height: 18px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .halo-live-add:hover,
+  .halo-live-del:hover {
+    background: var(--halo-surface-2, rgb(128 128 128 / 0.15));
+    color: var(--halo-accent);
+  }
+  .halo-live-row {
+    display: grid;
+    grid-template-columns: minmax(120px, 2fr) 3fr 18px;
+    align-items: center;
+    gap: 8px;
+    padding: 1px 8px 1px 20px;
+  }
+  .halo-live-expr {
+    min-width: 0;
+    padding: 1px 4px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--halo-accent-text, var(--theme-text-color-strong));
+    font: inherit;
+  }
+  .halo-live-expr:hover,
+  .halo-live-expr:focus {
+    border-color: var(--halo-border-strong, var(--theme-splitter-color));
+  }
+  .halo-live-value {
+    overflow: hidden;
+    color: var(--halo-text, var(--theme-body-color));
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .halo-live-value[halo-error] { color: var(--halo-red, var(--theme-highlight-red)); }
+
+  /* Snippets (halo.devtools.js.snippets) */
+  .halo-snip-btn {
+    margin-inline-start: 4px;
+    padding-inline: 6px;
+  }
+  .halo-pop {
+    position: fixed;
+    z-index: 2147483646;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: min(420px, calc(100vw - 16px));
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 8px;
+    border: 1px solid var(--halo-border-strong, var(--theme-splitter-color));
+    border-radius: var(--halo-radius-lg, 10px);
+    background: var(--theme-popup-background, var(--halo-surface-2));
+    color: var(--halo-text, var(--theme-body-color));
+    font: 12px/1.35 var(--halo-font-ui, sans-serif);
+    box-shadow: var(--halo-shadow-pop, 0 8px 24px rgb(0 0 0 / 0.35));
+  }
+  .halo-pop[hidden] { display: none; }
+  .halo-pop-title {
+    padding: 0 4px 4px;
+    color: var(--halo-text-muted, var(--theme-comment));
+    font-weight: 600;
+  }
+  .halo-pop-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .halo-pop-btn {
+    padding: 3px 8px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--halo-text-muted, inherit);
+    font: inherit;
+    cursor: pointer;
+  }
+  .halo-pop-btn:hover { background: var(--halo-surface-2, rgb(128 128 128 / 0.15)); color: var(--halo-text-strong, inherit); }
+  .halo-pop-name {
+    flex: 1;
+    overflow: hidden;
+    color: var(--halo-text-strong, inherit);
+    text-align: start;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  .halo-pop-btn.halo-primary { background: var(--halo-accent); color: var(--halo-accent-fg, #fff); }
+  .halo-pop-btn.halo-danger[halo-confirm] { color: var(--halo-red, var(--theme-highlight-red)); border-color: currentColor; }
+  .halo-pop-foot {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 4px;
+  }
+  .halo-pop-empty,
+  .halo-pop-msg { padding: 2px 4px; color: var(--halo-text-muted, var(--theme-comment)); }
+  .halo-pop-msg:empty { display: none; }
+  .halo-pop-input,
+  .halo-pop-code {
+    padding: 4px 6px;
+    border: 1px solid var(--halo-border-strong, var(--theme-splitter-color));
+    border-radius: 6px;
+    background: var(--theme-body-background);
+    color: inherit;
+    font: inherit;
+  }
+  .halo-pop-code {
+    min-height: 180px;
+    resize: vertical;
+    font: 11.5px/1.45 var(--halo-font-mono, monospace);
+    tab-size: 2;
+  }
+
+  /* Command palette (halo.devtools.js.command-palette) */
+  .halo-palette-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2147483646;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 6vh;
+    background: rgb(0 0 0 / 0.18);
+  }
+  .halo-palette {
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - 24px));
+    max-height: 70vh;
+    border: 1px solid var(--halo-border-strong, var(--theme-splitter-color));
+    border-radius: var(--halo-radius-lg, 10px);
+    background: var(--theme-popup-background, var(--halo-surface-2));
+    color: var(--halo-text, var(--theme-body-color));
+    font: 12.5px/1.35 var(--halo-font-ui, sans-serif);
+    box-shadow: var(--halo-shadow-pop, 0 12px 32px rgb(0 0 0 / 0.4));
+    overflow: hidden;
+  }
+  .halo-palette-input {
+    padding: 10px 12px;
+    border: 0;
+    border-bottom: 1px solid var(--halo-border, var(--theme-splitter-color));
+    background: transparent;
+    color: var(--halo-text-strong, inherit);
+    font: inherit;
+    font-size: 13.5px;
+    outline: none;
+  }
+  .halo-palette-list {
+    overflow-y: auto;
+    padding: 4px;
+  }
+  .halo-palette-item {
+    padding: 6px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .halo-palette-item:hover { background: var(--halo-surface-2, rgb(128 128 128 / 0.12)); }
+  .halo-palette-item[aria-selected="true"] { background: var(--halo-accent); color: var(--halo-accent-fg, #fff); }
+  .halo-palette-hint { padding: 8px 10px; color: var(--halo-text-muted, var(--theme-comment)); }
+
+  /* Relative console timestamps (halo.devtools.js.relative-timestamps) */
+  .timestamp[halo-rel] { font-size: 0 !important; }
+  .timestamp[halo-rel]::before {
+    content: attr(halo-rel);
+    font-size: var(--theme-code-font-size, 11px);
+  }
 }

@@ -4,7 +4,7 @@ One autoconfig loader for everything in this repo that runs privileged JavaScrip
 
 ## How it works
 
-`config.js` runs at Firefox startup. For every `<profile>/chrome/<folder>` that has both a `chrome.manifest` and a `boot.sys.mjs` (other folders, such as Halo's, are skipped) it:
+`config.js` runs at Firefox startup. For every `<profile>/chrome/<folder>` that has both a `chrome.manifest` and a `boot.sys.mjs` at its root (other folders are skipped) it:
 
 1. registers the manifest, then
 2. imports `chrome://<folder>/content/boot.sys.mjs`.

@@ -39,8 +39,10 @@ The presets work CSS-only. They are chosen with `-moz-pref("halo.devtools.preset
 
 The JS module needs an autoconfig loader. Use one of these:
 
-- **Use the repo's shared loader** (recommended): follow [`loader/README.md`](../../../loader/README.md). It boots `chrome://halo/content/boot.sys.mjs`, which imports `halo.sys.mjs`, and serves every other kit too. This needs admin rights once.
+- **Use the repo's shared loader** (recommended): follow [`loader/README.md`](../../../loader/README.md). It finds `chrome/halo/boot.sys.mjs` next to `chrome/halo/chrome.manifest`, boots it as `chrome://halo/content/boot.sys.mjs`, and that imports `js/halo.sys.mjs`. The same loader serves every other kit. This needs admin rights once.
 - **fx-autoconfig:** alternatively, copy `chrome/halo/js/halo.sys.mjs` into `chrome/JS/`.
+
+An older Halo-only `config.js` block that imports `chrome://halo/content/halo.sys.mjs` no longer finds the module (it moved to `js/`). Delete that block and use the shared loader.
 
 With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
 
@@ -50,7 +52,7 @@ With the JS module loaded through the shared loader, every switch below also has
 
 - **Tools › Halo DevTools Settings** (press <kbd>Alt</kbd> to show the menu bar),
 - <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> with DevTools focused,
-- or open `chrome://halo/content/options/options.html`.
+- or open `chrome://halo/content/js/options/options.html`.
 
 It has a preset picker, accent swatches with a custom colour field, font sizes and families, and a toggle for every module and JS mod. There's also a filter, a per-setting Reset, "Reset all to defaults", and a list of any errors from this session. The page is only a view over the prefs: changes apply live, and edits made in about:config show up on it straight away. Invalid input (an unknown colour, an unsafe font name) is never saved.
 
@@ -98,6 +100,14 @@ These apply to every preset. Turning one off returns that area to stock Firefox 
 | `halo.devtools.js.console-copy` | bool | `true` | Hover a console message to get a **Copy** button |
 | `halo.devtools.js.toasts` | bool | `true` | A small toast confirms each `halo.devtools.*` change |
 | `halo.devtools.js.hotkeys` | bool | `true` | The hotkeys listed below |
+| `halo.devtools.js.live-expressions` | bool | `true` | [Live expressions](#live-expressions) above the console input |
+| `halo.devtools.js.snippets` | bool | `true` | [Snippets](#snippets) button in the console toolbar |
+| `halo.devtools.js.inspector-copy` | bool | `true` | Inspector context menu › Copy › [Copy JS Path / Copy Styles](#inspector-copy-items) |
+| `halo.devtools.js.command-palette` | bool | `true` | [Command palette](#command-palette) on <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> |
+| `halo.devtools.js.css-overview` | bool | `true` | Palette command: CSS overview |
+| `halo.devtools.js.geo-override` | bool | `true` | Palette commands: geolocation override |
+| `halo.devtools.js.auto-open-popups` | bool | `false` | Open DevTools in popups opened from a tab whose toolbox is open |
+| `halo.devtools.js.relative-timestamps` | bool | `false` | Console timestamps show time since navigation |
 
 **Hotkeys** (with DevTools focused): <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd> and then
 
@@ -107,6 +117,53 @@ These apply to every preset. Turning one off returns that area to stock Firefox 
 - <kbd>M</kbd> toggles motion,
 - <kbd>H</kbd> toggles the whole theme (it still works while the theme is off),
 - <kbd>O</kbd> opens the settings page.
+
+## DevTools tools
+
+Chrome-DevTools-style extras, each behind its own pref (above) and a switch on the settings page. Snippets and live expressions are saved as JSON in `<profile>/halo/`; a file that can't be parsed is renamed to `*.bad` instead of being overwritten.
+
+### Live expressions
+
+A **Live expressions** bar sits above the console input. Click **+**, type an expression, and press <kbd>Enter</kbd>. Each expression is re-evaluated in the page every 250 ms while the console (or the split console) is visible, and paused otherwise. Objects are shown as JSON, elements as `tag#id.class`, errors in red. Clear an expression or click **×** to remove it. The list is shared by every toolbox and saved in `live-expressions.json`.
+
+Expressions run with side effects allowed, like typed console input, so avoid ones that change the page.
+
+### Snippets
+
+The **Snippets** button in the console toolbar opens a picker: click a name or **Run** to run it as console input (so `$0` and the console helpers work, and the result is shown), **Edit** to change it, **Delete** twice to remove it, **New snippet** to add one. They are saved in `snippets.json`. Until you change the list, it holds the built-in pack:
+
+- `monitorEvents(el)`: defines `monitorEvents(el, types?)` and `unmonitorEvents(el)`, Chrome-style event logging (`"mouse"`, `"key"`, `"pointer"`, `"touch"`, `"focus"`, `"input"`, `"form"` or event names),
+- find horizontally overflowing elements,
+- images missing `alt`,
+- toggle `designMode`,
+- outline all elements (run again to remove),
+- z-index stacking dump.
+
+### Inspector copy items
+
+Right-click a node in the Inspector › **Copy**:
+
+- **Copy JS Path**: `document.querySelector(…)`, with `.shadowRoot.querySelector(…)` hops for nodes inside open shadow roots. Each selector is the shortest unique one (an `#id` where it is unique, else `tag:nth-of-type(n)` steps).
+- **Copy Styles**: the element's own authored declarations, the winning value per property, as a CSS block (`article.card { … }`). Inherited and user-agent styles are left out.
+
+### Command palette
+
+<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> with DevTools focused (<kbd>Cmd</kbd> on macOS) opens a fuzzy-filtered list. <kbd>↑</kbd>/<kbd>↓</kbd> pick, <kbd>Enter</kbd> runs, <kbd>Esc</kbd> closes. It holds:
+
+- **Panel: …** for every panel,
+- **Disable / Enable HTTP cache**, **Disable / Enable JavaScript** (reloads the page), **Toggle responsive design mode**,
+- **Emulate prefers-color-scheme: light / dark**, **Stop emulating prefers-color-scheme**,
+- **Capture screenshot** and **Capture full-page screenshot** (saved like the toolbox screenshot button),
+- **Clear site data**: cookies, storage and caches for the page's origin,
+- **CSS overview** (`js.css-overview`): prints the page's text and background colours, font families, font sizes and media queries to the console as tables,
+- **Geolocation: override…** (`js.geo-override`): enter `latitude, longitude`. It points `geo.provider.network.url` at a `data:` URL and switches to the network provider, backing up every `geo.*` pref it touches in `halo.devtools.geo.saved`. They are restored by **Geolocation: stop overriding**, when that toolbox closes, when the pref is turned off, or at the next start after a crash. Firefox picks its geolocation provider the first time a page asks for a location, so the override only works if no page used geolocation earlier in the session; otherwise restart Firefox first.
+- **Run snippet: …** for every snippet,
+- **Halo DevTools settings**.
+
+### Popups and timestamps
+
+- `js.auto-open-popups`: a tab or window opened by the page (`window.open`, `target=_blank` with an opener) from a tab whose toolbox is open gets its own toolbox. It stays out of the way when Firefox's own `devtools.popups.debug` is on, because then the popup is debugged from the opener's toolbox.
+- `js.relative-timestamps`: with the console's own **Show Timestamps** setting on, each timestamp reads `+1.234s`, the time since the page's navigation started (or since the latest navigation before it, with **Persist Logs**).
 
 ## How it's built
 
@@ -118,9 +175,10 @@ chrome/
     modules/*.css              structural modules (each gated by its own pref)
     presets/<name>.css         one per look: token overrides + signature details + @font-face
     presets/shared/floating.css  floating-pane layout shared by glass and daylight
-    js/boot.sys.mjs            entry point for the shared loader (imports halo.sys.mjs)
+    chrome.manifest            content halo ./  (chrome://halo/content/ = this folder)
+    boot.sys.mjs               entry point for the shared loader (imports js/halo.sys.mjs)
     js/halo.sys.mjs            JS mods: pref defaults, devtools document watcher, features, Tools menu item
-    js/options/                settings page (chrome://halo/content/options/options.html)
+    js/options/                settings page (chrome://halo/content/js/options/options.html)
     fonts/<preset>/            bundled variable woff2 fonts + their OFL licences
 install.ps1                    profile installer
 test/                          real-browser harness + fixture page
@@ -157,10 +215,16 @@ The harness builds a throwaway profile from this repo. It starts the real Firefo
 - live font size changes and toasts,
 - the console Copy button, including a real clipboard read (this overwrites your clipboard),
 - ripple and hotkeys,
+- live expressions (evaluates, saves to `live-expressions.json`, removes),
+- snippets (the built-in pack runs, a new snippet saves to `snippets.json`),
+- Inspector **Copy JS Path** through a shadow root and **Copy Styles** (clipboard reads),
+- the command palette from a panel document: Escape, the cache toggle, colour-scheme emulation, CSS overview, and a geolocation override that the page sees and that is restored afterwards,
+- relative console timestamps and auto-open DevTools for a `window.open` popup,
+- turning the new prefs off removes their UI live,
 - a CSS-only run with `js.enabled = false`,
 - no runtime errors.
 
-Current result: **133 checks, 0 failures.**
+Current result: **145 checks, 0 failures** (Firefox 161).
 
 ## Credits
 
