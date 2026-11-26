@@ -28,6 +28,10 @@ window.addEventListener("DOMContentLoaded", () => {
   console.debug("debug detail", { nested: { deep: [1, 2, 3] } });
   console.table([{ lang: "JS", year: 1995 }, { lang: "Rust", year: 2015 }]);
   console.log("%cStyled log", "color: #7c5cff; font-weight: bold");
+  // An open shadow root, for the Inspector's "Copy JS Path" check.
+  const host = Object.assign(document.createElement("div"), { id: "shadow-host" });
+  document.body.append(host);
+  host.attachShadow({ mode: "open" }).innerHTML = '<p class="inner">Inside a shadow root</p><p class="inner">Second</p>';
   for (const f of ["fixture.html", "fixture.js", "missing.json", "fixture.html?v=2"]) {
     fetch(f).catch(() => {});
   }

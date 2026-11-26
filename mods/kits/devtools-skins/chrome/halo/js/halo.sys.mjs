@@ -50,6 +50,14 @@ const PREFS = {
   "js.console-copy":  [true,  "Console copy button"],
   "js.toasts":        [true,  "Pref toasts"],
   "js.hotkeys":       [true,  "Hotkeys"],
+  "js.live-expressions": [true,  "Live expressions"],
+  "js.snippets":         [true,  "Snippets"],
+  "js.inspector-copy":   [true,  "Inspector copy items"],
+  "js.command-palette":  [true,  "Command palette"],
+  "js.css-overview":     [true,  "CSS overview command"],
+  "js.geo-override":     [true,  "Geolocation override"],
+  "js.auto-open-popups": [false, "Auto-open DevTools for popups"],
+  "js.relative-timestamps": [false, "Relative console timestamps"],
 };
 
 /** Named accents → [light theme, dark theme]. Any CSS colour also works. */
@@ -77,7 +85,7 @@ const PRESET_ACCENTS = {
   daylight: "light-dark(#2f5bff, #7b97ff)",
 };
 
-const SETTINGS_URL = "chrome://halo/content/options/options.html";
+const SETTINGS_URL = "chrome://halo/content/js/options/options.html";
 
 const errors = [];
 function report(where, e) {
@@ -463,17 +471,17 @@ FEATURES.toasts = {
     toast.setAttribute("role", "status");
     doc.documentElement.appendChild(toast);
     let timer = 0;
-    ctl.toast = (name, value) => {
-      const label = PREFS[name]?.[1] ?? name;
+    // name = a PREFS key; label overrides its label (used by say() for plain messages).
+    ctl.toast = (name, value, label = PREFS[name]?.[1] ?? name) => {
       let shown = value;
       if (typeof value === "boolean") shown = value ? "On" : "Off";
       else if (name.endsWith("font-size")) shown = `${value}px`;
-      else if (value === "") shown = name === "accent" ? "Preset default" : "Default";
+      else if (value === "" && name) shown = name === "accent" ? "Preset default" : "Default";
       else if (name === "preset") shown = String(value).charAt(0).toUpperCase() + String(value).slice(1);
       toast.replaceChildren(
         el(doc, "span", "halo-toast-dot"),
         el(doc, "span", "halo-toast-label", label),
-        el(doc, "span", "halo-toast-pref", PREFIX + name),
+        el(doc, "span", "halo-toast-pref", name && PREFIX + name),
         el(doc, "span", "halo-toast-value", String(shown)),
       );
       toast.setAttribute("halo-state", value === false ? "off" : "on");
@@ -524,6 +532,901 @@ FEATURES.hotkeys = {
     };
     win.addEventListener("keydown", onKey, true);
     return () => win.removeEventListener("keydown", onKey, true);
+  },
+};
+
+/* ------------------------------------------------------ toolbox access
+ * The tools below need the Toolbox behind a devtools document. The DevTools
+ * loader is required lazily, so nothing of DevTools loads before it is opened. */
+
+let dtRequire = null;
+const dt = id => (dtRequire ??= ChromeUtils.importESModule("resource://devtools/shared/loader/Loader.sys.mjs").require)(id);
+const gDevTools = () => dt("devtools/client/framework/devtools").gDevTools;
+
+/** The Toolbox whose frame holds `win` (its toolbox document or one of its panels). */
+function toolboxOf(win) {
+  const boxes = gDevTools().getToolboxes();
+  for (let bc = win?.browsingContext; bc; bc = bc.parent) {
+    const t = boxes.find(b => b.win?.browsingContext === bc);
+    if (t) return t;
+  }
+  return null;
+}
+
+/** A message in the toolbox toast, or the Browser Console when toasts are off. */
+function say(win, label, detail = "") {
+  const ctl = toolboxOf(win)?.doc?.__haloController;
+  if (ctl?.toast) ctl.toast("", String(detail), label);
+  else console.log(`[Halo] ${label} ${detail}`);
+}
+
+const copyText = text =>
+  Cc["@mozilla.org/widget/clipboardhelper;1"].getService(Ci.nsIClipboardHelper).copyString(text);
+
+const consoleShown = tb => tb.currentToolId === "webconsole" || tb.splitConsole;
+
+async function showConsole(tb) {
+  if (!consoleShown(tb)) await tb.openSplitConsole({ focusConsoleInput: false });
+  return tb.getPanelWhenReady("webconsole");
+}
+
+/** Evaluate `code` as if typed into the console: echoed, result shown, $0 and helpers work. */
+async function runInConsole(tb, code) {
+  (await showConsole(tb)).hud.ui.wrapper.dispatchEvaluateExpression(code);
+}
+
+/** Evaluate in the page and return a string result; throws on a page exception. */
+async function evalString(tb, code, options) {
+  const res = await tb.commands.scriptCommand.execute(code, options);
+  if (res.hasException || res.exceptionMessage) {
+    const m = res.exceptionMessage;
+    throw new Error(String(m?.initial ?? m ?? "exception"));
+  }
+  return typeof res.result === "string" ? res.result : String(res.result?.initial ?? res.result?.type ?? res.result);
+}
+
+/* ------------------------------------------------- <profile>/halo storage */
+
+const storePath = name => PathUtils.join(PathUtils.profileDir, "halo", name);
+
+/** A JSON list shared by every DevTools document: read once, written on each change. */
+function sharedList(file, fallback, valid) {
+  const listeners = new Set();
+  let items = null, loading = null;
+  return {
+    load() {
+      loading ??= IOUtils.readJSON(storePath(file)).then(
+        v => (items = Array.isArray(v) ? v.filter(valid) : fallback()),
+        async e => {
+          if (e.name !== "NotFoundError") {
+            // Keep an unreadable file aside instead of overwriting it on the next save.
+            report(`read ${file}`, e);
+            await IOUtils.move(storePath(file), storePath(`${file}.bad`)).catch(() => {});
+          }
+          return (items = fallback());
+        });
+      return loading;
+    },
+    get items() { return items || []; },
+    async set(next, source) {
+      items = next;
+      for (const f of listeners) f(source);
+      try {
+        const path = storePath(file);
+        await IOUtils.makeDirectory(PathUtils.parent(path), { ignoreExisting: true });
+        await IOUtils.writeJSON(path, next, { tmpPath: `${path}.tmp` });
+      } catch (e) {
+        report(`save ${file}`, e);
+      }
+    },
+    listen(f) {
+      listeners.add(f);
+      return () => listeners.delete(f);
+    },
+  };
+}
+
+const liveList = sharedList("live-expressions.json", () => [], x => typeof x === "string");
+
+/* ------------------------------------------------------------- snippets */
+
+const BUILTIN_SNIPPETS = [
+  { name: "monitorEvents(el)", code: `// monitorEvents(el, types?) logs the events fired on an element; unmonitorEvents(el) stops.
+window.monitorEvents = (el, types = ["mouse", "key", "pointer", "touch", "focus", "input", "form"]) => {
+  const groups = {
+    mouse: ["click", "dblclick", "mousedown", "mouseup", "mouseover", "mouseout", "wheel", "contextmenu"],
+    key: ["keydown", "keyup"], pointer: ["pointerdown", "pointerup", "pointercancel"],
+    touch: ["touchstart", "touchmove", "touchend", "touchcancel"], focus: ["focus", "blur", "focusin", "focusout"],
+    input: ["input", "change"], form: ["submit", "reset"],
+  };
+  const names = [].concat(types).flatMap(t => groups[t] || [t]);
+  const log = e => console.log(e.type, e);
+  window.unmonitorEvents(el);
+  names.forEach(n => el.addEventListener(n, log, true));
+  window.__monitored.set(el, () => names.forEach(n => el.removeEventListener(n, log, true)));
+  return \`monitoring \${names.length} event types\`;
+};
+window.__monitored ??= new Map();
+window.unmonitorEvents = el => { window.__monitored.get(el)?.(); window.__monitored.delete(el); };
+"Defined monitorEvents(el, types?) and unmonitorEvents(el). Try monitorEvents($0).";` },
+  { name: "Find horizontally overflowing elements", code: `// Elements that stick out of the viewport sideways (the usual cause of a horizontal scrollbar).
+(() => {
+  const w = document.documentElement.clientWidth;
+  const hits = [...document.querySelectorAll("body *")].filter(el => {
+    const r = el.getBoundingClientRect();
+    return r.width && (r.right > w + 1 || r.left < -1);
+  });
+  hits.forEach(el => console.log(el, Math.round(el.getBoundingClientRect().right - w) + "px past the right edge"));
+  return hits.length + " overflowing element(s)";
+})()` },
+  { name: "Images missing alt", code: `// <img> elements without an alt attribute (alt="" is fine for decorative images).
+(() => {
+  const imgs = [...document.querySelectorAll("img:not([alt])")];
+  imgs.forEach(img => console.log(img, img.currentSrc || img.src));
+  return imgs.length + " image(s) without alt";
+})()` },
+  { name: "Toggle designMode", code: `// Edit any text on the page in place. Run again to turn it off.
+document.designMode = document.designMode === "on" ? "off" : "on";
+"designMode " + document.designMode;` },
+  { name: "Outline all elements", code: `// Outline every element. Run again to remove. (A constructed sheet, so page CSP can't block it.)
+(() => {
+  if (window.__haloOutline) {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter(s => s !== window.__haloOutline);
+    delete window.__haloOutline;
+    return "outlines off";
+  }
+  const sheet = new CSSStyleSheet();
+  sheet.replaceSync("* { outline: 1px solid rgb(255 0 128 / 0.5) !important; outline-offset: -1px !important; }");
+  document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+  window.__haloOutline = sheet;
+  return "outlines on";
+})()` },
+  { name: "z-index stacking dump", code: `// Every element with a z-index, highest first.
+(() => {
+  const rows = [];
+  for (const el of document.querySelectorAll("body *")) {
+    const cs = getComputedStyle(el);
+    if (cs.zIndex === "auto") continue;
+    rows.push({
+      zIndex: Number(cs.zIndex), position: cs.position, element: el,
+      selector: el.localName + (el.id ? "#" + el.id : "") + [...el.classList].map(c => "." + c).join(""),
+    });
+  }
+  rows.sort((a, b) => b.zIndex - a.zIndex);
+  console.table(rows, ["zIndex", "position", "selector"]);
+  rows.forEach(r => console.log(r.zIndex, r.element));
+  return rows.length + " element(s) with a z-index";
+})()` },
+];
+
+const snippetList = sharedList("snippets.json", () => BUILTIN_SNIPPETS.map(s => ({ ...s })),
+  s => s && typeof s.name === "string" && typeof s.code === "string");
+
+/* Live expressions: a bar above the console input. Each expression is
+ * re-evaluated every 250 ms while the console is visible. */
+const LIVE_PREVIEW = expr => `(() => {
+const v = (
+${expr}
+);
+let s;
+if (typeof v === "string") s = JSON.stringify(v);
+else if (typeof v === "function") s = "ƒ " + (v.name || "anonymous") + "()";
+else if (v && v.nodeType === 1) s = v.localName + (v.id ? "#" + v.id : "") + [...v.classList].map(c => "." + c).join("");
+else if (v && typeof v === "object") { try { s = JSON.stringify(v) ?? String(v); } catch (e) { s = Object.prototype.toString.call(v); } }
+else s = typeof v === "bigint" ? v + "n" : String(v);
+return s.length > 300 ? s.slice(0, 300) + "…" : s;
+})()`;
+
+FEATURES.liveExpressions = {
+  pref: "js.live-expressions",
+  applies: ctl => isConsoleDoc(ctl.doc),
+  start({ doc, win }) {
+    const bar = el(doc, "div", "halo-live");
+    const add = el(doc, "button", "halo-live-add", "+");
+    add.type = "button";
+    add.title = "Add a live expression (Halo)";
+    const head = el(doc, "div", "halo-live-head");
+    head.append(el(doc, "span", "halo-live-title", "Live expressions"), add);
+    const list = el(doc, "div", "halo-live-list");
+    bar.append(head, list);
+    let rows = []; // { row, input, out }
+
+    const save = () => liveList.set(rows.map(r => r.input.value.trim()).filter(Boolean), doc);
+    const addRow = (expr, focus) => {
+      const r = { row: el(doc, "div", "halo-live-row"), input: el(doc, "input", "halo-live-expr"), out: el(doc, "output", "halo-live-value") };
+      const del = el(doc, "button", "halo-live-del", "×");
+      del.type = "button";
+      del.title = "Remove";
+      r.input.value = expr;
+      r.input.spellcheck = false;
+      r.input.placeholder = "Expression, e.g. document.activeElement";
+      r.input.setAttribute("aria-label", "Live expression");
+      r.row.append(r.input, r.out, del);
+      list.append(r.row);
+      rows.push(r);
+      const drop = () => {
+        rows = rows.filter(x => x !== r);
+        r.row.remove();
+        bar.toggleAttribute("halo-empty", !rows.length);
+      };
+      r.input.addEventListener("keydown", e => {
+        e.stopPropagation(); // keep Escape/Enter away from the console's own shortcuts
+        if (e.key === "Enter") r.input.blur();
+        else if (e.key === "Escape") { r.input.value = expr; r.input.blur(); }
+      });
+      r.input.addEventListener("blur", () => {
+        if (!r.input.value.trim()) drop();
+        expr = r.input.value.trim();
+        r.out.textContent = "";
+        save();
+      });
+      del.addEventListener("click", () => { drop(); save(); });
+      bar.removeAttribute("halo-empty");
+      if (focus) r.input.focus();
+    };
+    const render = () => {
+      list.replaceChildren();
+      rows = [];
+      liveList.items.forEach(x => addRow(x));
+      bar.toggleAttribute("halo-empty", !rows.length);
+    };
+    add.addEventListener("click", () => addRow("", true));
+    const unlisten = liveList.listen(source => source !== doc && render());
+    liveList.load().then(render);
+
+    // Keep the bar just above the input; React may re-render around it.
+    const place = () => {
+      const input = doc.querySelector(".flexible-output-input > .jsterm-input-container");
+      if (input && bar.nextSibling !== input) input.parentNode.insertBefore(bar, input);
+    };
+    const mo = new win.MutationObserver(place);
+    mo.observe(doc.body, { childList: true, subtree: true });
+    place();
+
+    let timer = 0, alive = true;
+    const tick = async () => {
+      try {
+        const tb = toolboxOf(win);
+        if (tb && consoleShown(tb) && doc.visibilityState === "visible" && bar.isConnected) {
+          await Promise.all(rows.map(async r => {
+            const expr = r.input.value.trim();
+            if (!expr || doc.activeElement === r.input) return;
+            try {
+              r.out.textContent = await evalString(tb, LIVE_PREVIEW(expr));
+              r.out.removeAttribute("halo-error");
+            } catch (e) {
+              r.out.textContent = e.message;
+              r.out.setAttribute("halo-error", "");
+            }
+          }));
+        }
+      } catch (e) {} // toolbox not ready yet, or closing
+      if (alive) timer = win.setTimeout(tick, 250);
+    };
+    tick();
+
+    return () => {
+      alive = false;
+      win.clearTimeout(timer);
+      mo.disconnect();
+      unlisten();
+      bar.remove();
+    };
+  },
+};
+
+/* Snippets: a console toolbar button opens a picker to run, edit or delete them. */
+FEATURES.snippets = {
+  pref: "js.snippets",
+  applies: ctl => isConsoleDoc(ctl.doc),
+  start({ doc, win }) {
+    const btn = el(doc, "button", "devtools-button halo-snip-btn", "Snippets");
+    btn.type = "button";
+    btn.title = "Run, edit or add JS snippets (Halo)";
+    btn.setAttribute("aria-haspopup", "true");
+    const pop = el(doc, "div", "halo-pop");
+    pop.hidden = true;
+    pop.setAttribute("role", "dialog");
+    pop.setAttribute("aria-label", "Snippets");
+    doc.documentElement.append(pop);
+
+    const button = (text, onclick, cls = "") => {
+      const b = el(doc, "button", `halo-pop-btn ${cls}`, text);
+      b.type = "button";
+      b.addEventListener("click", onclick);
+      return b;
+    };
+    const close = () => {
+      pop.hidden = true;
+      btn.removeAttribute("aria-expanded");
+    };
+    const run = s => {
+      close();
+      runInConsole(toolboxOf(win), s.code).catch(e => report("snippets.run", e));
+    };
+    const showList = () => {
+      const items = snippetList.items;
+      const rows = items.map((s, i) => {
+        const del = button("Delete", () => {
+          if (!del.hasAttribute("halo-confirm")) {
+            del.setAttribute("halo-confirm", "");
+            del.textContent = "Sure?";
+            return;
+          }
+          snippetList.set(items.filter((_, j) => j !== i), doc);
+          showList();
+        }, "halo-danger");
+        const name = button(s.name, () => run(s), "halo-pop-name");
+        name.title = `Run ${s.name}`;
+        const row = el(doc, "div", "halo-pop-row");
+        row.append(name, button("Run", () => run(s)), button("Edit", () => showEditor(i)), del);
+        return row;
+      });
+      const foot = el(doc, "div", "halo-pop-foot");
+      foot.append(button("New snippet", () => showEditor(-1), "halo-primary"));
+      pop.replaceChildren(el(doc, "div", "halo-pop-title", "Snippets"),
+        ...(rows.length ? rows : [el(doc, "div", "halo-pop-empty", "No snippets yet.")]), foot);
+    };
+    const showEditor = i => {
+      const s = snippetList.items[i] || { name: "", code: "" };
+      const name = el(doc, "input", "halo-pop-input");
+      name.value = s.name;
+      name.placeholder = "Name";
+      name.setAttribute("aria-label", "Snippet name");
+      const code = el(doc, "textarea", "halo-pop-code");
+      code.value = s.code;
+      code.spellcheck = false;
+      code.placeholder = "// JavaScript, run in the page like console input";
+      code.setAttribute("aria-label", "Snippet code");
+      const msg = el(doc, "div", "halo-pop-msg");
+      msg.setAttribute("role", "alert");
+      const save = button("Save", () => {
+        const n = name.value.trim();
+        if (!n || !code.value.trim()) {
+          msg.textContent = "A snippet needs a name and some code.";
+          return;
+        }
+        const next = snippetList.items.slice();
+        if (i >= 0) next[i] = { name: n, code: code.value };
+        else next.push({ name: n, code: code.value });
+        snippetList.set(next, doc);
+        showList();
+      }, "halo-primary");
+      const foot = el(doc, "div", "halo-pop-foot");
+      foot.append(button("Cancel", showList), save);
+      pop.replaceChildren(el(doc, "div", "halo-pop-title", i >= 0 ? "Edit snippet" : "New snippet"), name, code, msg, foot);
+      name.focus();
+    };
+    const open = async () => {
+      await snippetList.load();
+      showList();
+      const r = btn.getBoundingClientRect();
+      pop.style.top = `${r.bottom + 4}px`;
+      pop.style.right = `${Math.max(4, doc.documentElement.clientWidth - r.right)}px`;
+      pop.hidden = false;
+      btn.setAttribute("aria-expanded", "true");
+    };
+    btn.addEventListener("click", () => (pop.hidden ? open() : close()));
+    const onDown = e => {
+      if (!pop.hidden && !pop.contains(e.target) && !btn.contains(e.target)) close();
+    };
+    const onKey = e => {
+      if (pop.hidden) return;
+      e.stopPropagation(); // typing in the editor must not reach the console's shortcuts
+      if (e.key === "Escape") close();
+    };
+    doc.addEventListener("pointerdown", onDown, true);
+    pop.addEventListener("keydown", onKey);
+
+    const place = () => {
+      const bar = doc.querySelector(".webconsole-filterbar-primary");
+      if (bar && btn.parentNode !== bar) bar.append(btn);
+    };
+    const mo = new win.MutationObserver(place);
+    mo.observe(doc.body, { childList: true, subtree: true });
+    place();
+
+    return () => {
+      mo.disconnect();
+      doc.removeEventListener("pointerdown", onDown, true);
+      btn.remove();
+      pop.remove();
+    };
+  },
+};
+
+/* Inspector: Copy › "Copy JS Path" and "Copy Styles" in the markup-view context
+ * menu. DevTools builds that menu fresh each time with its Menu API, so
+ * Menu.prototype.popup is wrapped while any toolbox has the feature on; its
+ * `doc` argument is the toolbox document that opened the menu. */
+
+const JS_PATH = `(() => {
+const within = (el, root) => {
+  const parts = [];
+  for (let n = el; n && n.nodeType === 1; n = n.parentElement) {
+    if (n.id && root.querySelectorAll("#" + CSS.escape(n.id)).length === 1) {
+      parts.unshift("#" + CSS.escape(n.id));
+      break;
+    }
+    const sibs = [...(n.parentElement || root).children].filter(c => c.localName === n.localName);
+    parts.unshift(CSS.escape(n.localName) + (sibs.length > 1 ? ":nth-of-type(" + (sibs.indexOf(n) + 1) + ")" : ""));
+    if (root.querySelectorAll(parts.join(" > ")).length === 1) break;
+  }
+  return parts.join(" > ");
+};
+const hops = [];
+for (let n = $0; n; ) {
+  const root = n.getRootNode();
+  hops.unshift(within(n, root));
+  n = root.host || null;
+}
+return "document.querySelector(" + JSON.stringify(hops[0]) + ")" +
+  hops.slice(1).map(s => ".shadowRoot.querySelector(" + JSON.stringify(s) + ")").join("");
+})()`;
+
+async function copyJSPath(tb, node) {
+  const path = await evalString(tb, JS_PATH, { selectedNodeActor: node.actorID });
+  copyText(path);
+  say(tb.win, "Copied JS path", path);
+}
+
+/** The element's own authored declarations (winning value per property) as a CSS block. */
+async function copyStyles(tb, node) {
+  const entries = await node.inspectorFront.pageStyle.getApplied(node, { inherited: false, matchedSelectors: false, filter: "user" });
+  const won = new Map();
+  for (const { rule, pseudoElement } of entries) { // most specific first
+    if (pseudoElement || !rule) continue;
+    for (const d of rule.declarations || []) {
+      if (!d.name || d.isValid === false) continue;
+      const important = d.priority === "important";
+      const prev = won.get(d.name);
+      if (!prev || (important && !prev.important)) won.set(d.name, { value: d.value, important });
+    }
+  }
+  const id = node.getAttribute("id");
+  const cls = (node.getAttribute("class") || "").trim().split(/\s+/).filter(Boolean);
+  const sel = node.displayName + (id ? `#${id}` : "") + cls.map(c => `.${c}`).join("");
+  const body = [...won].map(([n, d]) => `  ${n}: ${d.value}${d.important ? " !important" : ""};`);
+  copyText(`${sel} {\n${body.join("\n")}\n}`);
+  say(tb.win, "Copied styles", `${body.length} declaration(s)`);
+}
+
+const copyMenuDocs = new Set();
+let menuPopup = null; // the original Menu.prototype.popup while wrapped
+
+function wrapMarkupMenu(doc, on) {
+  if (on) copyMenuDocs.add(doc);
+  else copyMenuDocs.delete(doc);
+  const Menu = dt("devtools/client/framework/menu");
+  if (copyMenuDocs.size && !menuPopup) {
+    const orig = (menuPopup = Menu.prototype.popup);
+    const MenuItem = dt("devtools/client/framework/menu-item");
+    Menu.prototype.popup = function (x, y, ownerDoc) {
+      try {
+        if (this.id === "markup-context-menu" && copyMenuDocs.has(ownerDoc)) {
+          const copy = this.menuitems.find(i => i.submenu?.menuitems.some(m => m.id === "node-menu-copyuniqueselector"))?.submenu;
+          const tb = toolboxOf(ownerDoc.defaultView);
+          const node = tb?.getPanel("inspector")?.selection?.nodeFront;
+          if (copy && node?.nodeType === 1) {
+            const fail = e => { report("inspectorCopy", e); say(tb.win, "Copy failed", e.message || e); };
+            copy.append(new MenuItem({ id: "halo-copy-jspath", label: "Copy JS Path", click: () => copyJSPath(tb, node).catch(fail) }));
+            copy.append(new MenuItem({ id: "halo-copy-styles", label: "Copy Styles", click: () => copyStyles(tb, node).catch(fail) }));
+          }
+        }
+      } catch (e) {
+        report("inspectorCopy", e);
+      }
+      return orig.call(this, x, y, ownerDoc);
+    };
+  } else if (!copyMenuDocs.size && menuPopup) {
+    Menu.prototype.popup = menuPopup;
+    menuPopup = null;
+  }
+}
+
+FEATURES.inspectorCopy = {
+  pref: "js.inspector-copy",
+  applies: ctl => ctl.isToolbox,
+  start({ doc }) {
+    wrapMarkupMenu(doc, true);
+    return () => wrapMarkupMenu(doc, false);
+  },
+};
+
+/* ------------------------------------------------------ command palette */
+
+const CSS_OVERVIEW = `(() => {
+const count = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+const text = new Map(), bg = new Map(), fonts = new Map(), sizes = new Map(), media = new Map();
+for (const el of document.querySelectorAll("body, body *")) {
+  const cs = getComputedStyle(el);
+  if (cs.display === "none") continue;
+  if (cs.backgroundColor !== "rgba(0, 0, 0, 0)") count(bg, cs.backgroundColor);
+  if ([...el.childNodes].some(n => n.nodeType === 3 && n.data.trim())) {
+    count(text, cs.color);
+    count(fonts, cs.fontFamily);
+    count(sizes, cs.fontSize);
+  }
+}
+let blocked = 0;
+const walk = rules => {
+  for (const r of rules) {
+    if (r instanceof CSSMediaRule) count(media, r.conditionText);
+    if (r.cssRules) walk(r.cssRules);
+  }
+};
+for (const s of document.styleSheets) { try { walk(s.cssRules); } catch (e) { blocked++; } }
+const table = (title, m) => {
+  console.log(title + " (" + m.size + ")");
+  console.table(Object.fromEntries([...m].sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, { uses: v }])));
+};
+console.group("CSS overview: " + (location.host || location.href));
+table("Text colours", text);
+table("Background colours", bg);
+table("Font families", fonts);
+table("Font sizes", sizes);
+table("Media queries", media);
+if (blocked) console.log(blocked + " cross-origin stylesheet(s) could not be read for media queries");
+console.groupEnd();
+})()`;
+
+async function screenshot(tb, fullpage) {
+  const { captureAndSaveScreenshot } = dt("devtools/client/shared/screenshot");
+  const msgs = await captureAndSaveScreenshot(tb.target, tb.win, { fullpage });
+  say(tb.win, fullpage ? "Full-page screenshot" : "Screenshot", (msgs || []).map(m => m.text).join(" ") || "Saved");
+}
+
+function clearSiteData(tb, tab) {
+  const principal = tab.linkedBrowser.contentPrincipal;
+  if (!principal?.isContentPrincipal) return say(tb.win, "Clear site data", "Not available for this page");
+  const C = Ci.nsIClearDataService;
+  return new Promise(resolve => Services.clearData.deleteDataFromPrincipal(
+    principal, true, C.CLEAR_COOKIES_AND_SITE_DATA | C.CLEAR_ALL_CACHES,
+    () => { say(tb.win, "Cleared site data", principal.origin); resolve(); }));
+}
+
+/** Subsequence match; earlier and consecutive hits score higher. -1 = no match. */
+function fuzzyScore(text, query) {
+  const t = text.toLowerCase();
+  let score = 0, pos = -1;
+  for (const ch of query.toLowerCase().replace(/\s+/g, "")) {
+    const next = t.indexOf(ch, pos + 1);
+    if (next < 0) return -1;
+    score += next === pos + 1 ? 3 : 1;
+    score -= next * 0.01;
+    pos = next;
+  }
+  return score;
+}
+
+async function paletteCommands(tb) {
+  const cmds = [];
+  const add = (label, run, extra) => cmds.push({ label, run, ...extra });
+  const host = tb.doc.__haloController;
+  const cfg = tb.commands.targetConfigurationCommand;
+  const conf = cfg.configuration || {};
+  const tab = tb.commands.descriptorFront.localTab;
+
+  for (const d of tb.panelDefinitions || []) add(`Panel: ${d.label}`, () => tb.selectTool(d.id));
+  const cacheOff = Services.prefs.getBoolPref("devtools.cache.disabled", false);
+  add(`${cacheOff ? "Enable" : "Disable"} HTTP cache`, () => {
+    Services.prefs.setBoolPref("devtools.cache.disabled", !cacheOff); // the toolbox applies this pref itself
+    say(tb.win, "HTTP cache", cacheOff ? "Enabled" : "Disabled");
+  });
+  const jsOn = conf.javascriptEnabled !== false;
+  add(`${jsOn ? "Disable" : "Enable"} JavaScript (reloads the page)`, async () => {
+    await cfg.updateConfiguration({ javascriptEnabled: !jsOn });
+    await tb.commands.targetCommand.reloadTopLevelTarget();
+    say(tb.win, "JavaScript", jsOn ? "Disabled" : "Enabled");
+  });
+  if (tab) add("Toggle responsive design mode", () => dt("devtools/client/responsive/manager").toggle(tab.ownerGlobal, tab, { trigger: "toolbox" }));
+  const scheme = conf.colorSchemeSimulation || null;
+  for (const s of ["light", "dark", null]) {
+    if (s === scheme) continue;
+    add(s ? `Emulate prefers-color-scheme: ${s}` : "Stop emulating prefers-color-scheme", async () => {
+      await cfg.updateConfiguration({ colorSchemeSimulation: s });
+      say(tb.win, "prefers-color-scheme", s || "Not emulated");
+    });
+  }
+  add("Capture screenshot", () => screenshot(tb, false));
+  add("Capture full-page screenshot", () => screenshot(tb, true));
+  if (tab) add("Clear site data (cookies, storage, caches)", () => clearSiteData(tb, tab));
+  if (pref("js.css-overview")) {
+    add("CSS overview (colours, fonts, font sizes, media queries)", async () => {
+      await showConsole(tb);
+      await evalString(tb, CSS_OVERVIEW);
+    });
+  }
+  if (host?.geo) {
+    add("Geolocation: override…", null, {
+      prompt: {
+        placeholder: "latitude, longitude   e.g. 51.5074, -0.1278",
+        hint: "Enter latitude, longitude and press Enter. The real location comes back when this toolbox closes.",
+        run(v) {
+          const [lat, lng] = v.split(/[\s,]+/).filter(Boolean).map(Number);
+          if (!(Math.abs(lat) <= 90 && Math.abs(lng) <= 180)) throw new Error("Use: latitude, longitude");
+          host.geo.set(lat, lng);
+          say(tb.win, "Geolocation overridden", `${lat}, ${lng}`);
+        },
+      },
+    });
+    if (host.geo.active()) add("Geolocation: stop overriding", () => { host.geo.clear(); say(tb.win, "Geolocation", "Real location"); });
+  }
+  if (pref("js.snippets")) {
+    await snippetList.load();
+    for (const s of snippetList.items) add(`Run snippet: ${s.name}`, () => runInConsole(tb, s.code));
+  }
+  add("Halo DevTools settings", () => openSettings());
+  return cmds;
+}
+
+async function openPalette(ctl, tb) {
+  const { doc, win } = ctl;
+  ctl.closePalette?.();
+  const back = el(doc, "div", "halo-palette-backdrop");
+  const box = el(doc, "div", "halo-palette");
+  box.setAttribute("role", "dialog");
+  box.setAttribute("aria-label", "Command palette");
+  const input = el(doc, "input", "halo-palette-input");
+  input.placeholder = "Type a command";
+  input.spellcheck = false;
+  input.setAttribute("aria-label", "Command");
+  const list = el(doc, "div", "halo-palette-list");
+  list.setAttribute("role", "listbox");
+  box.append(input, list);
+  back.append(box);
+  doc.documentElement.append(back);
+  win.focus();
+  input.focus();
+
+  let shown = [], sel = 0, prompt = null, commands = [];
+  const close = () => {
+    back.remove();
+    if (ctl.closePalette === close) delete ctl.closePalette;
+  };
+  ctl.closePalette = close;
+  const exec = async f => {
+    try {
+      await f();
+    } catch (e) {
+      report("palette", e);
+      say(tb.win, "Command failed", e.message || e);
+    }
+  };
+  const choose = () => {
+    if (prompt) {
+      const p = prompt;
+      close();
+      return exec(() => p.run(input.value));
+    }
+    const c = shown[sel];
+    if (!c) return;
+    if (c.prompt) {
+      prompt = c.prompt;
+      input.value = "";
+      input.placeholder = prompt.placeholder;
+      return render();
+    }
+    close();
+    exec(c.run);
+  };
+  const render = () => {
+    if (prompt) return list.replaceChildren(el(doc, "div", "halo-palette-hint", prompt.hint));
+    const q = input.value.trim();
+    shown = q
+      ? commands.map(c => [fuzzyScore(c.label, q), c]).filter(([s]) => s >= 0).sort((a, b) => b[0] - a[0]).map(([, c]) => c)
+      : commands;
+    sel = Math.max(0, Math.min(sel, shown.length - 1));
+    list.replaceChildren(...shown.map((c, i) => {
+      const item = el(doc, "div", "halo-palette-item", c.label);
+      item.setAttribute("role", "option");
+      if (i === sel) item.setAttribute("aria-selected", "true");
+      item.addEventListener("click", () => { sel = i; choose(); });
+      return item;
+    }));
+    if (!shown.length) list.append(el(doc, "div", "halo-palette-hint", "No matching command"));
+    list.children[sel]?.scrollIntoView({ block: "nearest" });
+  };
+  input.addEventListener("input", () => { sel = 0; render(); });
+  input.addEventListener("keydown", e => {
+    e.stopPropagation(); // keep Escape and friends away from the toolbox shortcuts
+    if (e.key === "ArrowDown") sel = Math.min(sel + 1, shown.length - 1);
+    else if (e.key === "ArrowUp") sel = Math.max(sel - 1, 0);
+    else if (e.key === "Enter") return void (e.preventDefault(), choose());
+    else if (e.key === "Escape") return void (e.preventDefault(), close());
+    else return;
+    e.preventDefault();
+    render();
+  });
+  back.addEventListener("pointerdown", e => { if (e.target === back) close(); });
+  render();
+  commands = await paletteCommands(tb);
+  if (back.isConnected) render();
+}
+
+FEATURES.commandPalette = {
+  pref: "js.command-palette",
+  applies: () => true,
+  start(ctl) {
+    const { win } = ctl;
+    const onKey = e => {
+      if (!(e.ctrlKey || e.metaKey) || !e.shiftKey || e.altKey || e.code !== "KeyP") return;
+      const tb = toolboxOf(win);
+      const host = tb?.doc?.__haloController;
+      if (!host?.openPalette) return;
+      e.preventDefault(); // also keeps Ctrl+Shift+P from opening a private window
+      e.stopPropagation();
+      host.openPalette(tb).catch(err => report("palette", err));
+    };
+    win.addEventListener("keydown", onKey, true);
+    if (ctl.isToolbox) ctl.openPalette = tb => openPalette(ctl, tb);
+    return () => {
+      win.removeEventListener("keydown", onKey, true);
+      ctl.closePalette?.();
+      delete ctl.openPalette;
+    };
+  },
+};
+
+/* ------------------------------------------------- geolocation override
+ * Points Firefox's network geolocation provider at a data: URL. The geo.* prefs
+ * it changes are backed up in halo.devtools.geo.saved and restored when the
+ * owning toolbox closes, the pref is turned off, or at the next start after a crash. */
+
+const GEO_SAVED = "geo.saved";
+let geoOwner = null;
+
+function rootPref(name) {
+  const p = Services.prefs;
+  switch (p.getPrefType(name)) {
+    case p.PREF_BOOL: return p.getBoolPref(name);
+    case p.PREF_INT: return p.getIntPref(name);
+    case p.PREF_STRING: return p.getStringPref(name);
+  }
+  return null;
+}
+
+function setRootPref(name, value) {
+  if (typeof value === "boolean") Services.prefs.setBoolPref(name, value);
+  else if (typeof value === "number") Services.prefs.setIntPref(name, value);
+  else Services.prefs.setStringPref(name, value);
+}
+
+function geoSet(owner, lat, lng) {
+  const want = {
+    "geo.provider.network.url": `data:application/json,${encodeURIComponent(JSON.stringify({ location: { lat, lng }, accuracy: 10 }))}`,
+    // Use the network provider instead of the OS one (only takes effect if no page used geolocation yet this session).
+    "geo.provider.testing": true,
+    "geo.provider.ms-windows-location": false,
+    "geo.provider.use_corelocation": false,
+    "geo.provider.use_geoclue": false,
+    "geo.provider.use_gpsd": false,
+  };
+  if (!branch.prefHasUserValue(GEO_SAVED)) { // overriding again keeps the first backup
+    const saved = {};
+    for (const name of Object.keys(want)) saved[name] = Services.prefs.prefHasUserValue(name) ? rootPref(name) : null;
+    setPref(GEO_SAVED, JSON.stringify(saved));
+  }
+  for (const [name, value] of Object.entries(want)) setRootPref(name, value);
+  geoOwner = owner;
+}
+
+function geoRestore() {
+  geoOwner = null;
+  if (!branch.prefHasUserValue(GEO_SAVED)) return;
+  try {
+    for (const [name, value] of Object.entries(JSON.parse(branch.getStringPref(GEO_SAVED)))) {
+      if (value === null) Services.prefs.clearUserPref(name);
+      else setRootPref(name, value);
+    }
+  } catch (e) {
+    report("geo restore", e);
+  }
+  branch.clearUserPref(GEO_SAVED);
+}
+
+FEATURES.geoOverride = {
+  pref: "js.geo-override",
+  applies: ctl => ctl.isToolbox,
+  start(ctl) {
+    ctl.geo = { set: (lat, lng) => geoSet(ctl, lat, lng), clear: geoRestore, active: () => geoOwner !== null };
+    return () => {
+      delete ctl.geo;
+      if (geoOwner === ctl) geoRestore();
+    };
+  },
+};
+
+/* --------------------------------------------- auto-open for popups
+ * A tab or window opened by the page in this toolbox's tab gets its own toolbox. */
+FEATURES.autoOpenPopups = {
+  pref: "js.auto-open-popups",
+  applies: ctl => ctl.isToolbox,
+  start({ win }) {
+    // A module timer: this toolbox's own window is throttled once the popup takes focus.
+    const { setTimeout } = ChromeUtils.importESModule("resource://gre/modules/Timer.sys.mjs");
+    const open = (bc, tries = 0) => {
+      const browser = bc.embedderElement;
+      let tab = null;
+      for (const w of browser ? Services.wm.getEnumerator("navigator:browser") : []) {
+        tab ||= w.gBrowser?.getTabForBrowser(browser); // a popup window's gBrowser appears once it has loaded
+      }
+      if (tab) gDevTools().showToolboxForTab(tab).catch(e => report("autoOpenPopups", e));
+      else if (tries < 50 && !bc.isDiscarded) setTimeout(() => open(bc, tries + 1), 100);
+    };
+    const obs = {
+      observe(bc) {
+        try {
+          if (!bc.isContent || bc.parent || !bc.opener) return;
+          const tab = toolboxOf(win)?.commands.descriptorFront.localTab;
+          if (!tab || bc.opener.top.id !== tab.linkedBrowser.browsingContext?.id) return;
+          // With devtools.popups.debug Firefox debugs the popup from this toolbox already.
+          if (Services.prefs.getBoolPref("devtools.popups.debug", false)) return;
+          open(bc);
+        } catch (e) {
+          report("autoOpenPopups", e);
+        }
+      },
+    };
+    Services.obs.addObserver(obs, "browsing-context-attached");
+    return () => Services.obs.removeObserver(obs, "browsing-context-attached");
+  },
+};
+
+/* --------------------------------------- relative console timestamps
+ * With the console's "Show Timestamps" on, each timestamp reads as time since
+ * the page's navigation start (the latest one before the message). */
+FEATURES.relativeTimestamps = {
+  pref: "js.relative-timestamps",
+  applies: ctl => isConsoleDoc(ctl.doc),
+  start({ doc, win }) {
+    let tb = null, origin = 0, raf = 0, retry = 0, watched = null;
+    const fmt = ms => `${ms < 0 ? "−" : "+"}${(Math.abs(ms) / 1000).toFixed(3)}s`;
+    const update = () => {
+      raf = 0;
+      const byId = tb?.getPanel("webconsole")?.hud?.ui?.wrapper?.getStore()?.getState().messages.mutableMessagesById;
+      if (!byId || !origin) return;
+      const navs = [origin];
+      for (const m of byId.values()) if (m.type === "navigationMarker") navs.push(m.timeStamp);
+      navs.sort((a, b) => a - b);
+      for (const span of doc.querySelectorAll(".message[data-message-id] .timestamp")) {
+        const ts = byId.get(span.closest(".message").dataset.messageId)?.timeStamp;
+        if (!ts) continue;
+        const from = navs.findLast(t => t <= ts) ?? origin;
+        span.setAttribute("halo-rel", fmt(ts - from));
+      }
+    };
+    const schedule = () => { raf ||= win.requestAnimationFrame(update); };
+    const refresh = async () => {
+      try {
+        origin = Number(await evalString(tb, "String(performance.timeOrigin)")) || origin;
+        schedule();
+      } catch (e) {}
+    };
+    const onDocEvent = list => {
+      if (list.some(r => r.name === "dom-loading" && r.targetFront?.isTopLevel)) refresh();
+    };
+    const init = () => {
+      tb = toolboxOf(win);
+      if (!tb?.commands) return void (retry = win.setTimeout(init, 250));
+      const rc = tb.commands.resourceCommand;
+      watched = rc;
+      rc.watchResources([rc.TYPES.DOCUMENT_EVENT], { onAvailable: onDocEvent, ignoreExistingResources: true })
+        .catch(e => report("relativeTimestamps", e));
+      refresh();
+    };
+    init();
+    const mo = new win.MutationObserver(schedule);
+    mo.observe(doc.body, { childList: true, subtree: true });
+    return () => {
+      win.clearTimeout(retry);
+      if (raf) win.cancelAnimationFrame(raf);
+      mo.disconnect();
+      try {
+        watched?.unwatchResources([watched.TYPES.DOCUMENT_EVENT], { onAvailable: onDocEvent });
+      } catch (e) {}
+      for (const s of doc.querySelectorAll(".timestamp[halo-rel]")) s.removeAttribute("halo-rel");
+    };
   },
 };
 
@@ -724,6 +1627,7 @@ const browserObserver = { observe: win => addMenuItem(win) };
 
 function init() {
   registerDefaults();
+  geoRestore(); // a geolocation override left behind by a crash
   Services.obs.addObserver(docObserver, "document-element-inserted");
   Services.obs.addObserver(browserObserver, "browser-delayed-startup-finished");
   Services.prefs.addObserver(PREFIX, prefObserver);
@@ -736,7 +1640,7 @@ function init() {
 init();
 
 export const Halo = {
-  version: "1.2.0",
+  version: "1.3.0",
   PREFIX,
   PREFS,
   PRESETS,
