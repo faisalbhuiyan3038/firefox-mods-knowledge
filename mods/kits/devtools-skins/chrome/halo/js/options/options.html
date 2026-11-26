@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy" content="default-src chrome:; img-src chrome: data:; style-src chrome: 'unsafe-inline'; object-src 'none'">
   <meta name="color-scheme" content="light dark">
   <title>Halo DevTools Settings</title>
-  <link rel="stylesheet" href="chrome://halo/content/options/options.css">
+  <link rel="stylesheet" href="chrome://halo/content/js/options/options.css">
 </head>
 <body>
   <header>
@@ -43,7 +43,8 @@
       <div><kbd>H</kbd> Toggle the whole theme</div>
       <div><kbd>O</kbd> Open this page</div>
     </div>
+    <p class="sub"><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> in DevTools opens the command palette. Needs <code>js.command-palette</code>.</p>
   </section>
-  <script type="module" src="chrome://halo/content/options/options.js"></script>
+  <script type="module" src="chrome://halo/content/js/options/options.js"></script>
 </body>
 </html>

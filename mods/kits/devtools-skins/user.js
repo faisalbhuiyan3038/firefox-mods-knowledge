@@ -39,3 +39,11 @@ user_pref("halo.devtools.js.tab-scrollbar", true);         // Slim sidebar-tab s
 user_pref("halo.devtools.js.console-copy", true);          // Console copy button
 user_pref("halo.devtools.js.toasts", true);                // Pref toasts
 user_pref("halo.devtools.js.hotkeys", true);               // Hotkeys
+user_pref("halo.devtools.js.live-expressions", true);      // Live expressions above the console input
+user_pref("halo.devtools.js.snippets", true);              // Snippets button in the console toolbar
+user_pref("halo.devtools.js.inspector-copy", true);        // Inspector Copy › Copy JS Path / Copy Styles
+user_pref("halo.devtools.js.command-palette", true);       // Command palette (Ctrl+Shift+P)
+user_pref("halo.devtools.js.css-overview", true);          // Palette: CSS overview
+user_pref("halo.devtools.js.geo-override", true);          // Palette: geolocation override
+user_pref("halo.devtools.js.auto-open-popups", false);     // Auto-open DevTools for popups
+user_pref("halo.devtools.js.relative-timestamps", false);  // Console timestamps relative to navigation

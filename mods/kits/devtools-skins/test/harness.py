@@ -100,23 +100,12 @@ class WebDriver:
 
 
 def build_profile(dest: Path) -> Path:
-    """Copy chrome/ + user.js into a fresh profile and add a test-only loader."""
+    """Copy chrome/ + user.js into a fresh profile.
+
+    Halo boots through the repo's shared loader (loader/config.js), which must be
+    installed in the Firefox under test: it imports chrome/halo/boot.sys.mjs."""
     shutil.copytree(REPO / "chrome", dest / "chrome")
     shutil.copy(REPO / "user.js", dest / "user.js")
-    # The local Firefox install ships an autoconfig config.js that registers
-    # <profile>/chrome/utils/chrome.manifest and imports
-    # chrome://userscripts/content/sine.sys.mjs.  For the throwaway profile we
-    # drop in a tiny stand-in that boots Halo through the same real startup
-    # path.  (Users install via loader/ or fx-autoconfig instead; see README.)
-    utils = dest / "chrome" / "utils"
-    utils.mkdir(parents=True, exist_ok=True)
-    (utils / "chrome.manifest").write_text("content userscripts ./\n")
-    (utils / "sine.sys.mjs").write_text(
-        'const f = Services.dirsvc.get("UChrm", Ci.nsIFile);\n'
-        'f.append("halo"); f.append("chrome.manifest");\n'
-        'Components.manager.QueryInterface(Ci.nsIComponentRegistrar).autoRegister(f);\n'
-        'ChromeUtils.importESModule("chrome://halo/content/halo.sys.mjs");\n'
-    )
     return dest
 
 
@@ -309,6 +298,173 @@ READ_CLIPBOARD = r"""
     const o = {}; t.getTransferData('text/plain', o);
     return o.value.QueryInterface(Ci.nsISupportsString).data;"""
 
+# Async body with the selected tab's toolbox: tb, bwin, sleep(), cdoc (console
+# document), palette(query, promptValue?) and arg (the first script argument).
+TB = r"""
+const done = arguments[arguments.length - 1];
+const arg = arguments[0];
+(async () => {
+  const { require } = ChromeUtils.importESModule("resource://devtools/shared/loader/Loader.sys.mjs");
+  const { gDevTools } = require("devtools/client/framework/devtools");
+  const bwin = Services.wm.getMostRecentWindow("navigator:browser");
+  const tb = gDevTools.getToolboxForTab(bwin.gBrowser.selectedTab);
+  const sleep = ms => new Promise(r => bwin.setTimeout(r, ms));
+  const cdoc = tb.doc.getElementById("toolbox-panel-iframe-webconsole")?.contentDocument;
+  const store = name => IOUtils.readJSON(PathUtils.join(PathUtils.profileDir, "halo", name));
+  const eval_ = async code => (await tb.commands.scriptCommand.execute(code)).result;
+  const ctrlShiftP = w => w.dispatchEvent(new w.KeyboardEvent("keydown", { code: "KeyP", key: "P", ctrlKey: true, shiftKey: true, bubbles: true }));
+  const palette = async (query, promptValue) => {
+    ctrlShiftP(tb.win);
+    await sleep(500);
+    const input = tb.doc.querySelector(".halo-palette-input");
+    if (!input) return "no palette";
+    input.value = query;
+    input.dispatchEvent(new tb.win.Event("input"));
+    const label = tb.doc.querySelector(".halo-palette-item[aria-selected]")?.textContent;
+    const enter = () => input.dispatchEvent(new tb.win.KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    enter();
+    if (promptValue != null) { input.value = promptValue; enter(); }
+    await sleep(700);
+    return label;
+  };
+  /*BODY*/
+})().then(done, e => done("ERR " + e + "\n" + e.stack));
+"""
+
+
+def tb_js(wd, body, arg=None):
+    return wd.js(TB.replace("/*BODY*/", body), arg, asynchronous=True)
+
+
+LIVE_CHECK = r"""
+const bar = cdoc.querySelector(".halo-live");
+if (!bar) return "no bar";
+if (!bar.nextElementSibling?.classList.contains("jsterm-input-container")) return "misplaced";
+bar.querySelector(".halo-live-add").click();
+const row = bar.querySelector(".halo-live-row:last-child");
+const input = row.querySelector(".halo-live-expr");
+input.value = "document.title.length + 1";
+if (cdoc.activeElement === input) input.blur(); else input.dispatchEvent(new cdoc.defaultView.Event("blur"));
+await sleep(1000);
+const out = row.querySelector(".halo-live-value").textContent;
+const saved = await store("live-expressions.json");
+row.querySelector(".halo-live-del").click();
+await sleep(300);
+const after = await store("live-expressions.json");
+return [out, JSON.stringify(saved), JSON.stringify(after)].join("|");
+"""
+
+SNIPPETS_CHECK = r"""
+const btn = cdoc.querySelector(".webconsole-filterbar-primary .halo-snip-btn");
+if (!btn) return "no button";
+btn.click();
+await sleep(400);
+const names = [...cdoc.querySelectorAll(".halo-pop .halo-pop-name")];
+names.find(b => b.textContent === "Toggle designMode").click();
+await sleep(1500);
+const mode = await eval_("document.designMode");
+await eval_("document.designMode = 'off'");
+btn.click();
+await sleep(400);
+const byText = t => [...cdoc.querySelectorAll(".halo-pop .halo-pop-btn")].find(b => b.textContent === t);
+byText("New snippet").click();
+cdoc.querySelector(".halo-pop-input").value = "Halo test";
+cdoc.querySelector(".halo-pop-code").value = "40 + 2";
+byText("Save").click();
+await sleep(400);
+const saved = await store("snippets.json");
+btn.click();
+return [names.length, mode, saved.length, saved.at(-1).name].join("|");
+"""
+
+# Select `arg` (a selector, or "shadow" for the first <p> in #shadow-host's
+# shadow root), open the markup context menu and run one of its menuitems.
+INSPECTOR_COPY = r"""
+const [what, itemId] = arg;
+await tb.selectTool("inspector");
+const inspector = tb.getPanel("inspector");
+const walker = inspector.walker;
+let node;
+if (what === "shadow") {
+  const host = await walker.querySelector(walker.rootNode, "#shadow-host");
+  const shadow = (await walker.children(host)).nodes.find(n => n.isShadowRoot);
+  node = (await walker.children(shadow)).nodes.filter(n => n.nodeType === 1)[1];
+} else {
+  node = await walker.querySelector(walker.rootNode, what);
+}
+await inspector.selection.setNodeFront(node, { reason: "test" });
+await sleep(500);
+inspector.markup.contextMenu.openMenu({ screenX: 200, screenY: 200, target: inspector.markup.doc.body });
+await sleep(500);
+const item = tb.topDoc.getElementById(itemId);
+const label = item?.getAttribute("label");
+item?.doCommand();
+tb.topDoc.getElementById("markup-context-menu")?.hidePopup();
+await sleep(800);
+return label || "no menuitem";
+"""
+
+PALETTE_CHECK = r"""
+ctrlShiftP(cdoc.defaultView); // from inside a panel document
+await sleep(500);
+const opened = !!tb.doc.querySelector(".halo-palette");
+const count = tb.doc.querySelectorAll(".halo-palette-item").length;
+tb.doc.querySelector(".halo-palette-input").dispatchEvent(new tb.win.KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+await sleep(200);
+const closed = !tb.doc.querySelector(".halo-palette");
+const label = await palette("disable http cache");
+const cache = Services.prefs.getBoolPref("devtools.cache.disabled");
+Services.prefs.setBoolPref("devtools.cache.disabled", false);
+await palette("emulate dark");
+const dark = tb.commands.targetConfigurationCommand.configuration.colorSchemeSimulation;
+const mq = await eval_("matchMedia('(prefers-color-scheme: dark)').matches");
+await palette("stop emulating");
+const none = tb.commands.targetConfigurationCommand.configuration.colorSchemeSimulation;
+return [opened, count, closed, label, cache, dark, mq, none ?? "null"].join("|");
+"""
+
+CSS_OVERVIEW_CHECK = r"""
+const label = await palette("css overview");
+await sleep(1500);
+const text = cdoc.querySelector(".webconsole-output")?.textContent || "";
+return label + "|" + ["CSS overview", "Text colours", "Media queries", "max-width: 700px"].map(t => text.includes(t)).join(",");
+"""
+
+GEO_CHECK = r"""
+const url = "geo.provider.network.url";
+const before = Services.prefs.getStringPref(url, "");
+await palette("geolocation override", "48.8584, 2.2945");
+const set = Services.prefs.getStringPref(url, "").includes("48.8584");
+const principal = bwin.gBrowser.selectedBrowser.contentPrincipal;
+Services.perms.addFromPrincipal(principal, "geo", Services.perms.ALLOW_ACTION);
+await eval_("window.__geo = ''; navigator.geolocation.getCurrentPosition(p => window.__geo = p.coords.latitude + ',' + p.coords.longitude, e => window.__geo = 'ERR ' + e.message)");
+let geo = "";
+for (let i = 0; i < 30 && !geo; i++) { await sleep(300); geo = await eval_("window.__geo"); }
+await palette("stop overriding");
+const restored = Services.prefs.getStringPref(url, "") === before && !Services.prefs.prefHasUserValue("halo.devtools.geo.saved");
+return [set, geo, restored].join("|");
+"""
+
+TIMESTAMPS_CHECK = r"""
+// The console reads devtools.webconsole.timestampMessages once; flip its own UI state too.
+tb.getPanel("webconsole").hud.ui.wrapper.getStore().dispatch({ type: "TIMESTAMPS_TOGGLE", visible: true });
+await sleep(2500);
+const spans = [...cdoc.querySelectorAll(".message .timestamp")];
+const rel = spans.map(s => s.getAttribute("halo-rel")).filter(Boolean);
+return spans.length + "|" + (rel[0] || "none") + "|" + cdoc.defaultView.getComputedStyle(spans[0] || cdoc.body, "::before").content;
+"""
+
+POPUP_CHECK = r"""
+const tab = bwin.gBrowser.selectedTab;
+await eval_("window.open(location.href, '_blank')");
+let n = 1;
+for (let i = 0; i < 30 && n < 2; i++) { await sleep(300); n = gDevTools.getToolboxes().length; }
+for (const t of [...bwin.gBrowser.tabs]) if (t !== tab) bwin.gBrowser.removeTab(t);
+bwin.gBrowser.selectedTab = tab;
+await sleep(800);
+return n;
+"""
+
 RIPPLE_CHECK = r"""
     const t = doc.querySelector('.devtools-tab:not(.selected)');
     const r = t.getBoundingClientRect();
@@ -349,7 +505,7 @@ def main():
 
     try:
         wd.js(LOAD_URL, page, asynchronous=True)
-        loaded = wd.js("return typeof ChromeUtils.importESModule('chrome://halo/content/halo.sys.mjs').Halo")
+        loaded = wd.js("return typeof ChromeUtils.importESModule('chrome://halo/content/js/halo.sys.mjs').Halo")
         check("JS module booted at startup", loaded == "object", loaded)
 
         # ------------------------------------------------ per-preset pass
@@ -523,6 +679,58 @@ def main():
         check("hotkey Ctrl+Alt+Shift+P cycles presets", cycled == expected, cycled)
         wd.js(SET_PREF, "halo.devtools.preset", presets[0])
 
+        # --- DevTools tools (live expressions, snippets, copy items, palette, extras)
+        wd.js(OPEN_TOOL, "webconsole", asynchronous=True)
+        live = tb_js(wd, LIVE_CHECK)
+        check("live expression evaluates, saves and removes", live == '13|["document.title.length + 1"]|[]', live)
+        snip = tb_js(wd, SNIPPETS_CHECK)
+        check("snippets: built-in pack runs, new snippet saves", snip == "6|on|7|Halo test", snip)
+
+        r = tb_js(wd, INSPECTOR_COPY, ["shadow", "halo-copy-jspath"])
+        clip = wd.js(READ_CLIPBOARD)
+        check("inspector Copy JS Path (shadow root hop)",
+              clip == 'document.querySelector("#shadow-host").shadowRoot.querySelector("p:nth-of-type(2)")', f"{r} -> {clip}")
+        r = tb_js(wd, INSPECTOR_COPY, [".card.is-active", "halo-copy-styles"])
+        clip = str(wd.js(READ_CLIPBOARD))
+        check("inspector Copy Styles", clip.startswith("article.card.is-active {") and "outline: 2px solid var(--brand);" in clip
+              and "border-radius: 12px;" in clip, f"{r} -> {clip[:200]!r}")
+
+        wd.js(OPEN_TOOL, "webconsole", asynchronous=True)
+        pal = tb_js(wd, PALETTE_CHECK)
+        parts = str(pal).split("|")
+        check("command palette: opens from a panel, closes, runs toggles",
+              len(parts) == 8 and parts[0] == "true" and int(parts[1]) >= 15 and parts[2:] == ["true", "Disable HTTP cache", "true", "dark", "true", "null"], pal)
+        css = tb_js(wd, CSS_OVERVIEW_CHECK)
+        check("palette: CSS overview prints to the console", str(css).endswith("true,true,true,true"), css)
+        geo = tb_js(wd, GEO_CHECK)
+        check("palette: geolocation override applies and restores", geo == "true|48.8584,2.2945|true", geo)
+
+        wd.js(SET_PREF, "devtools.webconsole.timestampMessages", True)
+        wd.js(SET_PREF, "halo.devtools.js.relative-timestamps", True)
+        wd.js("Services.wm.getMostRecentWindow('navigator:browser').gBrowser.selectedBrowser.reload()")
+        ts = str(tb_js(wd, TIMESTAMPS_CHECK))
+        check("relative console timestamps", ts.split("|")[1].startswith("+") and '"+' in ts, ts)
+        wd.js(SET_PREF, "halo.devtools.js.relative-timestamps", False)
+        wd.js(SET_PREF, "devtools.webconsole.timestampMessages", False)
+
+        wd.js(SET_PREF, "dom.disable_open_during_load", False)
+        wd.js(SET_PREF, "halo.devtools.js.auto-open-popups", True)
+        n = tb_js(wd, POPUP_CHECK)
+        check("auto-open DevTools for a popup", n == 2, n)
+        wd.js(SET_PREF, "halo.devtools.js.auto-open-popups", False)
+
+        for p, sel, doc in (("js.live-expressions", ".halo-live", "webconsole"), ("js.snippets", ".halo-snip-btn", "webconsole")):
+            wd.js(SET_PREF, "halo.devtools." + p, False)
+            time.sleep(0.3)
+            gone = in_doc(wd, doc, f"return !doc.querySelector('{sel}')")
+            wd.js(SET_PREF, "halo.devtools." + p, True)
+            check(f"{p}=false removes it live", gone is True, gone)
+        wd.js(SET_PREF, "halo.devtools.js.command-palette", False)
+        off = tb_js(wd, "ctrlShiftP(tb.win); await sleep(400); return !tb.doc.querySelector('.halo-palette');")
+        wd.js(SET_PREF, "halo.devtools.js.command-palette", True)
+        check("js.command-palette=false disables Ctrl+Shift+P", off is True, off)
+        wd.screenshot(out / "tools.png")
+
         # JS master off: CSS stays, injected UI goes
         wd.js(SET_PREF, "halo.devtools.js.enabled", False)
         time.sleep(0.4)
@@ -534,7 +742,7 @@ def main():
         pass
     finally:
         try:
-            errs = wd.js("return ChromeUtils.importESModule('chrome://halo/content/halo.sys.mjs').Halo.errors.join('\\n')")
+            errs = wd.js("return ChromeUtils.importESModule('chrome://halo/content/js/halo.sys.mjs').Halo.errors.join('\\n')")
             check("no Halo runtime errors", not errs, errs)
         except Exception as e:
             check("no Halo runtime errors", False, e)
