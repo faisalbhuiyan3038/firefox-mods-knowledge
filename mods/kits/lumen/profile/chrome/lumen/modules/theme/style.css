@@ -145,6 +145,9 @@
 
 /* ═════════════════════════════ Toolbar row ═════════════════════════════ */
 :root[lumen-theme] #nav-bar { padding-block: calc((44px - var(--lumen-btn)) / 2 + 2px) !important; padding-inline: calc(var(--lumen-g) / 2) !important; }
+/* Bookmarks bar: when shown it is the toolbox's last row, so it takes over the nav-bar's gap above the page island. */
+:root[lumen-theme] #PersonalToolbar { padding-inline: calc(var(--lumen-g) / 2) !important; padding-block: 0 calc((44px - var(--lumen-btn)) / 2 + 2px) !important; }
+:root[lumen-theme] #navigator-toolbox:has(#PersonalToolbar:not([collapsed=""], [collapsed="true"])) #nav-bar { padding-block-end: 2px !important; }
 :root[lumen-theme] #nav-bar .toolbarbutton-1 { --toolbarbutton-inner-padding: calc((var(--lumen-btn) - 16px) / 2); }
 :root[lumen-theme] #nav-bar .toolbarbutton-1 > :is(.toolbarbutton-icon, .toolbarbutton-badge-stack, .toolbarbutton-text) { border-radius: var(--lumen-btn-r) !important; }
 /* Prism: the navigation buttons are round glass bubbles. */
