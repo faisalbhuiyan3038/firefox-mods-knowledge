@@ -257,6 +257,31 @@ await sleep(1000);
   check("theme: bookmarks bar spacing matches the nav-bar row", !bad.length, bad.join("; "));
 }
 
+// Lazy media: below-fold media waits for a scroll; probes parked off-page (hCaptcha's challenge
+// iframe sits at top:-9999px on claude.ai) and iframes load immediately.
+{
+  enable("lazy-media");
+  await sleep(500);
+  const file = PathUtils.join(PathUtils.tempDir, "lumen-lazy-media.html");
+  await IOUtils.writeUTF8(file, `<!doctype html><body style="margin:0"><div style="height:3000px"></div>
+<video id="v" src="clip.webm" poster="poster.png" style="width:200px;height:100px"></video><img id="i" src="below.png" width="10" height="10">
+<iframe id="f" src="data:text/html,probe" style="position:absolute;top:-9999px;visibility:hidden"></iframe>
+<img id="p" src="probe.png" style="position:absolute;top:-9999px;width:10px;height:10px"></body>`);
+  const tab = gBrowser.addTab(PathUtils.toFileURI(file), { triggeringPrincipal: P });
+  gBrowser.selectedTab = tab;
+  await sleep(2000);
+  const state = () => inPage(tab.linkedBrowser, `const d=content.document,a=id=>d.getElementById(id).getAttribute("src");return {v:a("v"),i:a("i"),f:a("f"),p:a("p")}`);
+  const before = await state();
+  check("lazy-media: below-fold video and image deferred", before.v === "data:," && before.i.startsWith("data:image/gif"), JSON.stringify(before));
+  check("lazy-media: off-page iframe and probe image untouched", before.f === "data:text/html,probe" && before.p === "probe.png", JSON.stringify(before));
+  await inPage(tab.linkedBrowser, "content.scrollTo(0, 99999); return 1");
+  await sleep(800);
+  const after = await state();
+  check("lazy-media: restored once scrolled into view", after.v.endsWith("clip.webm") && after.i.endsWith("below.png"), JSON.stringify(after));
+  gBrowser.removeTab(tab);
+  Services.prefs.setBoolPref("lumen.lazy-media.enabled", false);
+}
+
 // Focus session: the sites option is a multi-line list.
 check("focus-session: sites option is multiline", Lumen.MODULES.find(m => m.id === "focus-session").options.sites.multiline === true && Lumen.opt("focus-session", "sites").includes("\n"));
 
