@@ -20,7 +20,7 @@ Thanks for helping! A one-line tip and a whole new kit are equally welcome.
 - **Credit and license.** If you adapted someone else's work, name them, link the source, and make sure its license allows sharing.
 - **No binaries.** No zips, exes or minified bundles you didn't build from source in the repo. Downloads go in GitHub Releases.
 - **No personal data.** No absolute paths from your machine, tokens or passwords. Use placeholders like `<profile>`.
-- **uc.js mods** must load through the [shared loader](loader/README.md) + fx-autoconfig. **Kits** must follow the loader's [kit convention](loader/README.md#writing-a-kit-for-this-loader) instead of shipping their own `config.js`.
+- **uc.js mods** must run on the [shared loader](loader/README.md) (fx-autoconfig's script format; check with `node loader/test/run.mjs`). **Kits** must follow the loader's [kit convention](loader/README.md#writing-a-kit-for-this-loader) instead of shipping their own `config.js` or installer logic; use `createKit` for switchable features.
 
 ## Adding knowledge
 

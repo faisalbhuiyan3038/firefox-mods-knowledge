@@ -6,14 +6,17 @@
   - copies chrome\halo into <profile>\chrome\halo
   - adds the Halo @import line to <profile>\chrome\userContent.css (once)
   - enables toolkit.legacyUserProfileCustomizations.stylesheets in user.js (once)
-  It does NOT touch the Firefox install folder. For the JS mods you also need an
-  autoconfig loader; see README.md ("JS mods").
+  - with -FirefoxDir, also installs the repo's shared loader (..\..\..\loader\install.ps1)
+    so the JS mods run; that writes to the Firefox folder (admin under Program Files).
+    Without it the Firefox install folder is not touched and only the CSS applies.
 
 .EXAMPLE
   .\install.ps1 -ProfilePath "$env:APPDATA\Mozilla\Firefox\Profiles\abcd1234.default-release"
+  .\install.ps1 -ProfilePath <path> -FirefoxDir "C:\Program Files\Mozilla Firefox"   # CSS + JS mods
 #>
 param(
-  [Parameter(Mandatory = $true)][string]$ProfilePath
+  [Parameter(Mandatory = $true)][string]$ProfilePath,
+  [string]$FirefoxDir
 )
 $ErrorActionPreference = 'Stop'
 if (-not (Test-Path (Join-Path $ProfilePath 'prefs.js'))) {
@@ -66,6 +69,10 @@ if ($running) {
     Add-Content -Encoding utf8 $prefsJs ($seed -join "`n")
     Write-Host "Seeded $(@($seed).Count) halo.devtools.* prefs into prefs.js"
   }
+}
+
+if ($FirefoxDir) {
+  & (Join-Path $PSScriptRoot "..\..\..\loader\install.ps1") -FirefoxDir $FirefoxDir -ProfileDir $ProfilePath
 }
 
 Write-Host "`nDone. Restart Firefox. Toggle everything under halo.devtools.* in about:config."

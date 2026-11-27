@@ -10,9 +10,9 @@ Custom CSS, uc.js scripts, `user.js` configs, full profile kits, plus the tips a
 ```
 mods/
   css/<mod>/        userChrome.css / userContent.css mods. No loader needed.
-  js/<mod>/         uc.js scripts. Need a uc.js runtime (loader/ + fx-autoconfig).
+  js/<mod>/         uc.js scripts. Run on the shared loader (loader/).
   kits/<kit>/       multi-file profile setups with their own installer and tests
-loader/             one shared autoconfig loader for every kit and for fx-autoconfig
+loader/             one shared loader for every kit and every uc.js script
 config/             user.js snippets for desktop and Android
 forks/<browser>/    things specific to Firefox forks (Floorp, …)
 docs/               getting started, tips, troubleshooting, reference

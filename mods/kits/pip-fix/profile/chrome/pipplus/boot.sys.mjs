@@ -11,7 +11,7 @@
  *   each Picture-in-Picture player window (chrome://global/content/
  *   pictureinpicture/player.xhtml), including windows already open.
  */
-import { Scope } from "chrome://pipplus/content/core/scope.sys.mjs";
+import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { PREFIX, DEFAULTS, pref } from "chrome://pipplus/content/core/prefs.sys.mjs";
 import { PlayerController } from "chrome://pipplus/content/player/controller.sys.mjs";
 
@@ -42,7 +42,7 @@ let nativeScope = null;
 
 function syncNative() {
   if (pref("enabled") && !nativeScope) {
-    nativeScope = new Scope();
+    nativeScope = new Scope("pipplus");
     for (const [k, v] of Object.entries(NATIVE)) nativeScope.nativePref(k, v);
   } else if (!pref("enabled") && nativeScope) {
     nativeScope.dispose();

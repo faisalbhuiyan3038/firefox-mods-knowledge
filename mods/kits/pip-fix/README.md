@@ -87,7 +87,7 @@ install/            install.ps1 (installs the repo's shared ../../../loader/)
 fallback/           userChrome.css (CSS-only restyle)
 profile/chrome/pipplus/
   boot.sys.mjs      prefs, native PiP prefs, attaches to every player.xhtml
-  core/             scope.sys.mjs (undo stack), prefs.sys.mjs
+  core/             prefs.sys.mjs (the undo-stack Scope comes from the shared loader)
   player/           controller.sys.mjs, settings.sys.mjs, pip.css, expose.js
   content/          player-frame.js (frame script), subtitle-core.js (shared)
   icons/

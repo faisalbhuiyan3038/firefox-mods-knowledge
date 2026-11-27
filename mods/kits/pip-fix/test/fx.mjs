@@ -29,6 +29,8 @@ function installMod(appDir, profile) {
   const dst = path.join(profile, "chrome");
   fs.rmSync(path.join(dst, "pipplus"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "profile", "chrome"), dst, { recursive: true });
+  fs.rmSync(path.join(dst, "fmk"), { recursive: true, force: true });
+  fs.cpSync(path.join(ROOT, "..", "..", "..", "loader", "fmk"), path.join(dst, "fmk"), { recursive: true });
 }
 
 async function session() {

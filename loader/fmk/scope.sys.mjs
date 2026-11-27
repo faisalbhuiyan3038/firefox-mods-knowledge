@@ -1,5 +1,6 @@
 /* This Source Code Form is subject to the terms of the Mozilla Public
  * License, v. 2.0. */
+// Shared by every kit: chrome://fmk/content/scope.sys.mjs
 
 /**
  * A Scope is a stack of undo functions. Everything a feature does to the
@@ -11,6 +12,11 @@
 export class Scope {
   #undo = [];
   disposed = false;
+
+  /** `tag` prefixes errors in the Browser Console, e.g. "vivaldifox:tabs.trash". */
+  constructor(tag = "fmk") {
+    this.tag = tag;
+  }
 
   /** Register an arbitrary cleanup function. */
   add(fn) {
@@ -26,7 +32,7 @@ export class Scope {
   listen(target, type, fn, opts) {
     if (!target) return;
     const safe = (...a) => {
-      try { return fn(...a); } catch (e) { console.error("[pipplus]", e); }
+      try { return fn(...a); } catch (e) { console.error(`[${this.tag}]`, e); }
     };
     target.addEventListener(type, safe, opts);
     this.add(() => target.removeEventListener(type, safe, opts));
@@ -40,20 +46,20 @@ export class Scope {
 
   /** Observer-service topic. fn(subject, data). */
   observe(topic, fn) {
-    const obs = { observe: (s, t, d) => { try { fn(s, d); } catch (e) { console.error("[pipplus]", e); } } };
+    const obs = { observe: (s, t, d) => { try { fn(s, d); } catch (e) { console.error(`[${this.tag}]`, e); } } };
     Services.obs.addObserver(obs, topic);
     this.add(() => Services.obs.removeObserver(obs, topic));
   }
 
   /** Pref observer. fn(prefName). */
   pref(name, fn) {
-    const obs = { observe: (s, t, d) => { try { fn(d); } catch (e) { console.error("[pipplus]", e); } } };
+    const obs = { observe: (s, t, d) => { try { fn(d); } catch (e) { console.error(`[${this.tag}]`, e); } } };
     Services.prefs.addObserver(name, obs);
     this.add(() => Services.prefs.removeObserver(name, obs));
   }
 
   interval(win, fn, ms) {
-    const id = win.setInterval(() => { try { fn(); } catch (e) { console.error("[pipplus]", e); } }, ms);
+    const id = win.setInterval(() => { try { fn(); } catch (e) { console.error(`[${this.tag}]`, e); } }, ms);
     this.add(() => win.clearInterval(id));
     return id;
   }
@@ -89,7 +95,7 @@ export class Scope {
         if (type === "boolean") def.setBoolPref(name, v);
         else if (type === "number") def.setIntPref(name, v);
         else def.setStringPref(name, v);
-      } catch (e) { console.error("[pipplus] nativePref", name, e); }
+      } catch (e) { console.error(`[${this.tag}] nativePref`, name, e); }
     };
     set(value);
     this.add(() => { if (old !== undefined) set(old); });
@@ -97,7 +103,7 @@ export class Scope {
 
   /** A child scope disposed together with (or before) this one. */
   child() {
-    const c = new Scope();
+    const c = new Scope(this.tag);
     this.add(() => c.dispose());
     return c;
   }
@@ -106,7 +112,7 @@ export class Scope {
     if (this.disposed) return;
     this.disposed = true;
     while (this.#undo.length) {
-      try { this.#undo.pop()(); } catch (e) { console.error("[pipplus] cleanup", e); }
+      try { this.#undo.pop()(); } catch (e) { console.error(`[${this.tag}] cleanup`, e); }
     }
   }
 }

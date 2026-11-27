@@ -10,7 +10,7 @@
  * Everything is registered on a Scope, so switching PiP Plus off (pref
  * pipplus.enabled) restores the stock player without reopening the window.
  */
-import { Scope } from "chrome://pipplus/content/core/scope.sys.mjs";
+import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { pref, setPref, DEFAULTS, PREFIX } from "chrome://pipplus/content/core/prefs.sys.mjs";
 import { buildSettings } from "chrome://pipplus/content/player/settings.sys.mjs";
 
@@ -88,7 +88,7 @@ export class PlayerController {
 
   start() {
     if (this.scope) return;
-    const scope = (this.scope = new Scope());
+    const scope = (this.scope = new Scope("pipplus"));
     const { win, doc } = this;
     const wu = win.windowUtils;
     const sheet = BASE + "player/pip.css";

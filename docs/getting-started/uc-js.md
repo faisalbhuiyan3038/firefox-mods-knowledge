@@ -1,9 +1,6 @@
 # Run uc.js scripts
 
-`*.uc.js` files are privileged JavaScript that runs in the browser window. Firefox has no built-in support for them, so you need two things, both set up once:
-
-1. **The autoconfig hook:** this repo's [shared loader](../../loader/README.md), which goes in the Firefox install folder.
-2. **A uc.js runtime:** copy `profile/chrome/utils/` from [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) into `<profile>/chrome/utils/`.
+`*.uc.js` files are privileged JavaScript that runs in the browser window. Firefox has no built-in support for them, so set up this repo's [shared loader](../../loader/README.md) once. It puts a small hook in the Firefox install folder and the loader in `<profile>/chrome/fmk/`, and it runs scripts written for [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) too (see the [supported headers](../../loader/README.md#ucjs-scripts)).
 
 Then drop scripts into `<profile>/chrome/JS/` and restart. Use `about:support` → *Clear startup cache* after you change a script.
 

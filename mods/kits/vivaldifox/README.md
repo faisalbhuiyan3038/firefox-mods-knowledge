@@ -1,6 +1,6 @@
 # VivaldiFox
 
-Vivaldi's features for Firefox, as 50 independent toggles.
+Vivaldi's features for Firefox, as 52 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
@@ -169,6 +169,7 @@ Options that hold maps or lists are JSON. The settings page validates them and r
 | `capture` | Full page or visible area to file or clipboard; area selection | JS + Content | `format` (`png`/`jpg`), `folder` | Area selection hands over to Firefox Screenshots |
 | `extensions.toggle` | Toolbar button to disable or restore all extensions, a chosen group, or a single one. Middle-click toggles the group (all if none is chosen). Extensions you had already disabled stay off on restore | JS on the public AddonManager | `selected`, `paused` | Whole browser, not per site. Extensions restart when re-enabled |
 | `extensions.siteRules` | Keep one extension, or all of them, off on a page or a whole domain while they keep working elsewhere. **Find Problem Extension** narrows a broken site down to the extension causing it by turning groups off and asking whether the site works | JS + Content | `reloadOnChange` | See note 5 |
+| `extensions.stickyPopups` | An extension's popup stays open while you switch to another window or app, and closes when you click anywhere else in its own window (the click still reaches the page), like Vivaldi. Its button and Escape still close it | JS + Content | – | Popups opened from the overflow menu keep Firefox's behaviour. A click inside a cross-site frame of the page doesn't close the popup |
 
 5. A rule stops the extension's content scripts, injected scripts and CSS, `webRequest` listeners and `declarativeNetRequest` rules on tabs showing that site, including iframes inside them. The extension's background page keeps running, and browser-wide effects such as proxy settings are not per-site. A domain rule includes its subdomains; a page rule ignores the query string and fragment. Rules are saved in `<profile>/vivaldifox-data/extension-site-rules.json`.
 
@@ -312,10 +313,9 @@ install/                 install.ps1, install.sh (they install the repo's shared
 fallback/                userChrome.css + user.js for CSS-only mode
 profile/chrome/vivaldifox/
   chrome.manifest        registers chrome://vivaldifox/content/
-  boot.sys.mjs           loader: default prefs, per-feature start/stop, failure isolation
+  boot.sys.mjs           boots the kit on the shared loader's feature runtime (loader/fmk/kit.sys.mjs)
   features.sys.mjs       the registry: one declarative entry per feature
   core/                  shared infrastructure, always present, forces nothing on
-    scope.sys.mjs          undo stack behind every feature
     fx.sys.mjs             resilient access to Firefox modules
     commands.sys.mjs       command registry
     keys.sys.mjs           key-combo engine
