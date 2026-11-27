@@ -72,7 +72,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 profile/chrome/lumen/
   boot.sys.mjs        lifecycle: prefs, live toggling, failure isolation (VivaldiFox's pattern)
   modules.sys.mjs     the registry: one entry per module, its options and native prefs
-  core/               scope (teardown), ui helpers (toasts, keys, store, content bridge), core.css
+  core/               ui helpers (toasts, keys, store, content bridge), core.css
   modules/<id>/       main.sys.mjs, style.css, content.js (frame script) as needed
   options/            the settings page
   fonts/, icons/      Geist, Geist Mono, Manrope (OFL); toolbar icons

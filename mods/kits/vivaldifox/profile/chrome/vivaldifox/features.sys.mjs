@@ -195,6 +195,11 @@ export const FEATURES = [
     module: true,
     options: { reloadOnChange: { type: "bool", default: true, label: "Reload the tab when a rule changes", live: true } },
   },
+  {
+    id: "extensions.stickyPopups", cat: "Page", title: "Extension popups stay open",
+    desc: "Like Vivaldi: an extension's popup stays open when you switch to another window or app, and closes when you click elsewhere in its own window.",
+    module: true,
+  },
 
   // ───────────────────────────── Status bar ─────────────────────────────
   // Keep `statusbar` ahead of the widgets: they pick it as their first-time

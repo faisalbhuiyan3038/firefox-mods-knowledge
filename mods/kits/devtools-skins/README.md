@@ -37,12 +37,13 @@ The presets work CSS-only. They are chosen with `-moz-pref("halo.devtools.preset
 
 ### 2. JS mods (optional)
 
-The JS module needs an autoconfig loader. Use one of these:
+The JS module runs through the repo's [shared loader](../../../loader/README.md). Pass `-FirefoxDir` and the installer sets it up too (admin rights once if Firefox is under Program Files):
 
-- **Use the repo's shared loader** (recommended): follow [`loader/README.md`](../../../loader/README.md). It finds `chrome/halo/boot.sys.mjs` next to `chrome/halo/chrome.manifest`, boots it as `chrome://halo/content/boot.sys.mjs`, and that imports `js/halo.sys.mjs`. The same loader serves every other kit. This needs admin rights once.
-- **fx-autoconfig:** alternatively, copy `chrome/halo/js/halo.sys.mjs` into `chrome/JS/`.
+```powershell
+.\install.ps1 -ProfilePath "$env:APPDATA\Mozilla\Firefox\Profiles\<your-profile>" -FirefoxDir "C:\Program Files\Mozilla Firefox"
+```
 
-An older Halo-only `config.js` block that imports `chrome://halo/content/halo.sys.mjs` no longer finds the module (it moved to `js/`). Delete that block and use the shared loader.
+The loader finds `chrome/halo/boot.sys.mjs` next to `chrome/halo/chrome.manifest`, boots it as `chrome://halo/content/boot.sys.mjs`, and that imports `js/halo.sys.mjs`. The same loader serves every other kit. It also removes the older Halo-only `config.js` block, which no longer finds the module (it moved to `js/`).
 
 With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
 

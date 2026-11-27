@@ -7,14 +7,14 @@ Two helper scripts that load extra stylesheets that plain `userChrome.css` can't
 
 | | |
 |---|---|
-| **Type** | uc.js (needs fx-autoconfig) |
+| **Type** | uc.js (needs the [shared loader](../../../loader/README.md) or fx-autoconfig) |
 | **Tested on** | Not recorded yet. Add your Firefox version in a PR. |
 | **Author** | [MrOtherGuy](https://github.com/MrOtherGuy) |
 | **Upstream** | [MrOtherGuy/fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) |
 
 ## Install
 
-1. Set up fx-autoconfig through the repo's [shared loader](../../../loader/README.md).
+1. Set up the repo's [shared loader](../../../loader/README.md) once (fx-autoconfig works too).
 2. Copy both files into `<profile>/chrome/JS/`.
 3. Create `<profile>/chrome/resources/userChrome.ag.css` and/or `userChrome.au.css`.
 4. Restart Firefox.
