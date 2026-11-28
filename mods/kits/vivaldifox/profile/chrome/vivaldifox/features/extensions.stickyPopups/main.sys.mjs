@@ -14,6 +14,10 @@
  *   - a press on the button the popup hangs from closes it and is swallowed,
  *     which is what Firefox's rollup did, so the button still toggles the
  *     popup instead of reopening it. Escape is handled natively.
+ *   - some of the popup's own UI is drawn in separate parent popups outside
+ *     its panel: <select> dropdowns, its context menu, autocomplete, date
+ *     pickers. A press or Escape inside another open autohide popup belongs to
+ *     that popup, as in Firefox's popup chain, so it leaves the sticky one be.
  * Scope: popups shown in their own panel (toolbar buttons and the Extensions
  * panel). A popup shown as a sub-view of the overflow menu keeps Firefox's
  * behaviour, because that panel is already open before the popup loads.
@@ -54,11 +58,38 @@ export default {
       panel.addEventListener("popuphidden", onHidden);
     }, true);
 
+    /** Other open autohide popups (menus, dropdowns, pickers) and whether one is open. */
+    const others = new Set();
+    const isOther = p => ["menupopup", "panel"].includes(p?.localName) &&
+      !sticky.has(p) && p.getAttribute("noautohide") !== "true";
+    const otherOpen = () => [...others].some(p => p.state === "open");
+    scope.listen(win, "popupshown", e => {
+      if (isOther(e.originalTarget)) others.add(e.originalTarget);
+    }, true);
+    scope.listen(win, "popuphidden", e => { others.delete(e.originalTarget); }, true);
+
+    // Walk up the flattened tree: Node.contains/closest stop at shadow roots.
+    const up = n => n.parentNode instanceof win.ShadowRoot ? n.parentNode.host : n.parentNode;
+    /** Nearest popup holding `node`. */
+    const popupOf = node => {
+      for (let n = node; n; n = up(n)) {
+        if (["menupopup", "panel"].includes(n.localName)) return n;
+      }
+      return null;
+    };
+    /** Whether `node` is inside `panel`. */
+    const inside = (panel, node) => {
+      for (let n = node; n; n = up(n)) if (n === panel) return true;
+      return false;
+    };
+
     /** Close every sticky popup `target` is outside of. True if it was the button of one. */
     const closeAll = target => {
+      const holder = popupOf(target);
+      if (holder && holder.state === "open" && isOther(holder)) return false;
       let onAnchor = false;
       for (const panel of sticky) {
-        if (panel.state === "closed" || panel.state === "hiding" || panel.contains(target)) continue;
+        if (panel.state === "closed" || panel.state === "hiding" || inside(panel, target)) continue;
         if (panel.anchorNode?.closest("toolbarbutton, toolbaritem")?.contains(target)) onAnchor = true;
         panel.hidePopup();
       }
@@ -82,9 +113,10 @@ export default {
 
     // The popup manager only sends Escape to autohide panels, so close a
     // sticky popup here when Escape is pressed inside it. The parent sees the
-    // key before the popup's page does, as with Firefox's own handling.
+    // key before the popup's page does, as with Firefox's own handling. While
+    // a dropdown or menu is open, Escape is the popup manager's, for that one.
     scope.listen(win, "keydown", e => {
-      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (e.key !== "Escape" || e.defaultPrevented || !sticky.size || otherOpen()) return;
       for (const panel of sticky) {
         if (panel.state !== "open" || !panel.contains(e.originalTarget)) continue;
         e.preventDefault();
