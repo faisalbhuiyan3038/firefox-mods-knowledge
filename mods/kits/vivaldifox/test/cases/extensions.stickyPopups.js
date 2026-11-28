@@ -62,6 +62,32 @@ try {
   await sleep(700);
   assert(panel.state === "open", "press inside the popup keeps it open");
 
+  // 4b. A <select> in the popup: its dropdown is a separate parent popup, so
+  // picking options (repeatedly) and Escape on the dropdown leave it open.
+  const pb = panel.querySelector(POPUP);
+  const dropdown = () => [...doc.querySelectorAll("menulist[popuponly] > menupopup")].find(p => p.state === "open");
+  const pick = async (index, value) => {
+    const r = rect(pb);
+    clickAt(r.left + 20, r.top + 30);
+    const dd = await waitFor(dropdown, "select dropdown open");
+    await sleep(300);
+    click(dd.querySelectorAll("menuitem")[index]);
+    await waitFor(() => pb.contentTitle.endsWith(`sel=${value}`), `option ${value} picked`);
+    await sleep(300);
+    assert(panel.state === "open", `picking option ${value} keeps the popup open`);
+  };
+  await pick(1, "b");
+  await pick(2, "c");
+  await pick(0, "a");
+  const r4 = rect(pb);
+  clickAt(r4.left + 20, r4.top + 30);
+  const dd = await waitFor(dropdown, "select dropdown open for Escape");
+  await sleep(300);
+  EU.synthesizeKey("KEY_Escape", {}, win);
+  await waitFor(() => dd.state === "closed", "Escape closes the dropdown");
+  await sleep(400);
+  assert(panel.state === "open", "Escape on the dropdown keeps the popup open");
+
   // 5. The extension's button still toggles it closed (and doesn't reopen it).
   click(btn);
   await closed(panel, "closed by its button");
@@ -83,7 +109,7 @@ try {
   await waitFor(() => w2.gBrowserInit?.delayedStartupFinished, "second window");
   w2.focus();
   await closed(panel, "off: focus loss closes the popup as stock Firefox does");
-  return "stays open across window switches; closes on page, UI, button and Escape";
+  return "stays open across window switches; closes on page, UI, button and Escape; select dropdowns leave it open";
 } finally {
   if (w2) w2.close();
   win.focus();
