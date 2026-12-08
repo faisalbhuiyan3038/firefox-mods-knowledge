@@ -164,6 +164,12 @@ export const FEATURES = [
     options: { guessUrl: { type: "bool", default: true, label: "Guess the next page by incrementing numbers in the URL", live: true } },
   },
   {
+    id: "nav.addressTitle", cat: "Navigation", title: "Domain and title in the address bar",
+    desc: "While you aren't editing it, the address bar shows the site's domain as a button (click: go to the front page) and the page title in the middle. Click anywhere else in it for the full address.",
+    module: true, css: true,
+    options: { showTitle: { type: "bool", default: true, label: "Show the page title (off: the domain button alone)" } },
+  },
+  {
     id: "nav.qr", cat: "Navigation", title: "QR code for the current page",
     desc: "Toolbar button that shows the page address as a QR code.",
     module: true,
@@ -192,6 +198,11 @@ export const FEATURES = [
   {
     id: "page.breakMode", cat: "Page", title: "Break Mode",
     desc: "Pause all media and cover the browser until you come back.",
+    module: true, css: true,
+  },
+  {
+    id: "page.easyFiles", cat: "Page", title: "Recent files in upload buttons",
+    desc: "Clicking a file upload button on a web page first offers your recent downloads and an image on the clipboard. Browse… opens the normal file dialog.",
     module: true, css: true,
   },
   {

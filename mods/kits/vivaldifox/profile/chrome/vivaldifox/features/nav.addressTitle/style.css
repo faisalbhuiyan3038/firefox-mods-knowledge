@@ -1,0 +1,42 @@
+/* MPL-2.0. nav.addressTitle: domain button + centred title over the idle address field. */
+#vfx-addrtitle { display: none; }
+#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) .urlbar-input-box { position: relative; }
+#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) #vfx-addrtitle {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  inset: 0;
+  gap: 8px;
+  pointer-events: none;
+  overflow: hidden;
+}
+/* The real address stays in the field, just not drawn, so nothing about editing changes. */
+#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) #urlbar-input,
+#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) .urlbar-input { color: transparent !important; }
+.vfx-addrtitle-domain {
+  flex: none;
+  pointer-events: auto;
+  max-width: 45%;
+  padding: 1px 8px;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--toolbarbutton-icon-fill-attention, AccentColor) 18%, transparent);
+  color: var(--toolbarbutton-icon-fill-attention, AccentColor);
+  font: inherit;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vfx-addrtitle-domain:not([disabled]):hover { background: color-mix(in srgb, var(--toolbarbutton-icon-fill-attention, AccentColor) 28%, transparent); }
+.vfx-addrtitle-domain[disabled] { background: color-mix(in srgb, currentColor 10%, transparent); color: inherit; font-weight: normal; }
+.vfx-addrtitle-title {
+  flex: 1;
+  min-width: 0;
+  text-align: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0.85;
+}
+#urlbar[vfx-addrtitle="domain"] .vfx-addrtitle-title { display: none; }

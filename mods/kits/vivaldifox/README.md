@@ -1,6 +1,6 @@
 # VivaldiFox
 
-Vivaldi's features for Firefox, as 58 independent toggles.
+Vivaldi's features for Firefox, as 60 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
@@ -160,6 +160,7 @@ Options that hold maps or lists are JSON. The settings page validates them and r
 |---|---|---|---|---|
 | `nav.fastForward` | Fast Forward (next page of a series) and Rewind (first page visited on the site) | JS + Content | `guessUrl` | Next-page detection is heuristic: `rel=next`, then "Next"-like links, then numbered URLs |
 | `nav.qr` | QR code of the current address | JS | – | – |
+| `nav.addressTitle` | While you aren't editing it, the address bar shows the domain as a button (click: the site's front page) and the page title in the middle, Yandex style. Click anywhere else in it for the full address | JS + CSS | `showTitle` | The real address stays in the field underneath, so editing, selection and copy are unchanged |
 | `nav.progress` | Load progress painted in the address field (an estimate: see the header of its `main.sys.mjs`) | JS + CSS | `style` (`fill`/`line`), `color` (`accent`/`custom`/`rainbow`/`page`), `customColor`, `opacity` | – |
 | `nav.bottom` | Address bar below the page; results open upwards | JS + CSS | – | Layout-sensitive; see fragility table |
 
@@ -169,6 +170,7 @@ Options that hold maps or lists are JSON. The settings page validates them and r
 |---|---|---|---|---|
 | `page.actions` | Per-tab filters: grayscale, sepia, invert, contrast, dim, obscure, monospace, hide images, no animations, outlines, unstick | JS + Content | – | Per tab and per session |
 | `page.breakMode` | Pause all media and cover the browser | JS | – | Only media Firefox reports as playing is paused |
+| `page.easyFiles` | Clicking a file upload button first offers your recent downloads and an image on the clipboard, in a popup at the button; **Browse…** opens the normal dialog | JS + Content | – | http(s) pages only; downloads at most 5 MB, never executables. Folder pickers and cross-site iframes keep the normal dialog |
 | `page.imageToggle` | Images: all / no third-party / none | JS on a native pref | `reloadOnChange` | Global, not per tab. No "cached images only" mode exists in Firefox |
 | `zoom.perTab` | Zoom applies to the tab, not the whole site | Pref | – | – |
 | `capture` | Full page or visible area to file or clipboard; area selection | JS + Content | `format` (`png`/`jpg`), `folder` | Area selection hands over to Firefox Screenshots |
@@ -288,7 +290,7 @@ Known weak points, most fragile first:
 
 | Area | Features affected | What could break it | What happens then | Fallback |
 |---|---|---|---|---|
-| <a id="the-content-bridge"></a>**Content bridge** (frame scripts) | `nav.fastForward`, `page.actions`, `capture`, `input.spatialNav`, `look.accent` | Mozilla retires the message-manager frame-script API. Firefox 159 already refuses runtime-registered JSWindowActors in web processes, which is why actors are not used | Those features stop reaching the page | The transport is isolated in `core/content.sys.mjs`; only that file needs replacing. Fast Forward still works by URL guessing, accent colour by favicon |
+| <a id="the-content-bridge"></a>**Content bridge** (frame scripts) | `nav.fastForward`, `page.actions`, `capture`, `input.spatialNav`, `look.accent`, `page.easyFiles` | Mozilla retires the message-manager frame-script API. Firefox 159 already refuses runtime-registered JSWindowActors in web processes, which is why actors are not used | Those features stop reaching the page | The transport is isolated in `core/content.sys.mjs`; only that file needs replacing. Fast Forward still works by URL guessing, accent colour by favicon |
 | **Extension internals** | `extensions.siteRules` | `ChannelWrapper.matches`, `ExtensionDNR.beforeWebRequestEvent` or the content `Script.injectInto` change | The feature reports failure in settings, or a rule stops applying to that path | Extensions keep working normally; `extensions.toggle` still switches them for the whole browser |
 | **Tab groups** | `tabs.twoLevel` | Changes to `tab.group`, `group.tabs`, `group.collapsed` or the `TabGroup*` events | The feature reports failure or the second row stops updating | Native tab groups keep working without it |
 | **Address-bar internals** | `nav.bottom` | The results list stops being an anchored child of `#urlbar` | Results open downwards and are clipped | Rules for the older "breakout" layout are kept alongside; disable the feature |
