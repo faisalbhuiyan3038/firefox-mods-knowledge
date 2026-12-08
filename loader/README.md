@@ -18,6 +18,10 @@ At startup the loader:
 
 If real fx-autoconfig is installed too (its `<profile>/chrome/utils/` folder), the loader starts fx-autoconfig and leaves `chrome/JS/` to it, so nothing runs twice. Nothing runs in safe mode.
 
+### Problem record
+
+The loader keeps what went wrong in `Loader.health` (`fmk/health.sys.mjs`): errors caught later inside a kit's listeners, observers, prefs and timers, kit boot failures, and each kit's `status()`. Nothing changes for the mods themselves: every error still goes to the Browser Console. VivaldiFox's `diagnostics.doctor` reads this record, together with `Loader.kits` and the uc.js script list, to show a red dot and a report when something broke.
+
 ## Install (once per Firefox install)
 
 Close Firefox first. Under Program Files this needs an elevated shell, and on Linux it may need `sudo`.

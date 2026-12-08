@@ -113,7 +113,7 @@ Legend: `[x]` done and tested in real Firefox · `[!]` done, with a limitation r
 - [x] V6 `tabs.workspaces` gains workspace-tools: title prefix, `workspaces.last` (Alt+`), sleeping idle workspaces
 - [x] V7 `page.easyFiles` (easy-files)
 - [x] V8 `nav.addressTitle` (yandex-address-bar)
-- [ ] V9 `diagnostics.doctor` (mod-doctor, whole loader)
+- [x] V9 `diagnostics.doctor` (mod-doctor, whole loader)
 - [ ] V10 Lumen `auto-archive` snooze and `undo-toast` group/window undo (tab-shelf, undo-toast)
 
 ## Open / not verified
