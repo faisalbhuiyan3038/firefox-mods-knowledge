@@ -1,6 +1,6 @@
 # VivaldiFox
 
-Vivaldi's features for Firefox, as 60 independent toggles.
+Vivaldi's features for Firefox, as 61 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
@@ -239,6 +239,12 @@ Gestures and rocker gestures make context menus open on mouse-up on every platfo
 | `look.background` | Image behind the whole window frame (toolbars, tab bar, vertical tabs, panels, status bar) | CSS | `image`, `toolbarOpacity`, `tabbarOpacity`, `fieldOpacity` | With `look.accent` on, the accent tints the tab bar over the image |
 | `look.autohide` | Ctrl+F11 hides all toolbars, and vertical tabs too; optional reveal on hover (toolbars at the top edge, the sidebar at its own edge) | JS + CSS | `key`, `revealOnHover`, `startHidden` | Toolbars stay visible while the address bar has focus |
 | `look.menuButton` | One button opening the classic File/Edit/View menus | JS | – | Not useful on macOS, where the menu bar is the system's |
+
+### Diagnostics
+
+| Toggle | What it does | Approach | Options | Limits |
+|---|---|---|---|---|
+| `diagnostics.doctor` | Tells you when a mod broke, usually after a Firefox update: kits that failed to boot, VivaldiFox/Lumen features that failed to start, uc.js scripts that failed to load, and errors thrown later in their listeners and timers. A toast and a red dot (status bar if on, else navigation bar) open the list, with **Copy report** and **Re-check** | JS on the shared loader's `Health` record | – | Covers everything the shared loader runs. With fx-autoconfig running the uc.js scripts, those are not checked. The dot is hidden while nothing is wrong |
 
 ### Already native in Firefox
 

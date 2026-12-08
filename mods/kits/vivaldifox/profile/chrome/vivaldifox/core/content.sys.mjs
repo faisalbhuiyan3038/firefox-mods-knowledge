@@ -18,6 +18,8 @@
  * Known limit: a frame script sees the tab's top-level document and
  * same-process frames, not cross-site (out-of-process) iframes.
  */
+import { Health } from "chrome://fmk/content/health.sys.mjs";
+
 const BASE = "chrome://vivaldifox/content/";
 // Cache-buster so an updated content.js is picked up after a browser restart.
 const NONCE = Date.now().toString(36);
@@ -68,7 +70,7 @@ export function ask(browser, name, data, timeout = 3000) {
 export function listen(scope, win, name, fn) {
   const mm = win.messageManager;
   const l = m => {
-    try { fn(m.data, m.target); } catch (e) { console.error("[vivaldifox]", e); }
+    try { fn(m.data, m.target); } catch (e) { Health.report("vivaldifox", e, name); }
   };
   mm.addMessageListener(name, l);
   scope.add(() => { try { mm.removeMessageListener(name, l); } catch {} });

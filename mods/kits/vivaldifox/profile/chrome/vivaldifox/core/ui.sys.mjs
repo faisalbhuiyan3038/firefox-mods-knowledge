@@ -3,6 +3,8 @@
 
 /** Small DOM helpers shared by features. No feature logic lives here. */
 
+import { Health } from "chrome://fmk/content/health.sys.mjs";
+
 const XHTML = "http://www.w3.org/1999/xhtml";
 
 export const icon = name => `chrome://vivaldifox/content/icons/${name}.svg`;
@@ -18,7 +20,7 @@ export function h(doc, tag, attrs = {}, kids = []) {
     if (k === "text") el.textContent = v;
     else if (k.startsWith("on") && typeof v === "function") {
       el.addEventListener(k.slice(2), (...a) => {
-        try { return v(...a); } catch (e) { console.error("[vivaldifox]", e); }
+        try { return v(...a); } catch (e) { Health.report("vivaldifox", e); }
       });
     } else el.setAttribute(k, v === true ? "true" : v);
   }
@@ -69,7 +71,7 @@ export function menuWidget(ctx, scope, { populate, ...w }) {
       popup.addEventListener("popupshowing", e => {
         if (e.target !== popup) return;
         popup.replaceChildren();
-        try { populate(popup, doc.defaultView); } catch (err) { console.error("[vivaldifox]", err); }
+        try { populate(popup, doc.defaultView); } catch (err) { Health.report("vivaldifox", err, `menu ${w.id}`); }
         if (!popup.childElementCount) popup.append(h(doc, "menuitem", { label: "(empty)", disabled: true }));
       });
       // Menu commands must not bubble into the widget's own onCommand.

@@ -444,4 +444,10 @@ export const FEATURES = [
     desc: "A single button that opens the classic File/Edit/View… menu as one cascading menu.",
     module: true,
   },
+  // ───────────────────────────── Diagnostics ─────────────────────────────
+  {
+    id: "diagnostics.doctor", cat: "Diagnostics", title: "Mod doctor",
+    desc: "Tells you when a mod broke (usually after a Firefox update): kits, VivaldiFox and Lumen features, PiP Plus and uc.js scripts that failed to load or keep throwing errors. A toast and a red dot open the list, with Copy report for bug reports.",
+    module: true, css: true,
+  },
 ];
