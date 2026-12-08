@@ -1,0 +1,24 @@
+// The idle address bar shows the domain button and the page title; focusing it shows the real address.
+const tab = await openTab(web("<title>Readable Title</title>x"));
+gBrowser.selectedTab = tab;
+const urlbar = $("#urlbar");
+gBrowser.selectedBrowser.focus();
+await waitFor(() => urlbar.getAttribute("vfx-addrtitle") === "full" && urlbar.getAttribute("pageproxystate") === "valid", "overlay active");
+const ov = $("#vfx-addrtitle");
+assert(win.getComputedStyle(ov).display === "flex", "overlay drawn while idle");
+assert($(".vfx-addrtitle-title").textContent === "Readable Title", "title shown: " + $(".vfx-addrtitle-title").textContent);
+const host = new URL(gBrowser.currentURI.spec).hostname;
+assert($(".vfx-addrtitle-domain").textContent === host && $(".vfx-addrtitle-domain").dataset.origin, "domain button: " + $(".vfx-addrtitle-domain").textContent);
+assert(win.gURLBar.value.length > 0, "the real address is still in the field");
+win.gURLBar.focus();
+await waitFor(() => win.getComputedStyle(ov).display === "none", "focus shows the real address");
+gBrowser.selectedBrowser.focus();
+await waitFor(() => win.getComputedStyle(ov).display === "flex", "blur brings the overlay back");
+// Clicking the domain goes to the site's front page.
+const sub = await openTab(web("<title>Deep</title>deep") + "&path=x");
+gBrowser.selectedTab = sub;
+gBrowser.selectedBrowser.focus();
+await waitFor(() => $(".vfx-addrtitle-title").textContent === "Deep", "title follows the tab");
+$(".vfx-addrtitle-domain").click();
+await waitFor(() => gBrowser.currentURI.spec === new URL(gBrowser.currentURI.spec).origin + "/", "domain button opened the origin");
+return "domain button + centred title while idle; real address on focus; domain click opens the origin";
