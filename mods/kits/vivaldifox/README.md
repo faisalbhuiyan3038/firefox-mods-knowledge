@@ -1,6 +1,6 @@
 # VivaldiFox
 
-Vivaldi's features for Firefox, as 61 independent toggles.
+Vivaldi's features for Firefox, as 60 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 

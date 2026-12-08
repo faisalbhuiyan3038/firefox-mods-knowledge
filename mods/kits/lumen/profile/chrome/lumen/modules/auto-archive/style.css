@@ -19,3 +19,12 @@
 .lumen-ar-forget { padding: 4px 8px; opacity: 0; }
 .lumen-ar-item:hover .lumen-ar-forget, .lumen-ar-forget:focus-visible { opacity: .7; }
 .lumen-ar-empty { padding: 18px 8px; color: var(--lumen-muted, GrayText); text-align: center; }
+.lumen-ar-head { padding: 8px 8px 2px; font-size: 11px; font-weight: 650; letter-spacing: .02em; color: var(--lumen-muted, GrayText); }
+.lumen-ar-actions { display: flex; justify-content: space-between; gap: 8px; padding-top: 4px; border-top: 1px solid var(--lumen-line, color-mix(in srgb, currentColor 15%, transparent)); }
+.lumen-ar-cmd {
+  appearance: none; border: 0; background: transparent; color: inherit; font: inherit;
+  padding: 6px 10px; border-radius: var(--lumen-r-xs, 8px);
+}
+.lumen-ar-cmd:hover:not(:disabled) { background: var(--lumen-hover, color-mix(in srgb, currentColor 10%, transparent)); }
+.lumen-ar-cmd:disabled { opacity: .45; }
+.lumen-ar-cmd:focus-visible { outline: 2px solid var(--lumen-accent, AccentColor); }
