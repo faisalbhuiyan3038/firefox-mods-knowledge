@@ -114,7 +114,7 @@ Legend: `[x]` done and tested in real Firefox · `[!]` done, with a limitation r
 - [x] V7 `page.easyFiles` (easy-files)
 - [x] V8 `nav.addressTitle` (yandex-address-bar)
 - [x] V9 `diagnostics.doctor` (mod-doctor, whole loader)
-- [ ] V10 Lumen `auto-archive` snooze and `undo-toast` group/window undo (tab-shelf, undo-toast)
+- [x] V10 Lumen `auto-archive` snooze and `undo-toast` group/window undo (tab-shelf, undo-toast)
 
 ## Open / not verified
 - [ ] Linux and macOS: not tested (no such machine available). `install.sh` was exercised under Git Bash on Windows only.

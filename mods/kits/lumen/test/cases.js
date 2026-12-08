@@ -325,4 +325,65 @@ await sleep(1000);
 // Focus session: the sites option is a multi-line list.
 check("focus-session: sites option is multiline", Lumen.MODULES.find(m => m.id === "focus-session").options.sites.multiline === true && Lumen.opt("focus-session", "sites").includes("\n"));
 
+// Undo close: a closed tab group comes back as the same group; a closed window comes back.
+{
+  enable("undo-toast");
+  await sleep(400);
+  const labels = () => [...(gBrowser.tabGroups || [])].map(g => g.label);
+  const a = gBrowser.addTab("about:robots", { triggeringPrincipal: P }), b = gBrowser.addTab("about:mozilla", { triggeringPrincipal: P });
+  await sleep(400);
+  const g = gBrowser.addTabGroup([a, b], { label: "UndoGroup", color: "green" });
+  await sleep(300);
+  gBrowser.removeTabGroup(g, { animate: false });
+  await sleep(700);
+  const t = [...document.querySelectorAll(".lumen-toast")].at(-1);
+  check("undo-toast: group close announced", !!t && t.textContent.includes("UndoGroup") && t.textContent.includes("2 tabs"), t?.textContent);
+  check("undo-toast: countdown bar", !!t?.querySelector(".lumen-toast-bar"));
+  t?.querySelector(".lumen-toast-action")?.click();
+  await sleep(800);
+  check("undo-toast: Undo brings the group back", labels().includes("UndoGroup"), JSON.stringify(labels()));
+  for (const grp of [...(gBrowser.tabGroups || [])].filter(x => x.label === "UndoGroup")) gBrowser.removeTabGroup(grp, { animate: false });
+  await sleep(500);
+  const w2 = OpenBrowserWindow();
+  await new Promise(r => w2.addEventListener("load", r, { once: true }));
+  await sleep(1500);
+  w2.gBrowser.addTab("about:robots", { triggeringPrincipal: P });
+  await sleep(800);
+  w2.close();
+  await sleep(1200);
+  const wt = [...document.querySelectorAll(".lumen-toast")].at(-1);
+  check("undo-toast: window close announced here", !!wt && wt.textContent.includes("Closed window"), wt?.textContent);
+  wt?.querySelector(".lumen-toast-action")?.click();
+  await sleep(2000);
+  const wins = [...Services.wm.getEnumerator("navigator:browser")];
+  check("undo-toast: Undo reopens the window", wins.length === 2, String(wins.length));
+  for (const w of wins) if (w !== window) w.close();
+  Services.prefs.setBoolPref("lumen.undo-toast.enabled", false);
+}
+
+// Auto-archive: snoozing closes the tab into the Snoozed list; a due snooze wakes in the background.
+{
+  enable("auto-archive");
+  await sleep(600);
+  const AA = ChromeUtils.importESModule("chrome://lumen/content/modules/auto-archive/main.sys.mjs");
+  check("auto-archive: Snooze menu in the tab menu", !!document.getElementById("lumen-snooze-menu"));
+  const tab = gBrowser.addTab("about:robots", { triggeringPrincipal: P });
+  await sleep(800);
+  AA._test.snooze(window, [tab], { wakeAt: Date.now() - 1000 });
+  await sleep(500);
+  const entry = AA._test.archive().find(a => a.url === "about:robots" && a.wakeAt);
+  check("auto-archive: snoozed tab closed and stored", !!entry && !gBrowser.tabs.includes(tab));
+  const panel = document.getElementById("lumen-archive-panel");
+  panel.openPopup(document.getElementById("nav-bar"), "after_end");
+  await sleep(500);
+  check("auto-archive: Snoozed section in the panel", [...panel.querySelectorAll(".lumen-ar-head")].some(e => e.textContent === "Snoozed"));
+  panel.hidePopup();
+  const n = gBrowser.tabs.length, sel = gBrowser.selectedTab;
+  AA._test.wakeDue();
+  await sleep(800);
+  check("auto-archive: due snooze wakes in the background", gBrowser.tabs.length === n + 1 && gBrowser.selectedTab === sel && !AA._test.archive().includes(entry));
+  gBrowser.removeTab(gBrowser.tabs.at(-1));
+  Services.prefs.setBoolPref("lumen.auto-archive.enabled", false);
+}
+
 resolve(results.join("\n"));

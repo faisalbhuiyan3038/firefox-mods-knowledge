@@ -33,7 +33,7 @@ export function animate(el, frames, opts) {
  * toast(win, text, {actions: [{label, run}], ms, icon}) — stacked, animated,
  * self-dismissing. Returns a function that dismisses it.
  */
-export function toast(win, text, { actions = [], ms = 3500, icon = null } = {}) {
+export function toast(win, text, { actions = [], ms = 3500, icon = null, progress = false } = {}) {
   const doc = win.document;
   let host = doc.getElementById("lumen-toasts");
   if (!host) {
@@ -52,10 +52,14 @@ export function toast(win, text, { actions = [], ms = 3500, icon = null } = {}) 
     h(doc, "span", { class: "lumen-toast-text", text }),
     ...actions.map(a => h(doc, "button", { class: "lumen-toast-action", text: a.label, onclick: () => { close(); try { a.run(); } catch (e) { console.error("[lumen] toast action", e); } } })),
     h(doc, "button", { class: "lumen-toast-close", "aria-label": "Dismiss", text: "✕", onclick: close }),
+    // Optional countdown bar: shows how long the action stays available.
+    progress ? h(doc, "div", { class: "lumen-toast-bar", style: { animationDuration: `${ms}ms` } }) : null,
   ]);
-  // Hovering pauses the countdown so an action button can't vanish under the pointer.
-  el.addEventListener("mouseenter", () => win.clearTimeout(timer));
-  el.addEventListener("mouseleave", () => { timer = win.setTimeout(close, 1500); });
+  // Hovering pauses the countdown so an action button can't vanish under the pointer;
+  // leaving resumes it with the time that was left (at least 1.5 s).
+  let left = ms, since = Date.now();
+  el.addEventListener("mouseenter", () => { win.clearTimeout(timer); left -= Date.now() - since; el.setAttribute("paused", ""); });
+  el.addEventListener("mouseleave", () => { left = Math.max(left, 1500); since = Date.now(); el.removeAttribute("paused"); timer = win.setTimeout(close, left); });
   host.append(el);
   while (host.childElementCount > 4) host.firstElementChild.remove();
   timer = win.setTimeout(close, ms);

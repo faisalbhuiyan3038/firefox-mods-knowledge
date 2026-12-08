@@ -91,9 +91,12 @@ export const MODULES = [
   },
   {
     id: "auto-archive", cat: "Tabs", title: "Auto-archive",
-    desc: "Tabs you haven't looked at for a while close into a searchable archive (toolbar button). Pinned, playing and grouped tabs stay.",
+    desc: "Tabs you haven't looked at for a while close into a searchable archive (toolbar button). Pinned, playing and grouped tabs stay. Snooze ▸ in the tab menu closes a tab until later today, tomorrow, next week or (with VivaldiFox workspaces) the next time you open a workspace.",
     module: true, css: true,
-    options: { hours: { type: "int", default: 12, label: "Archive after (hours)", live: true } },
+    options: {
+      autoArchive: { type: "bool", default: true, label: "Archive idle tabs (off: only snoozing)", live: true },
+      hours: { type: "int", default: 12, label: "Archive after (hours)", live: true },
+    },
   },
   {
     id: "pinned-home", cat: "Tabs", title: "Pinned home",
@@ -102,7 +105,7 @@ export const MODULES = [
   },
   {
     id: "undo-toast", cat: "Tabs", title: "Undo close",
-    desc: "Closing a tab shows a toast with Undo for a few seconds.",
+    desc: "Closing a tab, a whole tab group or a window shows a toast with Undo and a countdown for a few seconds.",
     module: true,
     options: { seconds: { type: "int", default: 5, label: "Show for (seconds)", live: true } },
   },

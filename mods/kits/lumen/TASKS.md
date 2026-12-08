@@ -27,5 +27,5 @@ Legend: `[x]` done and tested in real Firefox · `[!]` done with a limitation re
 - [x] Regression: `test/unit.test.mjs` and 24 browser cases pass on Firefox 160.0.1 and Nightly 163.0a1
 
 ## Open
-- [ ] Automated cases for now-playing (needs a playing page), download toasts (needs a download), auto-archive sweep (needs idle tabs)
+- [ ] Automated cases for now-playing (needs a playing page), download toasts (needs a download), auto-archive sweep (needs idle tabs; snooze and wake are covered)
 - [ ] Coexistence run with VivaldiFox + PiP Plus enabled
