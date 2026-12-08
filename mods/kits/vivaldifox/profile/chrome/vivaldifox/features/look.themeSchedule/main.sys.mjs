@@ -19,6 +19,8 @@ export function pick(nowMin, lightStart, darkStart) {
     : (nowMin >= darkStart && nowMin < lightStart ? "dark" : "light");
 }
 
+const WT_URL = "chrome://vivaldifox/content/features/tabs.workspaceThemes/main.sys.mjs";
+
 /** Restoring the previous theme is async; a restarted instance must wait for it. */
 let pendingRestore = Promise.resolve();
 
@@ -33,6 +35,8 @@ export default {
     const apply = async () => {
       await pendingRestore;
       if (stopped) return;
+      // A workspace theme is showing: it wins until it is released.
+      if (ctx.isRunning("tabs.workspaceThemes") && ChromeUtils.importESModule(WT_URL).holding()) return;
       const d = new Date();
       const want = ids[pick(d.getHours() * 60 + d.getMinutes(), lightStart, darkStart)];
       if (!want) return;
@@ -53,6 +57,8 @@ export default {
     apply().catch(e => console.error("[vivaldifox:look.themeSchedule]", e));
     const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
     timer.initWithCallback({ notify: () => apply().catch(() => {}) }, 30000, Ci.nsITimer.TYPE_REPEATING_SLACK);
+    // Back from a workspace theme: show the scheduled one at once.
+    scope.observe("vivaldifox-workspace-theme-released", () => apply().catch(() => {}));
     scope.add(() => {
       stopped = true;
       timer.cancel();

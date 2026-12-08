@@ -104,10 +104,14 @@ function init() {
   scanExisting();
 }
 
+const reportBoot = (tag, e) => {
+  try { ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs").Health.report(tag, e, "boot failed"); }
+  catch { console.error(`[${tag}] boot failed`, e); }
+};
 try {
   init();
 } catch (e) {
-  console.error("[pipplus] boot failed", e);
+  reportBoot("pipplus", e);
 }
 
 export const PipPlus = { controllers, version: "1.0.0" };

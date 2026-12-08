@@ -1,6 +1,6 @@
 # VivaldiFox
 
-Vivaldi's features for Firefox, as 52 independent toggles.
+Vivaldi's features for Firefox, as 58 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
@@ -141,7 +141,12 @@ Options that hold maps or lists are JSON. The settings page validates them and r
 | `tabs.position` | Tab bar at the bottom, left or right | Pref (left/right), JS + CSS (bottom) | `position` | See note 1 |
 | `tabs.sidebarAutohide` | Arc-style auto-hide for native vertical tabs: **hidden** (slides in from the window edge as a floating card) or **strip** (icons stay; hovering expands it over the page). Ctrl+Alt+S or the sidebar button pins / unpins; Esc dismisses a peek; a brief peek on keyboard tab switches | JS + core CSS | `mode`, `pinned`, `key`, `revealDelay`, `hideDelay`, `peekOnSwitch` | Replaces Firefox's own expand-on-hover while on (restored when off; your `sidebar.visibility` is not changed). Uses `SidebarController`'s launcher state |
 | `tabs.tiling` | Tile two tabs side by side: command, button, tab-menu item | JS on native Split View | – | Two tabs only; no grids |
-| `tabs.workspaces` | Named sets of tabs; only the active set is shown. Tab groups stay in their workspace. Scroll over the workspace button (or swipe horizontally over vertical tabs) to switch | JS | `wheelSwitch`, `swipeSwitch` | See note 2 |
+| `tabs.workspaces` | Named sets of tabs; only the active set is shown. Tab groups stay in their workspace. Scroll over the workspace button (or swipe horizontally over vertical tabs) to switch. The workspace name goes in the window title, **Alt+`** returns to the last workspace, and workspaces you haven't opened for a while have their tabs unloaded | JS | `wheelSwitch`, `swipeSwitch`, `titleName`, `lastKey`, `sleepAfterHours` (0 = never) | See note 2 |
+| `tabs.workspaceSlide` | Switching workspace slides the tabs in from that workspace's side and names it in a short overlay ("Home · 2 of 3") | JS + CSS | `overlay` | Needs `tabs.workspaces`. Reduced motion: overlay only |
+| `tabs.workspaceThemes` | A Firefox theme per workspace (workspace button menu → **Theme for This Workspace**); others keep your normal theme | JS on the public AddonManager | – | Needs `tabs.workspaces`. Themes are browser-wide, so the focused window's workspace decides. `look.themeSchedule` waits while a workspace theme shows. With Lumen's theme module on, Lumen's frame colours draw over the theme's |
+| `tabs.tree` | Tree-style vertical tabs: a tab opened from another is indented under it; hover a parent and click its arrow to collapse the branch (a badge counts the hidden tabs). Survives restarts | JS + CSS | `indent`, `maxDepth` | Vertical tabs only, and only while the sidebar is expanded. Pinned and grouped tabs stay out of the tree |
+| `tabs.heat` | Tabs fade the longer you haven't used them; hover shows how long ago (`5m`, `3h`, `2d`) | JS + CSS | `showAge` | Only the icon and title fade. The selected, pinned, playing and unloaded tabs never fade |
+| `tabs.groupTools` | Open a bookmark folder as a tab group; paste several links into the address bar to open them as a group; with Workspaces, move a tab to a group in another workspace | JS on native tab groups | – | Pasted text yields http(s) links only; more than 25 asks first |
 | `tabs.sessions` | Save the open tabs under a name; reopen here or in a new window | JS | – | Saves address, title, pinned state; not per-tab history |
 | `tabs.twoLevel` | Tab stacks: a second row lists the tabs of the active stack | JS + CSS on native tab groups | `collapseStacks` | See note 3 |
 

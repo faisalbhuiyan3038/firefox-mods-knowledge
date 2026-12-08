@@ -13,11 +13,18 @@
  * Tab groups belong to the workspace of their tabs: a group whose tabs are all
  * in another workspace is hidden, a tab joining a group adopts the group's
  * workspace, and a tab moved to another workspace leaves its group.
+ * Every switch dispatches a "VfxWorkspaceSwitch" event on the window
+ * (detail { from, to }), which other features listen to.
+ *
+ * From Vivaldi's workspace-tools: the workspace name in the window title, a
+ * shortcut to the last workspace, and idle workspaces put to sleep.
  * Concept as in Vivaldi/Floorp/Zen; code written for this project.
  */
 import { h, icon, menuWidget, addToPopup, onPopupShowing, contextTab, promptText } from "../../core/ui.sys.mjs";
 import { Fx } from "../../core/fx.sys.mjs";
 import { Store } from "../../core/store.sys.mjs";
+import { installKeymap, normalizeCombo } from "../../core/keys.sys.mjs";
+import { toast } from "../../core/toast.sys.mjs";
 
 const DOC = "workspaces";
 const TAB_KEY = "vivaldifox-workspace";
@@ -101,6 +108,7 @@ function apply(win) {
     g.toggleAttribute("vfx-ws-hidden", tabs.length > 0 && !tabs.some(t => wsOf(t) === active));
   }
   updateButton(win);
+  win.vfxWorkspaceTitle?.();
 }
 
 function updateButton(win) {
@@ -111,13 +119,57 @@ function updateButton(win) {
   btn.setAttribute("tooltiptext", `Workspace: ${ws?.name || ""}\nScroll to switch workspaces`);
 }
 
+/** Last time each workspace was active, for sleeping idle ones: { wsId: ms }. */
+const touch = id => {
+  state.lastSeen ||= {};
+  state.lastSeen[id] = Date.now();
+  save();
+};
+
 function switchTo(win, id) {
   if (!state.list.some(w => w.id === id)) return;
+  const from = activeOf(win);
   win.vfxWorkspaceLast ||= new Map();
-  win.vfxWorkspaceLast.set(activeOf(win), win.gBrowser.selectedTab);
+  win.vfxWorkspaceLast.set(from, win.gBrowser.selectedTab);
   win.vfxWorkspaceActive = id;
   try { Fx.SessionStore.setCustomWindowValue(win, WIN_KEY, id); } catch {}
   apply(win);
+  if (from === id) return;
+  // Most recent first, without duplicates, for workspaces.last.
+  win.vfxWorkspaceHistory = [from, ...(win.vfxWorkspaceHistory || []).filter(w => w !== from && w !== id)].slice(0, 10);
+  touch(from);
+  touch(id);
+  win.dispatchEvent(new win.CustomEvent("VfxWorkspaceSwitch", { detail: { from, to: id } }));
+}
+
+function switchToLast(win) {
+  const last = (win.vfxWorkspaceHistory || []).find(id => id !== activeOf(win) && state.list.some(w => w.id === id));
+  if (last) switchTo(win, last);
+  else toast(win, "No other workspace opened yet");
+}
+
+/**
+ * Unload every tab of workspaces not opened for `hours`. The active workspace
+ * of any window, pinned tabs, playing tabs and unloaded tabs are left alone.
+ */
+function sleepIdle(hours) {
+  if (!(hours > 0)) return;
+  const wins = [...Services.wm.getEnumerator("navigator:browser")].filter(w => w.gBrowser && w.vfxWorkspaces);
+  const active = new Set(wins.map(activeOf));
+  const cutoff = Date.now() - hours * 3600e3;
+  state.lastSeen ||= {};
+  for (const ws of state.list) {
+    // A workspace seen for the first time starts its clock now.
+    if (!state.lastSeen[ws.id]) { state.lastSeen[ws.id] = Date.now(); save(); }
+  }
+  for (const win of wins) {
+    for (const t of win.gBrowser.tabs) {
+      const id = wsOf(t);
+      if (active.has(id) || state.lastSeen[id] > cutoff) continue;
+      if (t.pinned || t.selected || t.closing || t.soundPlaying || !t.linkedPanel || t.hasAttribute("pending")) continue;
+      try { win.gBrowser.discardBrowser(t); } catch (e) { console.error("[vivaldifox:workspaces]", e); }
+    }
+  }
 }
 
 function cycle(win, dir) {
@@ -210,6 +262,7 @@ export default {
 
     ctx.Commands.register(scope, { id: "workspaces.next", label: "Next workspace", run: w => cycle(w, 1) });
     ctx.Commands.register(scope, { id: "workspaces.prev", label: "Previous workspace", run: w => cycle(w, -1) });
+    ctx.Commands.register(scope, { id: "workspaces.last", label: "Switch to last workspace", run: w => switchToLast(w) });
     ctx.Commands.register(scope, { id: "workspaces.new", label: "New workspace…", run: w => { const n = promptText(w, "New Workspace", "Workspace name:", ""); if (n !== null) create(w, n.trim()); } });
 
     menuWidget(ctx, scope, {
@@ -246,8 +299,18 @@ export default {
         for (const g of groupsOf(win)) g.removeAttribute("vfx-ws-hidden");
         delete win.vfxWorkspaceActive;
         delete win.vfxWorkspaceLast;
+        delete win.vfxWorkspaceHistory;
       }
     });
+
+    // Sleep check every 10 minutes, the first after 2 (one timer for all windows).
+    const timer = Cc["@mozilla.org/timer;1"].createInstance(Ci.nsITimer);
+    let first = true;
+    timer.initWithCallback({ notify: () => {
+      if (first) { first = false; timer.delay = 10 * 60e3; }
+      try { sleepIdle(ctx.opt("sleepAfterHours")); } catch (e) { console.error("[vivaldifox:workspaces]", e); }
+    } }, 2 * 60e3, Ci.nsITimer.TYPE_REPEATING_SLACK);
+    scope.add(() => timer.cancel());
   },
   window(win, scope, ctx) {
     const gB = win.gBrowser, strip = gB.tabContainer, doc = win.document;
@@ -339,7 +402,45 @@ export default {
     let ready;
     try { ready = Fx.SessionStore.promiseAllWindowsRestored; } catch {}
     Promise.resolve(ready).catch(() => {}).then(() => { if (!scope.disposed) apply(win); });
-    win.vfxWorkspaces = { list: () => state.list, active: () => activeOf(win), switchTo: id => switchTo(win, id), cycle: d => cycle(win, d), create: n => create(win, n), remove, moveTab: (t, id) => moveTab(win, t, id), moveGroup: (g, id) => moveGroup(win, g, id), wsOf };
+    // Alt+` (option lastKey) flips to the last workspace.
+    const lastKey = normalizeCombo(ctx.opt("lastKey"));
+    if (lastKey) installKeymap(scope, win, { map: () => ({ [lastKey]: "workspaces.last" }), run: (id, w) => ctx.Commands.run(id, w) });
+
+    // "Name · " before the window title, so the taskbar and Alt+Tab tell windows
+    // apart. Firefox rewrites the <title> on every tab or title change; the
+    // observer puts the prefix back. The Default workspace gets none.
+    const titleEl = doc.querySelector("head > title");
+    if (ctx.opt("titleName") && titleEl) {
+      // document.title collapses and trims whitespace, so strip and compare
+      // normalized text: comparing raw strings rewrote the title forever.
+      const norm = str => str.replace(/\s+/g, " ").trim();
+      const strip = (str, p) => (p && str.startsWith(p.trimEnd()) ? str.slice(p.trimEnd().length).trimStart() : str);
+      let prefix = "";
+      const fix = () => {
+        const ws = state.list.find(w => w.id === activeOf(win));
+        const want = ws && ws.id !== DEFAULT ? `${ws.name || "Workspace"} \u00b7 ` : "";
+        const t = strip(doc.title, prefix);
+        prefix = want;
+        if (norm(doc.title) === norm(want + t)) return;
+        // Our own write must not wake the observer again.
+        mo.disconnect();
+        doc.title = want + t;
+        watch();
+      };
+      const mo = new win.MutationObserver(fix);
+      const watch = () => mo.observe(titleEl, { childList: true, characterData: true, subtree: true });
+      watch();
+      win.vfxWorkspaceTitle = fix;
+      scope.add(() => {
+        mo.disconnect();
+        delete win.vfxWorkspaceTitle;
+        try { gB.updateTitlebar(); } catch { doc.title = strip(doc.title, prefix); }
+      });
+      scope.add(Store.onChange(DOC, fix));
+      fix();
+    }
+
+    win.vfxWorkspaces = { list: () => state.list, active: () => activeOf(win), switchTo: id => switchTo(win, id), cycle: d => cycle(win, d), create: n => create(win, n), remove, moveTab: (t, id) => moveTab(win, t, id), moveGroup: (g, id) => moveGroup(win, g, id), wsOf, sleepIdle };
     scope.add(() => delete win.vfxWorkspaces);
   },
 };

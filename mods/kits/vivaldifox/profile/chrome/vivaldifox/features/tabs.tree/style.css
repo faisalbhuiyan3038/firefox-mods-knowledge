@@ -1,0 +1,50 @@
+/* MPL-2.0. tabs.tree: indentation and twisties, only with vertical tabs. */
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[vfx-tree-depth] > .tab-stack {
+  margin-inline-start: calc(var(--vfx-tree-depth, 0) * var(--vfx-tree-indent, 14px));
+}
+/* Icons-only sidebar: no room to indent, and a collapsed branch stays visible. */
+#tabbrowser-tabs[orient="vertical"]:not([expanded]) .tabbrowser-tab[vfx-tree-depth] > .tab-stack { margin-inline-start: 0; }
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[vfx-tree-hidden] { visibility: collapse; }
+
+.vfx-tree-twisty { display: none; }
+#tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[vfx-tree-parent] > .tab-stack > .tab-content { position: relative; }
+#tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab[vfx-tree-parent] .vfx-tree-twisty {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 0;
+  width: 14px;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.12s;
+}
+.tabbrowser-tab[vfx-tree-parent]:hover .vfx-tree-twisty,
+.tabbrowser-tab[vfx-tree-collapsed] .vfx-tree-twisty { opacity: 1; }
+.vfx-tree-twisty::before {
+  content: "";
+  width: 0;
+  height: 0;
+  border-inline-start: 4px solid currentColor;
+  border-block: 4px solid transparent;
+  transform: rotate(90deg);
+  transition: transform 0.12s;
+}
+.tabbrowser-tab[vfx-tree-collapsed] .vfx-tree-twisty::before { transform: none; }
+.vfx-tree-count:not(:empty) {
+  position: absolute;
+  inset-block-end: 1px;
+  inset-inline-start: 8px;
+  min-width: 12px;
+  padding: 0 3px;
+  border-radius: 6px;
+  font-size: 9px;
+  line-height: 12px;
+  text-align: center;
+  background: AccentColor;
+  color: AccentColorText;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vfx-tree-twisty, .vfx-tree-twisty::before { transition: none; }
+}
