@@ -1,0 +1,23 @@
+/* Tab heat: fade by idle time (--vfx-heat set per tab), full strength on hover. */
+.tabbrowser-tab[vfx-heat] :is(.tab-icon-image, .tab-label-container) {
+  opacity: var(--vfx-heat, 1);
+  transition: opacity 0.4s, filter 0.4s;
+}
+.tabbrowser-tab[vfx-heat] .tab-icon-image {
+  filter: saturate(calc(var(--vfx-heat, 1) * 1.4 - 0.4));
+}
+.tabbrowser-tab[vfx-heat]:hover :is(.tab-icon-image, .tab-label-container) {
+  opacity: 1;
+  filter: none;
+}
+.vfx-heat-age {
+  display: none;
+  flex: none;
+  margin-inline: 4px 2px;
+  font-size: 0.8em;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+.tabbrowser-tab:hover .vfx-heat-age {
+  display: block;
+}

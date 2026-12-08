@@ -29,6 +29,7 @@
  * Teardown is implicit: register everything on `scope` (see scope.sys.mjs).
  */
 import { Scope } from "chrome://fmk/content/scope.sys.mjs";
+import { Health } from "chrome://fmk/content/health.sys.mjs";
 
 const defaults = Services.prefs.getDefaultBranch("");
 
@@ -42,7 +43,7 @@ export function setDefaultPref(name, type, value) {
 
 export function loadSheet(win, url, tag = "fmk") {
   const u = win.windowUtils;
-  try { u.loadSheetUsingURIString(url, u.AUTHOR_SHEET); } catch (e) { console.error(`[${tag}] css`, url, e); }
+  try { u.loadSheetUsingURIString(url, u.AUTHOR_SHEET); } catch (e) { Health.report(tag, e, "css " + url); }
   return () => { try { u.removeSheetUsingURIString(url, u.AUTHOR_SHEET); } catch {} };
 }
 
@@ -135,7 +136,7 @@ export function createKit(kit) {
           onCreated: node => {
             node.classList.add(widgetClass);
             if (w.icon) node.style.listStyleImage = `url("${w.icon}")`;
-            try { w.onCreated?.(node, node.ownerDocument.defaultView); } catch (e) { console.error(`[${ftag}]`, e); }
+            try { w.onCreated?.(node, node.ownerDocument.defaultView); } catch (e) { Health.report(ftag, e); }
           },
           onBuild: w.onBuild && (doc => {
             const node = w.onBuild(doc, doc.defaultView);
@@ -144,7 +145,7 @@ export function createKit(kit) {
             return node;
           }),
           onCommand: w.onCommand && (ev => {
-            try { w.onCommand(ev, ev.target.ownerDocument.defaultView); } catch (e) { console.error(`[${ftag}]`, e); }
+            try { w.onCommand(ev, ev.target.ownerDocument.defaultView); } catch (e) { Health.report(ftag, e); }
           }),
         });
         // A widget remembered in an area that no longer exists (e.g. a status
@@ -174,7 +175,7 @@ export function createKit(kit) {
     st.wins.set(win, scope);
     scope.add(() => st.wins.delete(win));
     scope.listen(win, "unload", () => scope.dispose(), { once: true });
-    try { kit.onAttach?.(st, win, scope); } catch (e) { console.error(`[${tag}]`, e); }
+    try { kit.onAttach?.(st, win, scope); } catch (e) { Health.report(tag, e); }
     if (st.def.css) scope.add(loadSheet(win, `${BASE}${dir}/${st.def.id}/style.css`, tag));
     if (st.mod?.window) {
       try { st.mod.window(win, scope, st.ctx); } catch (e) { fail(st, e); }
@@ -267,10 +268,10 @@ export function createKit(kit) {
   function onWindow(win) {
     for (const sheet of kit.sheets || []) loadSheet(win, BASE + sheet, tag);
     win.document.documentElement.setAttribute(tag, "true");
-    try { kit.onWindow?.(win); } catch (e) { console.error(`[${tag}]`, e); }
+    try { kit.onWindow?.(win); } catch (e) { Health.report(tag, e); }
     for (const st of state.values()) if (st.running && st.ready) attachWindow(st, win);
     if (kit.menuLabel) {
-      try { addToolsMenuItem(win); } catch (e) { console.error(`[${tag}]`, e); }
+      try { addToolsMenuItem(win); } catch (e) { Health.report(tag, e); }
     }
   }
 
@@ -305,13 +306,14 @@ export function createKit(kit) {
   const ready = win => {
     if (!started) {
       started = true;
-      try { kit.onFirstWindow?.(win); } catch (e) { console.error(`[${tag}]`, e); }
+      try { kit.onFirstWindow?.(win); } catch (e) { Health.report(tag, e); }
       for (const st of state.values()) {
         try { sync(st); } catch (e) { fail(st, e); }
       }
     }
-    try { onWindow(win); } catch (e) { console.error(`[${tag}]`, e); }
+    try { onWindow(win); } catch (e) { Health.report(tag, e); }
   };
+  Health.kits.set(tag, api);
   Services.obs.addObserver({ observe: ready }, "browser-delayed-startup-finished");
   // Imported late (by hand, or after the first window): windows already exist.
   for (const win of browserWindows()) ready(win);

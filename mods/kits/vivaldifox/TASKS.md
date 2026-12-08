@@ -103,6 +103,19 @@ Legend: `[x]` done and tested in real Firefox · `[!]` done, with a limitation r
 - [x] Test report (`docs/TEST-REPORT.md`) with raw results (`docs/results/`)
 - [x] README: install for stable and Nightly, every toggle, limitations, fragility table, trade-offs
 
+## Phase 5 – Vivaldi mod ports (from vivaldi-mods-knowledge)
+- [x] V0 Shared seams: `VfxWorkspaceSwitch` event; loader `Health` error sink (`loader/fmk/health.sys.mjs`)
+- [x] V1 `tabs.tree` (tree-tabs)
+- [x] V2 `tabs.heat` (tab-heat)
+- [x] V3 `tabs.groupTools` (stack-tools, on native tab groups)
+- [x] V4 `tabs.workspaceSlide` (workspace-slide)
+- [x] V5 `tabs.workspaceThemes` (workspace-themes); `look.themeSchedule` yields while it holds
+- [x] V6 `tabs.workspaces` gains workspace-tools: title prefix, `workspaces.last` (Alt+`), sleeping idle workspaces
+- [ ] V7 `page.easyFiles` (easy-files)
+- [ ] V8 `nav.addressTitle` (yandex-address-bar)
+- [ ] V9 `diagnostics.doctor` (mod-doctor, whole loader)
+- [ ] V10 Lumen `auto-archive` snooze and `undo-toast` group/window undo (tab-shelf, undo-toast)
+
 ## Open / not verified
 - [ ] Linux and macOS: not tested (no such machine available). `install.sh` was exercised under Git Bash on Windows only.
 - [ ] Physical mouse and keyboard: tests synthesize input events inside the browser; gestures and rocker gestures were not exercised with a real mouse.

@@ -16,6 +16,7 @@
  * config.js hook only ever imports this file.
  */
 import { startScripts } from "chrome://fmk/content/scripts.sys.mjs";
+import { Health } from "chrome://fmk/content/health.sys.mjs";
 
 // Folders that are never kits: this loader, uc.js scripts and fx-autoconfig's layout.
 const RESERVED = new Set(["fmk", "js", "utils", "resources", "css"]);
@@ -26,6 +27,8 @@ export const Loader = {
   kits: [],
   /** True when real fx-autoconfig runs the uc.js scripts. */
   fxAutoconfig: false,
+  /** Late errors and kit apis, for a doctor (see health.sys.mjs). */
+  health: Health,
 };
 
 const registrar = Components.manager.QueryInterface(Ci.nsIComponentRegistrar);

@@ -1,0 +1,28 @@
+/* MPL-2.0. tabs.workspaceSlide: the workspace name overlay. */
+#vfx-ws-slide-overlay {
+  position: fixed;
+  top: 22%;
+  left: 50%;
+  transform: translate(-50%, 0);
+  z-index: 2147483647;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 22px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--toolbar-bgcolor, Canvas) 88%, transparent);
+  color: var(--toolbar-color, CanvasText);
+  border: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.22);
+  backdrop-filter: blur(14px);
+  font: menu;
+  transition: opacity 0.22s;
+}
+#vfx-ws-slide-overlay.vfx-out { opacity: 0; }
+.vfx-ws-slide-name { font-size: 1.25em; font-weight: 600; }
+#vfx-ws-slide-overlay small { opacity: 0.7; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) {
+  #vfx-ws-slide-overlay { transition: none; }
+}

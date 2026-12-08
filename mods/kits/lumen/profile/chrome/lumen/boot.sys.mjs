@@ -18,6 +18,10 @@ export const BASE = "chrome://lumen/content/";
 export const PREF = "lumen.";
 
 let kit = null;
+const reportBoot = (tag, e) => {
+  try { ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs").Health.report(tag, e, "boot failed"); }
+  catch { console.error(`[${tag}] boot failed`, e); }
+};
 try {
   kit = createKit({
     tag: "lumen",
@@ -31,7 +35,7 @@ try {
     onAttach: (st, win, scope) => scope.attr(win.document.documentElement, `lumen-${st.def.id}`, "on"),
   });
 } catch (e) {
-  console.error("[lumen] boot failed", e);
+  reportBoot("lumen", e);
 }
 
 export const Lumen = { ...kit, MODULES };

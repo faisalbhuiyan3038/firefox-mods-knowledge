@@ -108,7 +108,41 @@ export const FEATURES = [
     options: {
       wheelSwitch: { type: "bool", default: true, label: "Scroll over the workspace button to switch workspaces", live: true },
       swipeSwitch: { type: "bool", default: true, label: "Horizontal scroll (touchpad swipe) over vertical tabs switches workspaces", live: true },
+      titleName: { type: "bool", default: true, label: "Show the workspace name in the window title" },
+      lastKey: { type: "string", default: "Alt+`", label: "Shortcut to the last workspace (empty = none)" },
+      sleepAfterHours: { type: "int", default: 4, label: "Unload the tabs of workspaces not opened for this many hours (0 = never)", live: true },
     },
+  },
+  {
+    id: "tabs.tree", cat: "Tabs", title: "Tree tabs",
+    desc: "With vertical tabs, a tab opened from another tab is indented under it. Hover a parent and click its arrow to collapse the branch. Survives restarts.",
+    module: true, css: true,
+    options: {
+      indent: { type: "int", default: 14, label: "Indent per level in px" },
+      maxDepth: { type: "int", default: 6, label: "Deepest level shown (deeper tabs stay at this level)", live: true },
+    },
+  },
+  {
+    id: "tabs.groupTools", cat: "Tabs", title: "Tab group tools",
+    desc: "Open a bookmark folder as a tab group, paste several links into the address bar to open them as a group, and (with Workspaces) move a tab to a group in another workspace.",
+    module: true,
+  },
+  {
+    id: "tabs.heat", cat: "Tabs", title: "Tab heat",
+    desc: "Tabs fade the longer you haven't used them, so the ones you use stand out. Hover a tab to see how long ago you used it.",
+    module: true, css: true,
+    options: { showAge: { type: "bool", default: true, label: "Show the age (5m, 3h, 2d) when hovering a tab", live: true } },
+  },
+  {
+    id: "tabs.workspaceSlide", cat: "Tabs", title: "Workspace slide",
+    desc: "Switching workspace slides the tabs in from that workspace's side and briefly names it (\"Home · 2 of 3\"). Needs Workspaces.",
+    module: true, css: true,
+    options: { overlay: { type: "bool", default: true, label: "Show the workspace name overlay", live: true } },
+  },
+  {
+    id: "tabs.workspaceThemes", cat: "Tabs", title: "Workspace themes",
+    desc: "Give a workspace its own Firefox theme (workspace button menu → Theme for This Workspace). Switching workspace switches the theme; others keep your normal theme. Needs Workspaces.",
+    module: true,
   },
   {
     id: "tabs.sessions", cat: "Tabs", title: "Named sessions",

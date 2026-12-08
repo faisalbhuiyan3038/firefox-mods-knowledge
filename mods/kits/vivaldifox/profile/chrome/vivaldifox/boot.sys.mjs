@@ -56,10 +56,14 @@ function boot() {
 }
 
 let kit = null;
+const reportBoot = (tag, e) => {
+  try { ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs").Health.report(tag, e, "boot failed"); }
+  catch { console.error(`[${tag}] boot failed`, e); }
+};
 try {
   kit = boot();
 } catch (e) {
-  console.error("[vivaldifox] boot failed", e);
+  reportBoot("vivaldifox", e);
 }
 
 export const VivaldiFox = { ...kit, FEATURES, Commands, Store, Panels };

@@ -9,6 +9,8 @@
  * what makes every feature live-toggleable and leak-free without each feature
  * hand-writing teardown code.
  */
+import { Health } from "chrome://fmk/content/health.sys.mjs";
+
 export class Scope {
   #undo = [];
   disposed = false;
@@ -21,7 +23,7 @@ export class Scope {
   /** Register an arbitrary cleanup function. */
   add(fn) {
     if (this.disposed) {
-      try { fn(); } catch (e) { console.error(e); }
+      try { fn(); } catch (e) { Health.report(this.tag, e, "cleanup"); }
     } else {
       this.#undo.push(fn);
     }
@@ -32,7 +34,7 @@ export class Scope {
   listen(target, type, fn, opts) {
     if (!target) return;
     const safe = (...a) => {
-      try { return fn(...a); } catch (e) { console.error(`[${this.tag}]`, e); }
+      try { return fn(...a); } catch (e) { Health.report(this.tag, e); }
     };
     target.addEventListener(type, safe, opts);
     this.add(() => target.removeEventListener(type, safe, opts));
@@ -46,20 +48,20 @@ export class Scope {
 
   /** Observer-service topic. fn(subject, data). */
   observe(topic, fn) {
-    const obs = { observe: (s, t, d) => { try { fn(s, d); } catch (e) { console.error(`[${this.tag}]`, e); } } };
+    const obs = { observe: (s, t, d) => { try { fn(s, d); } catch (e) { Health.report(this.tag, e); } } };
     Services.obs.addObserver(obs, topic);
     this.add(() => Services.obs.removeObserver(obs, topic));
   }
 
   /** Pref observer. fn(prefName). */
   pref(name, fn) {
-    const obs = { observe: (s, t, d) => { try { fn(d); } catch (e) { console.error(`[${this.tag}]`, e); } } };
+    const obs = { observe: (s, t, d) => { try { fn(d); } catch (e) { Health.report(this.tag, e); } } };
     Services.prefs.addObserver(name, obs);
     this.add(() => Services.prefs.removeObserver(name, obs));
   }
 
   interval(win, fn, ms) {
-    const id = win.setInterval(() => { try { fn(); } catch (e) { console.error(`[${this.tag}]`, e); } }, ms);
+    const id = win.setInterval(() => { try { fn(); } catch (e) { Health.report(this.tag, e); } }, ms);
     this.add(() => win.clearInterval(id));
     return id;
   }
@@ -112,7 +114,7 @@ export class Scope {
     if (this.disposed) return;
     this.disposed = true;
     while (this.#undo.length) {
-      try { this.#undo.pop()(); } catch (e) { console.error(`[${this.tag}] cleanup`, e); }
+      try { this.#undo.pop()(); } catch (e) { Health.report(this.tag, e, "cleanup"); }
     }
   }
 }
