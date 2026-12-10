@@ -1,0 +1,39 @@
+<!doctype html>
+<!-- Automation-detection probe for test-incognifox.mjs: the common checks bot detectors (Cloudflare and others)
+     run, re-run every 300 ms so anything incognifox does later (input, page eval, screenshots) is caught.
+     Results are written into #out; a check that ever fails stays failed. "info" values are reported, not judged. -->
+<meta charset="utf-8"><title>incognifox detect</title>
+<body style="font:14px system-ui;margin:20px">
+<button id="probe" style="font-size:24px;padding:12px 30px">probe</button>
+<input id="field" style="font-size:20px">
+<pre id="out"></pre>
+<script>
+const start = new Set(Object.getOwnPropertyNames(window));
+const bad = {}; const clicks = []; const keys = [];
+probe.addEventListener('click', e => clicks.push(e.isTrusted));
+field.addEventListener('keydown', e => keys.push(e.isTrusted));
+let gl = '';
+try {
+  const c = document.createElement('canvas').getContext('webgl');
+  const ext = c && c.getExtension('WEBGL_debug_renderer_info');
+  gl = c ? String(c.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : c.RENDERER)) : 'none';
+} catch (e) { gl = 'error'; }
+function run() {
+  const r = {};
+  r.webdriverFalse = navigator.webdriver === false;
+  r.noDriverGlobals = !Object.getOwnPropertyNames(window).some(k => /^(cdc_|\$cdc_|__webdriver|__selenium|__playwright|__puppeteer|__marionette|callPhantom|_phantom|domAutomation)/.test(k))
+    && !Object.getOwnPropertyNames(document).some(k => /^(\$cdc_|cdc_|\$wdc_)/.test(k));
+  r.noNewGlobals = Object.getOwnPropertyNames(window).filter(k => !start.has(k) && !['run', 'bad', 'clicks', 'keys', 'start', 'gl'].includes(k)).length === 0;
+  r.notHeadlessUA = !/Headless/i.test(navigator.userAgent);
+  r.hasPlugins = navigator.plugins.length > 0;                  // Firefox lists its PDF viewer
+  r.visible = document.visibilityState === 'visible';           // detectors pause or fail on hidden pages
+  r.windowHasSize = window.outerWidth > 0 && window.outerHeight > 0 && screen.width > 0;
+  r.hasLanguages = navigator.languages.length > 0;
+  r.clicksTrusted = clicks.every(Boolean);
+  r.keysTrusted = keys.every(Boolean);
+  for (const [k, v] of Object.entries(r)) if (!v) bad[k] = true;
+  const info = { webgl: gl, softwareGL: /llvmpipe|swiftshader|basic render|software|mesa offscreen/i.test(gl), hasFocus: document.hasFocus(), clicks: clicks.length, keys: keys.length };
+  out.textContent = JSON.stringify({ ok: Object.keys(bad).length === 0, failed: Object.keys(bad), info, current: r }, null, 1);
+}
+run(); setInterval(run, 300);
+</script>
