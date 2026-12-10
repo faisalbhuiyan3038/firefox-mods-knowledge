@@ -45,6 +45,7 @@ _template/          copy this to start a new mod
 | Mod | What it does |
 |---|---|
 | [page-transitions](mods/js/page-transitions/README.md) | New pages rise in; Back and Forward slide in from their side (WinUI 3 style) |
+| [tab-switch-transition](mods/js/tab-switch-transition/README.md) | Switching tabs slides the page in from that tab's side; new tabs rise in (WinUI 3 style) |
 | [back-forward-button](mods/js/back-forward-button/README.md) | Back and Forward arrows squeeze and bounce when pressed |
 | [context-menu-slide-down](mods/js/context-menu-slide-down/README.md) | Context menus slide into place |
 | [firefox-lock](mods/js/firefox-lock/README.md) | Password overlay at startup (a privacy screen) |
