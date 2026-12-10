@@ -2,9 +2,14 @@
 
 A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every layout (tabs on top, vertical tabs on the left or right), with auto-hide for everything, motion throughout, and 13 features borrowed from other browsers or invented here.
 
-**Tested on** Firefox 160.0.1 and Nightly 163.0a1 (Windows 11): 25 regression cases pass on Firefox 160.0.1 (Nightly last run with 24). See [Testing](#testing).
+| | |
+|---|---|
+| **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
+| **Tested on** | Firefox 161.0, Windows 11 (all 44 regression checks, headless); earlier Firefox 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
+| **License** | [MPL-2.0](LICENSE) |
 
-- **17 independent modules.** Each has its own switch, and none needs another. All are off after installation.
+- **18 independent modules.** Each has its own switch, and none needs another. All are off after installation.
 - **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
 - **Failure-isolated.** A module that breaks on a future Firefox is switched off and reported in the settings page, while the rest carry on.
 - **Update-friendly.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched; everything listens to events Firefox already fires.
@@ -94,6 +99,7 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 - `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
 - `node mods/kits/lumen/test/run.mjs stable|nightly` runs the regression cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, minimizing to its pill and auto-opening from a pinned tab, Lazy media leaving off-page captcha frames alone, the bookmarks-bar spacing, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
 - Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
+- Latest run: all 44 checks pass on Firefox 161.0, headless (`MOZ_HEADLESS=1`), and the unit tests pass.
 
 ## Credits and licences
 

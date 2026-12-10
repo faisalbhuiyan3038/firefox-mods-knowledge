@@ -1,0 +1,97 @@
+# Agent instructions
+
+Firefox customisation repo: CSS mods, uc.js scripts, multi-file "kits", `user.js` configs and docs. Nothing is built or packaged; files are copied into a Firefox profile (and, for the loader, into the Firefox install folder). Human-facing rules are in [CONTRIBUTING.md](CONTRIBUTING.md) and [README.md](README.md); this file covers what an agent needs to change the repo correctly.
+
+If the checkout also has a machine-specific instruction file (for example an untracked `CLAUDE.md` that says where commands must run), follow its environment rules. They take precedence over the commands' working directory as written here.
+
+## Repository map
+
+| Path | What it is | Key rule |
+|---|---|---|
+| `mods/css/<mod>/` | `userChrome.css` / `userContent.css` mods | No JS, no loader |
+| `mods/js/<mod>/` | uc.js scripts | Must run on the shared loader (fx-autoconfig script format) |
+| `mods/kits/<kit>/` | Multi-file profile setups: `lumen`, `vivaldifox`, `pip-fix` (PiP Plus), `devtools-skins` (Halo DevTools) | Own README, installer and test suite each |
+| `loader/` | The one shared autoconfig loader: `config.js`, `config-prefs.js`, `fmk/` (installed to `<profile>/chrome/fmk/`), installers, tests | Every kit and uc.js script depends on it |
+| `config/` | `user.js` snippets (`desktop/`, `android/`) | |
+| `forks/<browser>/` | Fork-specific material (Floorp) | |
+| `docs/` | `getting-started/`, `tips/`, `troubleshooting/`, `reference/` | Index every page in `docs/README.md` |
+| `tools/incognifox/` | MCP server that drives a real Firefox without automation mode (Node 20+, no dependencies) | Use it to test mods visually |
+| `_template/README.md` | Starting point for every new mod | |
+
+## Adding or changing a mod
+
+- Copy `_template/` into the right folder (table above). One mod per folder, kebab-case name that says what it does.
+- Fill in every README row, especially **Tested on** (Firefox version + OS, and in brackets how it was checked: live in the harness, selectors only, by hand). Update **Tested on** whenever you fix or re-verify a mod. Never claim a version you did not run.
+- READMEs follow `_template/README.md`: `# Name`, one plain description paragraph, the facts table, then Install / Options / Known issues / Changes. Link mods in **Requires** and **Conflicts** rows (`../<id>/README.md`). When you fix a bug, add a dated **Changes** entry saying what was broken and what it does now.
+- Add a catalog row to the root `README.md` for a new mod; link new docs pages from `docs/README.md`.
+- Keep mods self-contained: assets and helpers live in the mod folder and are referenced by relative path.
+- No binaries (zips, exes, minified bundles not built from source here), no absolute paths from your machine, no tokens. Use placeholders like `<profile>`.
+- Credit adapted work: name the author, link the source, check the licence allows sharing. Mods by the repo owner are credited as `[faisalbhuiyan3038](https://github.com/faisalbhuiyan3038)` in Author rows. Do not edit the copyright line in `LICENSE`.
+- Add `screenshot.png` (under 1 MB) for visual changes.
+- Docs: troubleshooting pages are written as **Symptom → Cause → Fix**; each page states the Firefox version it was checked on.
+- `userContent.css` styles every web page too. Scope DevTools or `about:` page CSS with `@-moz-document` (see `docs/troubleshooting/websites-styled-by-usercontent.md`).
+
+## Privileged JS: loader and kits
+
+Read [loader/README.md](loader/README.md) before touching `loader/`, a kit's `boot.sys.mjs`, or any uc.js script.
+
+- uc.js scripts use fx-autoconfig headers (`@include`, `@exclude`, `@onlyonce`, `@loadOrder`, `@backgroundmodule`, …). Unsupported: `@startup`, `@shutdown`, `@stylemode`, `.uc.css`, `@WindowActor`. Only the `UC_API` subset listed in the loader README exists.
+- Kits must not ship their own `config.js` or loader logic. A kit is `<profile>/chrome/<kit>/` with a `chrome.manifest` whose package name equals the folder name, plus `boot.sys.mjs`. Use `createKit` from `chrome://fmk/content/kit.sys.mjs` for switchable features. Options are documented in `loader/fmk/kit.sys.mjs`, helpers in `loader/fmk/scope.sys.mjs`.
+- In `createKit` features, register every side effect on `scope` (`scope.listen`, `scope.node`, `scope.attr`, `scope.nativePref`, `scope.add`) so turning the feature off undoes it. The VivaldiFox suite asserts that nothing is left behind.
+- `loader/config.js`: keep every line inside `try`, and do not use `console` there. Any uncaught error stops Firefox from starting. Save as UTF-8 without BOM; the file must start with `//`.
+- Do not use runtime-registered JSWindowActors (Firefox 159+ refuses them). Kits reach page content through frame scripts; VivaldiFox isolates this in `core/content.sys.mjs`.
+- VivaldiFox's design rules are in the "Update resilience" section of [its README](mods/kits/vivaldifox/README.md). Follow them when adding features to it or to Lumen: native first, no hard-coded module URLs, own elements instead of patched ones, no rewriting of `<key>` elements.
+
+## Generated files
+
+- `mods/kits/pip-fix/userscript/pipplus-subtitles.user.js` is generated. Edit `profile/chrome/pipplus/content/subtitle-core.js` or `userscript/glue.js`, then run `node tools/build-userscript.mjs` from `mods/kits/pip-fix/`.
+- `.test/`, `test/screenshots/` and `node_modules/` are git-ignored outputs. Never commit them.
+
+## Testing
+
+There is no CI and no package-level test script; choose checks by what you changed. All need Node 20+ (Halo uses Python).
+
+Real-browser suites run in a **private Firefox copy**, never the user's install or profile. Create it once per channel (about 0.5 GB, git-ignored):
+
+```sh
+node mods/kits/vivaldifox/test/fx.mjs setup stable      # or nightly; add --from <folder> if not auto-found
+```
+
+| Changed | Run (from repo root unless noted) |
+|---|---|
+| `loader/` or anything in `mods/js/` | `node loader/test/run.mjs stable` (header rules, load order, failure isolation, UC_API, every `mods/js/` script, fx-autoconfig hand-off) |
+| Lumen pure helpers | `node mods/kits/lumen/test/unit.test.mjs` (no browser) |
+| Lumen | `node mods/kits/lumen/test/run.mjs stable` |
+| VivaldiFox | from `mods/kits/vivaldifox/`: `node test/fx.mjs start stable`, then `node test/run.mjs [<case>] [--all-on]`, then `node test/fx.mjs stop` |
+| PiP Plus | from `mods/kits/pip-fix/`: `node test/serve.mjs` (fixture server on :8811), then `node test/run.mjs stable` |
+| Halo DevTools | from `mods/kits/devtools-skins/`: `python -I test/harness.py --geckodriver <path>`. This overwrites the clipboard |
+| CSS mods, docs, config | No suite. Check in a fresh profile or with incognifox (below) |
+
+- Each kit README's **Testing** section describes its suite and the last recorded result. Update that line if you re-run it.
+- PiP Plus has its own `test/fx.mjs` and looks for the private copy in `mods/kits/pip-fix/.test/fx-stable`, not VivaldiFox's. A directory junction to `mods/kits/vivaldifox/.test/fx-stable` avoids a second 0.5 GB copy. It uses Marionette port 7830; the other suites use 2829, so don't run two suites at once.
+- Halo's harness needs a real `geckodriver.exe` (`--geckodriver <path>`) and defaults to the installed Firefox; pass `--firefox` to use the private copy instead.
+- **No desktop session (SSH, a service, CI):** Firefox can't get a graphics device there and exits at startup, which the harness reports as Marionette `ECONNRESET`. Set `MOZ_HEADLESS=1` and every suite runs. Headless can't show native menus or move OS focus between windows, so `extensions.stickyPopups`' last step (stock behaviour on focus loss) fails there, and PiP Plus' caption-element detection may fall back to the subtitle file. Note headless runs as such in README results.
+- A uc.js mod has no suite of its own beyond `loader/test/run.mjs`, which only proves it loads. To check that it works, drive it in the private copy through Marionette (see how `loader/test/run.mjs` and `mods/kits/lumen/test/run.mjs` use `FX_KIT` and `FX_CHROME` with `vivaldifox/test/fx.mjs`) or with incognifox, and verify the behaviour, not just the absence of errors.
+
+### Testing with incognifox
+
+For visual or interaction checks, use the `incognifox` MCP server ([tools/incognifox/README.md](tools/incognifox/README.md) is written for agents). Key points:
+
+- Prefer real input paths (`hold_ms`, `os: true`, right-click with `os: true`) and `screen_capture` for native menus, translucency and backdrop effects. Synthetic events and `screenshot` hide those bugs.
+- Never point `INCOGNIFOX_PROFILE` at a personal profile, and never install the loader into the real Firefox install for testing; use a private copy via `INCOGNIFOX_BINARY`.
+- If a site's bot challenge blocks it, stop and tell the user. Do not try to bypass it.
+
+## Kit working notes
+
+- `mods/kits/lumen/TASKS.md` and `mods/kits/vivaldifox/TASKS.md` track work (`[x]` done and tested in real Firefox, `[!]` done with a README-recorded limitation, `[ ]` open). Update them when you finish or change a tracked item; record limitations in the kit README's known-limits section.
+- Lumen design history is in `mods/kits/lumen/docs/01-…05-*.md`; visual references in `docs/results/`.
+- Licences: VivaldiFox and Lumen are MPL-2.0 (own `LICENSE`); bundled fonts are OFL with licence files beside them; the rest is MIT.
+
+## Safety
+
+- Installers (`loader/install.*`, `mods/kits/*/install*`) modify the Firefox install folder and a profile. Run them only when the user asks, against the profile they name.
+- Do not edit or delete anything in a user's real Firefox profile or install unless asked.
+
+## Commits
+
+Commits use Conventional Commits with the kit as scope, e.g. `feat(lumen): …`, `fix(vivaldifox): …`, `fix: …` for repo-wide changes. Commit only when asked.

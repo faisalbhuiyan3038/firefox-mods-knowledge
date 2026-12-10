@@ -21,7 +21,9 @@ user_pref("nglayout.initialpaint.delay", 125);
 
 //devtools themes
 user_pref("uc.devtools.theme.ayu.enabled", false);
+user_pref("uc.devtools.theme.cyberpunk2077.enabled", false);
 user_pref("uc.devtools.theme.dracula.enabled", false);
+user_pref("uc.devtools.theme.lws.enabled", false);
 user_pref("uc.devtools.theme.one-monokai.enabled", false);
 user_pref("uc.devtools.theme.onedark-pro.enabled", false);
 user_pref("uc.devtools.theme.synthwave.enabled", false);

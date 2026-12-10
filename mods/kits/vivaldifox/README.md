@@ -2,12 +2,19 @@
 
 Vivaldi's features for Firefox, as 60 independent toggles.
 
+| | |
+|---|---|
+| **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
+| **Tested on** | Firefox 161.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 159.0.1 and Nightly 162.0a1 |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
+| **License** | [MPL-2.0](LICENSE) |
+
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
 - **Independent.** Every feature has its own switch and none needs another. All are off after installation.
 - **Live.** Toggling a feature takes effect immediately, with no restart, and turning it off removes everything it added.
 - **Failure-isolated.** A feature that breaks on a future Firefox is switched off and reported in the settings page; the other features and the browser carry on.
-- **Tested.** 53 automated cases run inside real Firefox **159.0.1** and Nightly **162.0a1**, each feature alone and all together. See [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
+- **Tested.** 78 automated cases run inside a real Firefox, each feature alone and all together. See [Testing](#testing) and [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
 
 > **Security note.** Most features need privileged browser code, loaded through Firefox's autoconfig mechanism (the same one used by fx-autoconfig and enterprise deployments). That code runs with full browser privileges. Read it before you install it, as you would any userChrome script. A [CSS-only mode](#css-only-mode) with no privileged code is included for a small subset.
 
@@ -28,11 +35,12 @@ Two things are installed:
 | What | Where | Needs admin |
 |---|---|---|
 | The mod | `<profile>/chrome/vivaldifox/` | no |
-| A 20-line autoconfig hook | `<firefox>/config.js` and `<firefox>/defaults/pref/` | yes, if Firefox is under Program Files or `/usr` |
+| The repo's [shared loader](../../../loader/README.md) | `<profile>/chrome/fmk/` | no |
+| Its small autoconfig hook | `<firefox>/config.js` and `<firefox>/defaults/pref/` | yes, if Firefox is under Program Files or `/usr` |
 
-The hook only tells Firefox to load the mod from your profile. It never changes between mod versions.
+The hook only tells Firefox to start the loader from your profile, and it never changes between versions. The same loader also runs Lumen, PiP Plus, Halo DevTools and uc.js scripts, so installing several kits installs it once.
 
-**If you already use another loader** (fx-autoconfig, Sine, an enterprise config): the installer detects it, backs up its `config.js`, and appends the VivaldiFox block between marker comments. Nothing is overwritten.
+**If you already use another loader** (fx-autoconfig, Sine, an enterprise config): the installer detects it, backs up its `config.js` as `config.js.fmk-backup`, and appends the loader's block between `// >>> fmk-loader-begin` and `// <<< fmk-loader-end`. Nothing is overwritten.
 
 ### Windows (stable or Nightly)
 
@@ -59,9 +67,10 @@ install/install.sh --firefox /Applications/Firefox.app/Contents/Resources --prof
 ### By hand
 
 1. Copy `profile/chrome/vivaldifox/` to `<profile>/chrome/vivaldifox/`.
-2. Copy the repo's shared loader [`loader/config.js`](../../../loader/config.js) to the Firefox application folder (or append its block to your existing `config.js`).
-3. Copy [`loader/config-prefs.js`](../../../loader/config-prefs.js) to `<firefox>/defaults/pref/`.
-4. Delete `<profile>/startupCache` (and the same folder under the local/cache profile path), then start Firefox.
+2. Copy the repo's [`loader/fmk/`](../../../loader/fmk/) to `<profile>/chrome/fmk/`. VivaldiFox boots from it, so without it nothing loads.
+3. Copy [`loader/config.js`](../../../loader/config.js) to the Firefox application folder (or append everything from its `fmk-loader-begin` line through `fmk-loader-end` to your existing `config.js`).
+4. Copy [`loader/config-prefs.js`](../../../loader/config-prefs.js) to `<firefox>/defaults/pref/`.
+5. Delete `<profile>/startupCache` (and the same folder under the local/cache profile path), then start Firefox.
 
 ### First run
 
@@ -85,7 +94,7 @@ None that you must set yourself. The hook sets `general.config.filename`, `gener
 install/install.sh --firefox <dir> --profile <dir> --uninstall
 ```
 
-This removes the mod and its block from `config.js` (another loader's code in the same file is kept). Your notes, sessions and workspaces stay in `<profile>/vivaldifox-data/`; delete that folder and reset the `vivaldifox.*` prefs in `about:config` for a complete removal. Speed Dial and Reading List items are ordinary bookmarks and stay too.
+This removes the mod. The shared loader stays, because other kits may use it; on its own it does nothing. To remove it too, run [`loader/install.ps1`](../../../loader/README.md#remove) with `-Uninstall`, which takes its block out of `config.js` and keeps any other loader's code. Your notes, sessions and workspaces stay in `<profile>/vivaldifox-data/`; delete that folder and reset the `vivaldifox.*` prefs in `about:config` for a complete removal. Speed Dial and Reading List items are ordinary bookmarks and stay too.
 
 ## CSS-only mode
 
@@ -377,6 +386,8 @@ node test/fx.mjs stop
 ```
 
 `setup` copies an installed Firefox into `.test/fx-<channel>` (git-ignored, about 0.5 GB); the copy receives the autoconfig hook, so the harness never touches your real installation or profile. Cases can drive real pointer input (`mouseAt`, `hover`, which go through the same EventUtils code as WebDriver actions, without moving your cursor), and load files from `test/fixtures/` (e.g. a probe extension for popup sizing). For each case the runner enables only that feature, checks it reports running, drives it inside the browser, disables it, and then asserts that no `vfx-*` node, root attribute, CSS variable or window property remains and that the mod logged no console error.
+
+**Latest run:** 77/78 on Firefox 161.0, each feature alone, headless (`MOZ_HEADLESS=1`). The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off: it needs a real switch of window focus, which a headless browser can't make. Every step of the feature itself passed. Run that case in a desktop session to see it pass.
 
 ## Credits and licences
 

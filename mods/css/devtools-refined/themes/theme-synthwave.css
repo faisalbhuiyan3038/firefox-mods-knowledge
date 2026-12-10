@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: Synthwave
    Neon-drenched 80s retrofuturism. Dark only — no light variant.
@@ -161,4 +163,5 @@
    /* --status-code-color-redirect-or-cache: #0077cc !important; */
    --status-code-color-4xx: #e65100 !important;
    --status-code-color-5xx: #c2185b !important;
+}
 }

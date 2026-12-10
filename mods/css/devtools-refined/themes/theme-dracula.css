@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: Dracula
    Based on the official Dracula palette by Zeno Rocha.
@@ -174,4 +176,5 @@
    --status-code-color-2xx: #277a3a !important;
    --status-code-color-4xx: #c97b2a !important;
    --status-code-color-5xx: #cc3333 !important;
+}
 }

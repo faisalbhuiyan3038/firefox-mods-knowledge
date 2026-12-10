@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: Cyberpunk 2077
    A high-contrast, neon-drenched theme based on the 2077 palette.
@@ -80,4 +82,5 @@
   --theme-body-background: #f0f2f5 !important;
   --theme-body-color: #030d22 !important;
   /* Note: 2077 is inherently a dark theme; light mode uses system defaults */
+}
 }

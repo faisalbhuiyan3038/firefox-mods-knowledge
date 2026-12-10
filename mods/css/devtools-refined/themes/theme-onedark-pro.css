@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: One Dark Pro (Source-Accurate)
    Extracted from VS Code JSON definition
@@ -126,4 +128,5 @@
    --theme-body-background: #ffffff !important;
    --theme-sidebar-background: #f6f8fa !important;
    --theme-body-color: #24292e !important;
+}
 }

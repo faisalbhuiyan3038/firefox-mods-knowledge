@@ -1,12 +1,13 @@
-// firefox-lock.uc.js — Firefox Lock Mod (RAM Only / No Crash)
-// Version: 1.0
-// Compatible with: fx-autoconfig, xiaoxiaoflood/firefox-scripts, or any uc.js loader
+// ==UserScript==
+// @name           Firefox Lock
+// @description    A password overlay covers Firefox at startup until you unlock it.
+// @author         faisalbhuiyan3038
+// @version        1.1
+// @include        main
+// ==/UserScript==
 //
-// INSTALL:
-//   1. Install a uc.js loader (recommended: https://github.com/MrOtherGuy/fx-autoconfig)
-//   2. Drop this file into: <Firefox Profile>/chrome/JS/
-//   3. Change the PASSWORD below.
-//   4. Restart Firefox — every new window will lock until unlocked.
+// INSTALL: put this file in <profile>/chrome/JS/ (needs the repo's shared loader or
+// fx-autoconfig), change FF_LOCK_PASSWORD below, restart Firefox.
 //
 // HOW IT WORKS:
 //   - Runs at browser startup via the uc.js loader
@@ -216,12 +217,21 @@ const FF_LOCKOUT_MS      = 30_000;
       e.preventDefault();
     }
 
+    // Editing shortcuts that stay usable in the password field (paste a password, select, undo).
+    const FIELD_SHORTCUTS = new Set(["a", "c", "v", "x", "z", "y"]);
+
     function keyBlock(e) {
       if (!locked) return;
-      if (overlay.contains(e.target)) return;
       // Always allow DevTools hotkeys so you can debug if needed
       if (e.key === "F12") return;
       if (e.ctrlKey && e.shiftKey && (e.key === "I" || e.key === "J")) return;
+      if (overlay.contains(e.target)) {
+        // Typing in the field is fine, but browser shortcuts (Ctrl+T, Ctrl+L, Alt+Home, F5…)
+        // must not reach Firefox just because the field has focus.
+        const modified = e.ctrlKey || e.metaKey || e.altKey;
+        if (!modified && !/^F\d+$/.test(e.key)) return;
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && FIELD_SHORTCUTS.has(e.key.toLowerCase())) return;
+      }
       e.stopImmediatePropagation();
       e.preventDefault();
     }

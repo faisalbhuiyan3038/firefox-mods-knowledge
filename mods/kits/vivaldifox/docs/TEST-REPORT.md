@@ -1,8 +1,16 @@
 # VivaldiFox test report
 
-Date: 2026-11-10 · Platform: Windows 11 Pro (10.0.26200), x64
+## Latest run
+
+Date: 2026-12-10 · Platform: Windows 11 Pro (build 26300), x64 · Firefox 161.0 (build 20261118180411), headless (`MOZ_HEADLESS=1`), each feature enabled alone: **77/78**.
+
+The one failure is the final step of `extensions.stickyPopups`. With the feature switched off, it checks that Firefox's *own* popup closes when another window takes focus. A headless browser can't move OS focus between windows, so that step times out. Every step of the feature itself passed. The all-together run and Nightly were not repeated.
+
+The rest of this report is the full run of 2026-11-10.
 
 ## Summary
+
+Date: 2026-11-10 · Platform: Windows 11 Pro (10.0.26200), x64
 
 | Build | Mode | Result |
 |---|---|---|
@@ -68,6 +76,91 @@ All runs passed.
 - **The user's real installation.** Nothing was installed into `C:\Program Files\Mozilla Firefox`.
 
 ## Raw results
+
+### Firefox 161.0 (build 20261118180411) – each feature enabled alone
+
+| Case | Result | Notes |
+|---|---|---|
+| `capture` | PASS | full page 1366x3000, visible 1366x683 written as PNG; clipboard has image |
+| `core.masterSwitch` | PASS | master switch stops and restores the selected features without touching their own prefs |
+| `core.options` | PASS | 60 features listed; toggles and options write prefs live; bad JSON rejected |
+| `core.resilience` | PASS | corrupt prefs, unknown/missing commands, new windows and module lookup all degrade safely |
+| `diagnostics.doctor` | PASS | failed feature and late error listed; red dot, panel and report |
+| `extensions.siteRules` | PASS | content scripts, webRequest and DNR gated per site; frames, page rules and feature off verified |
+| `extensions.siteRules.finder` | PASS | culprit found, saved, outside-cause, cancel and close paths verified |
+| `extensions.stickyPopups` | **FAIL** | {"d":"Error: timeout waiting for off: focus loss closes the popup as stock Firefox does\nwaitFor@[System Principal]:14:37\n","e":[],"r":[]} |
+| `extensions.toggle` | PASS | all, selected, user-disabled and feature-off paths verified |
+| `input.chains` | PASS | example chain ran its steps in order |
+| `input.gestures` | PASS | stroke D recognized over content -> new tab; trail drawn/removed; context menu suppressed |
+| `input.rocker` | PASS | rocker back and forward both navigate |
+| `input.selectionSearch` | PASS | native pref applied |
+| `input.shortcuts` | PASS | combo normalized and ran newTab; unknown/unmapped keys left alone |
+| `input.singleKey` | PASS | single key works on page, suppressed in page inputs (IME state) and in the address bar |
+| `input.spatialNav` | PASS | focus moved a->b->d->c->a geometrically; text inputs left alone |
+| `look.accent` | PASS | theme-color (red) and favicon (green) both tint the tab bar; cleared on blank page |
+| `look.autohide` | PASS | toolbars slide away (page top 84px -> ~4px) and return with Ctrl+F11 |
+| `look.autohide.vertical` | PASS | UI hide also hides vertical tabs; edge reveal; restored on show |
+| `look.background` | PASS | image painted on the window; toolbox transparent; nav bar translucent (color(srgb 0.109804 0.105882 0.133333 / 0.4)) |
+| `look.background.vertical` | PASS | body transparent; translucent selected tab; opaque image-backed overlay sidebar |
+| `look.menuButton` | PASS | 8 native menus lent to the button popup and returned intact |
+| `look.rounding` | PASS | tabs and address field use the configured 12px radius |
+| `look.themeSchedule` | PASS | schedule maths correct; light theme applied by schedule and previous theme restored |
+| `look.uiZoom` | PASS | interface at 125% (dpr 1.25), page content unchanged (dpr 1) |
+| `look.uiZoom.popup` | PASS | gap -0.1 x -0.1 device px at 110 % |
+| `nav.addressTitle` | PASS | domain button + centred title while idle; real address on focus; domain click opens the origin |
+| `nav.bottom` | PASS | nav bar at the bottom; results list opens upwards and stays on screen |
+| `nav.fastForward` | PASS | rel=next followed (content bridge works), URL guessing correct, rewind returned to first page |
+| `nav.progress` | PASS | progress shown during load and cleared afterwards |
+| `nav.progress.colors` | PASS | steps: 10.0% 100.0% 30.0% 90.0% |
+| `nav.qr` | PASS | QR panel rendered (246px), finder pattern present |
+| `page.actions` | PASS | grayscale re-applied on navigation (pixel 54,54,54), cleared back to 255,0,0 |
+| `page.breakMode` | PASS | overlay covers the window and click resumes |
+| `page.easyFiles` | PASS | download offered at a trusted click; picking it fills input.files |
+| `page.imageToggle` | PASS | pref toggled to block, icon updated, original value restored on disable |
+| `panels.downloads` | PASS | live download appears, completes and disappears in the panel |
+| `panels.floating` | PASS | open panel overlays the page; page width unchanged |
+| `panels.notes` | PASS | panel opens beside the page; notes add/edit/persist/delete; markdown safe; selection -> note |
+| `panels.notes.autohide` | PASS | panel bar auto-hide and show/hide toggle |
+| `panels.readingList` | PASS | page saved as bookmark in 'Reading List', listed, marked read, removed |
+| `panels.web` | PASS | site loads in an out-of-process panel browser with mobile UA; list edits apply live |
+| `quickCommands` | PASS | F2 opens; finds tabs and commands; Enter runs; Esc closes |
+| `quickCommands.sources` | PASS | calculator, @keyword search, settings, feature toggles, devtools toggle |
+| `startpage` | PASS | new tab + home overridden; tiles from 'Speed Dial' bookmarks with groups; bookmarks/history sections; restored on disable |
+| `statusbar` | PASS | bottom toolbar present, accepts Firefox's own buttons |
+| `statusbar.combined` | PASS | page > address bar > tab bar > stack row > status bar, regardless of enable order |
+| `statusbar.linkText` | PASS | hover text mirrored into the toolbar item; native overlay restored when item is removed |
+| `tabs.appearance` | PASS | close buttons hidden; unread dot on background tab |
+| `tabs.appearance.vertical` | PASS | raised selected tab; pinned grid; page x 50 stable under Firefox expand-on-hover |
+| `tabs.clickBehaviors` | PASS | native prefs applied; click on active tab returned to previous tab |
+| `tabs.cycler` | PASS | native pref overridden on default branch only |
+| `tabs.groupTools` | PASS | parser, folder -> group, paste offer |
+| `tabs.heat` | PASS | 3 h idle tab fades to .72 with a 3h label, selected tab untouched |
+| `tabs.hibernate` | PASS | background tab unloaded, active tab kept |
+| `tabs.hoverPreview` | PASS | native prefs applied |
+| `tabs.muteOthers` | PASS | other tabs muted, active left alone, unmute restores |
+| `tabs.periodicReload` | PASS | tab reloaded on a 1 s interval, then stopped |
+| `tabs.position` | PASS | tab bar under the page, window controls moved to nav bar, tabs functional, restored on disable |
+| `tabs.position.left` | PASS | native vertical tabs engaged on the left and reverted on disable |
+| `tabs.rename` | PASS | custom title set, survives navigation, clears back to page title |
+| `tabs.sessions` | PASS | session saved to disk, reopened here and in a new window, deleted |
+| `tabs.sidebarAutohide` | PASS | hidden; edge reveal over the page (page still); delayed hide; kept open by its menu; Esc; Ctrl+Alt+S and the sidebar button pin/unpin |
+| `tabs.sidebarAutohide.strip` | PASS | strip 50px; hover unclips over the page without moving it or reflowing titles; collapses on leave |
+| `tabs.sidebarAutohide.takeover` | PASS | expand-on-hover suspended while on, restored when off; pref untouched |
+| `tabs.tiling` | PASS | two tabs tiled side by side via native Split View, then untiled |
+| `tabs.trash` | PASS | closed tab listed and restored from the trash menu |
+| `tabs.tree` | PASS | indent by opener, collapse/badge, expand on select, re-parent on close, off with horizontal tabs |
+| `tabs.twoLevel` | PASS | second row lists/switches/extends the active stack; stacks stay folded; label click activates |
+| `tabs.workspaceSlide` | PASS | overlay with name and position on each switch |
+| `tabs.workspaceThemes` | PASS | theme per workspace, base restored on switch and on disable, menu entry present |
+| `tabs.workspaces` | PASS | create/switch/move/restore/delete workspaces: tabs only hidden and shown; closing a workspace's last tab keeps the window |
+| `tabs.workspaces.groups` | PASS | groups hidden outside their workspace; group move; join adopts; leaving ungroups |
+| `tabs.workspaces.tools` | PASS | switch event, title prefix, Alt+` and workspaces.last, idle workspace unloaded |
+| `tabs.workspaces.wheel` | PASS | wheel switches workspaces with a cooldown |
+| `widgets.clock` | PASS | clock ticks with seconds; 2 s countdown fired the alarm |
+| `widgets.zoom` | PASS | slider sets zoom to 150%; label follows reset to 100% |
+| `zoom.perTab` | PASS | native pref applied |
+
+**77/78 passed.**
 
 ### Firefox 159.0.1 (build 20261102144711) – each feature enabled alone
 

@@ -2,7 +2,12 @@
 
 A full redesign of the Firefox DevTools with **five switchable looks**. Pick one with a single `about:config` pref. Every other part of the theme is also a pref, and every change applies live, with no restart. A small privileged JS module adds UI mods on top.
 
-Tested on Firefox 160 (Windows) with the real browser. See [Testing](#testing).
+| | |
+|---|---|
+| **Type** | kit (CSS in `userContent.css`, plus an optional privileged JS module on the [shared loader](../../../loader/README.md)) |
+| **Tested on** | Firefox 161, Windows 11 (145 checks with the real browser, see [Testing](#testing)) |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
+| **Conflicts** | [DevTools Refined](../../css/devtools-refined/README.md): both restyle the same DevTools parts |
 
 ## Presets
 

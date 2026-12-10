@@ -1,0 +1,36 @@
+# Page Transitions
+
+WinUI 3 style page transitions: a new page rises into place, Back slides it in from the left and Forward from the right.
+
+| | |
+|---|---|
+| **Type** | uc.js |
+| **Tested on** | Firefox 161.0, Windows 11 (live: new page, Back, Forward, same-page Back, reload, both styles, reduced motion) |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
+
+## Install
+
+1. Set up the repo's [shared loader](../../../loader/README.md) once (it runs uc.js scripts; fx-autoconfig works too).
+2. Copy `page-transitions.uc.js` into `<profile>/chrome/JS/`.
+3. Restart Firefox. If it doesn't load, clear the startup cache (`about:support` → **Clear startup cache**).
+
+## Options
+
+`uc.page-transitions.style` in `about:config` (String, applies live):
+
+| Value | Effect |
+|---|---|
+| `entrance` (default, or no pref) | The new page slides in |
+| `connected` | A snapshot of the old page also slides out the other way |
+
+## Known issues
+
+- Switching tabs isn't animated.
+- Reloads and in-page jumps (anchors, single-page apps adding history) aren't animated; their Back and Forward are.
+- The animation starts when the navigation commits, so a slow page can finish sliding in before it has painted.
+- `connected` skips the old page when its snapshot isn't ready within 120 ms.
+- Does nothing with reduced motion on.
+
+## Changes
+
+- **2026-12:** replaces `firefox-page-transitions` and `firefox-connected-page-transitions`. Their READMEs promised Back/Forward transitions, but they only animated switching tabs, and quick switches slid the wrong way. This is a port of the Vivaldi repo's Page Transitions mod: it follows navigation, and the connected look is now the `connected` style.
