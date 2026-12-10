@@ -8,6 +8,8 @@ Swaps the tab loading animation for a classic throbber. Pick **one** file: `chro
 | **Tested on** | Firefox 161.0, Windows 11 (every selector checked against a loading tab in the live browser UI) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) (throbber art, except `chrome_tab_throbber.css`) |
 
+![Tab Throbbers](screenshot.png)
+
 | File | Looks like |
 |---|---|
 | `chrome_tab_throbber.css` | Chrome: a spinning ring in your accent colour, and the site icon grows back in when the page has loaded |
@@ -40,3 +42,7 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 - The image throbbers are animated PNGs, so they keep moving with reduced motion on.
 - The `.tab-throbber-fallback` rules in the image files target an element Firefox no longer has. They do nothing and are kept to stay close to upstream.
+
+## Changes
+
+- **2026-12:** `chrome_tab_throbber.css` showed no spinner, only the shrunken site icon. Its spinner took its colour from `context-fill`, which Firefox only allows for its own `chrome://` images; from the profile's chrome folder the ring was drawn without colour. The spinner is now a mask over your accent colour.

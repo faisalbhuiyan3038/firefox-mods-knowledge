@@ -10,7 +10,7 @@ Thanks for helping! A one-line tip and a whole new kit are equally welcome.
    - `mods/kits/<kit-name>/` for multi-file setups with their own installer
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
-3. Add a screenshot or GIF (`screenshot.png`, under 1 MB) for anything visual. The installer page shows it on the mod's card.
+3. Add a screenshot or GIF (`screenshot.png`, under 1 MB, ideally 1280×720) for anything visual, and show it under the README's facts table. The installer page shows it on the mod's card. [dev/screenshots](dev/screenshots/README.md) can take it for you in a throwaway Firefox.
 4. Add a row to the catalog in the root [README](README.md).
 5. Run `python tools/installer/lint_mods.py`. It must say *All READMEs follow the pattern*.
 

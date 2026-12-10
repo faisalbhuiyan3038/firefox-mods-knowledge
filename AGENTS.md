@@ -18,6 +18,7 @@ If the checkout also has a machine-specific instruction file (for example an unt
 | `tools/incognifox/` | MCP server that drives a real Firefox without automation mode (Node 20+, no dependencies) | Use it to test mods visually; rules in its `AGENTS.md` |
 | `tools/installer/` | The installer: stdlib-only Python 3.8+ (`firefox_mods.py`: CLI, apply/remove, the loader's hook), the local page (`webui.py`, `ui/`), `lint_mods.py`, `smoke_test.py`, `test-page.mjs` | Reads mods from their READMEs; see its `README.md` |
 | `install.ps1`, `install.sh` | One-line installers: download the repo, find or fetch Python, run `firefox_mods.py ui` | |
+| `dev/screenshots/` | Takes the mods' `screenshot.png` and the installer pictures in `docs/images/` | Look at every picture before installing it; no personal data (read its `README.md`) |
 | `_template/README.md` | Starting point for every new mod | |
 
 ## Adding or changing a mod

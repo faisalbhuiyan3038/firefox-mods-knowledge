@@ -9,6 +9,8 @@ A colour theme for Firefox DevTools (Ayu, Cyberpunk 2077, Dracula, LWS, One Mono
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **Conflicts** | [Halo DevTools](../../kits/devtools-skins/README.md): both restyle the same DevTools parts |
 
+![DevTools Refined](screenshot.png)
+
 Want a bigger DevTools overhaul with a settings page? See the Halo DevTools kit.
 
 ## Install

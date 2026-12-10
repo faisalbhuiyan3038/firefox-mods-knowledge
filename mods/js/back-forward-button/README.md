@@ -8,6 +8,8 @@ Pressing Back or Forward squeezes its arrow and bounces it back to size.
 | **Tested on** | Firefox 161.0, Windows 11 (live: the arrow animates on press, a disabled button doesn't) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![Back/Forward Button Animation](screenshot.png)
+
 ## Install
 
 The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:

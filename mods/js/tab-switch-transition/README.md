@@ -8,6 +8,8 @@ WinUI 3 style tab switching: the page slides in from the side of the tab you pic
 | **Tested on** | Firefox 161.0, Windows 11 (live: new tab, both directions, quick switches, closing the selected or the last tab, both styles, reduced motion, together with Page Transitions) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![Tab Switch Transition](screenshot.png)
+
 It pairs with [Page Transitions](../page-transitions/README.md), which animates Back and Forward. Either works without the other.
 
 ## Install

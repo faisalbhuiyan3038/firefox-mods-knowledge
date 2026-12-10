@@ -8,6 +8,8 @@ Shorter tabs with less space between them. Use either file, or both.
 | **Tested on** | Firefox 161.0, Windows 11 (every selector checked against the live browser UI) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) |
 
+![Compact Tabs](screenshot.png)
+
 | File | What it does |
 |---|---|
 | `default_tabs_reduce_height.css` | Tabs are 29px tall (36px with touch density; compact density keeps Firefox's own height) |

@@ -18,6 +18,8 @@ irm https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge/m
 curl -fsSL https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge/main/install.sh | sh
 ```
 
+![The Firefox Mods page: pick your Firefox and profile, switch mods on, press Apply](docs/images/installer-page.png)
+
 Then:
 
 1. Check **Your Firefox** and **Profile** at the top (the page picks the profile Firefox opens by default).

@@ -51,13 +51,20 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 ## Using the page
 
+![The Firefox Mods page](../images/installer-page.png)
+
 - **Your Firefox** at the top shows the Firefox it found. If you have more than one (say, Firefox and Nightly), pick one from the list.
 - **Profile** is the Firefox profile the mods go into. The page picks the one that Firefox opens by default (marked *this Firefox's own*). Mods are per profile: another profile stays untouched.
 - **Features** are uc.js mods that add things to Firefox. **Kits** are bigger packages, such as Lumen and VivaldiFox. **Look tweaks** are small visual changes in CSS, the safest kind.
 - Flip a switch to turn a mod on. A mod with several styles (Tab Throbbers, DevTools Refined…) has a **Style** list on its card.
 - Two mods that change the same parts of Firefox (DevTools Refined and Halo DevTools) can't be on together. The page asks which one you want.
 - **Read more** opens the mod's full description, with its settings and known issues.
+
+![A mod's details](../images/installer-details.png)
+
 - Press **Apply** in the bar at the bottom. When it says **Done!**, restart Firefox: close every Firefox window, then open it again. Firefox can stay open while you apply.
+
+![Done](../images/installer-done.png)
 
 If you installed mods from this collection by hand before, the page finds them in the profile and shows them switched on. **Apply** takes them over and updates them.
 

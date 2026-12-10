@@ -11,13 +11,16 @@
 
   // Configuration
   const ANIMATION_DURATION = 183; // ms for the ring to catch up with a new value
-  const CANVAS_SIZE = 40; // Size of the canvas (scaled down in display)
+  // The canvas fills Firefox's 20px progress box (which clips anything larger) and is drawn at
+  // twice that size, so the units below are 1/40 of the box: 20 is its centre-to-edge distance.
+  const CANVAS_SIZE = 40;
 
   // ===== ADJUSTABLE PARAMETERS =====
   // You can manually edit these values to adjust the ring appearance
-  const RING_WIDTH = 3; // Width of the progress ring
-  const INNER_RADIUS = 2; // Inner radius of the mask (DECREASE to make ring LARGER)
-  const CANVAS_SCALE = 1.4; // Scale of the canvas (INCREASE to make everything LARGER)
+  const RING_RADIUS = 12; // Radius of the ring's centre line (Firefox's own outline sits at about 17-19)
+  const RING_WIDTH = 6; // Width of the progress ring
+  const INNER_RADIUS = 2; // Inner radius of the mask (a hole in the middle)
+  const CANVAS_SCALE = 1; // Scale of the whole drawing (above 1 gets cut off at the box's edge)
   const POSITION_OFFSET_X = 0; // Horizontal position adjustment (negative moves left)
   const POSITION_OFFSET_Y = 0; // Vertical position adjustment (negative moves up)
   // ===================================
@@ -83,8 +86,9 @@
     canvasElement.height = CANVAS_SIZE;
     canvasElement.id = 'download-progress-canvas';
     canvasElement.style.cssText = `
-      width: 20px !important;
-      height: 20px !important;
+      width: 100% !important;
+      height: 100% !important;
+      flex: none !important;
       position: relative !important;
       transform: scale(${CANVAS_SCALE}) !important;
       left: ${POSITION_OFFSET_X}px !important;
@@ -141,7 +145,7 @@
     const ctx = canvasElement.getContext('2d');
     const centerX = CANVAS_SIZE / 2;
     const centerY = CANVAS_SIZE / 2;
-    const radius = CANVAS_SIZE / 2 - RING_WIDTH / 2;
+    const radius = RING_RADIUS;
 
     ctx.clearRect(0, 0, CANVAS_SIZE, CANVAS_SIZE);
 
