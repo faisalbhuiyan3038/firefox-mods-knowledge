@@ -25,7 +25,7 @@ WinUI 3 style page transitions: a new page rises into place, Back slides it in f
 
 ## Known issues
 
-- Switching tabs isn't animated.
+- Switching tabs isn't animated; add [Tab Switch Transition](../tab-switch-transition/README.md) for that.
 - Reloads and in-page jumps (anchors, single-page apps adding history) aren't animated; their Back and Forward are.
 - The animation starts when the navigation commits, so a slow page can finish sliding in before it has painted.
 - `connected` skips the old page when its snapshot isn't ready within 120 ms.
@@ -33,4 +33,4 @@ WinUI 3 style page transitions: a new page rises into place, Back slides it in f
 
 ## Changes
 
-- **2026-12:** replaces `firefox-page-transitions` and `firefox-connected-page-transitions`. Their READMEs promised Back/Forward transitions, but they only animated switching tabs, and quick switches slid the wrong way. This is a port of the Vivaldi repo's Page Transitions mod: it follows navigation, and the connected look is now the `connected` style.
+- **2026-12:** replaces `firefox-page-transitions` and `firefox-connected-page-transitions`. Their READMEs promised Back/Forward transitions, but they only animated switching tabs, and quick switches slid the wrong way. This is a port of the Vivaldi repo's Page Transitions mod: it follows navigation, and the connected look is now the `connected` style. Their tab-switch animations moved to [Tab Switch Transition](../tab-switch-transition/README.md).
