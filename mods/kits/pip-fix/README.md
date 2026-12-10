@@ -8,6 +8,8 @@ A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It giv
 | **Tested on** | Firefox 161.0, Windows 11 (49 of 51 automated checks headless, see [Testing](#testing)); Firefox 160 and Nightly 162 (51/51); goplay.su by hand on Firefox 160 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![PiP Plus: a site's own subtitles, which stock PiP can't show, in the Picture-in-Picture window](screenshot.png)
+
 It loads through the repo's [shared loader](../../../loader/README.md), the same one VivaldiFox, Lumen and Halo use, merged next to any other loader in `config.js`. fx-autoconfig is not needed.
 
 ## What you get

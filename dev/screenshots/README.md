@@ -25,7 +25,7 @@ Mods are injected live: CSS as a user sheet (what `userChrome.css` is), uc.js th
 | compare | a thin strip of the window, stock above, with the mod below, both enlarged (re-rendered at that size, so they stay sharp) | `compact-tabs`, `minimal-url`, `tab-throbbers` |
 | film | animations: three frames of one transition | `page-transitions`, `tab-switch-transition`, `back-forward-button` |
 
-No scene, so the card keeps its placeholder: `agent-author-sheets` and `scroll-in-browser-margins` (nothing visible in a still), `context-menu-slide-down` (a native menu, which snapshots don't include), `pip-fix` (the PiP window needs a real video in a desktop session; the headless test video decodes garbled). VivaldiFox and Halo DevTools have their own pictures in their `docs/`.
+No scene, so the card keeps its placeholder: `agent-author-sheets` and `scroll-in-browser-margins` (nothing visible in a still), `context-menu-slide-down` (a native menu, which snapshots don't include). VivaldiFox and Halo DevTools have their own pictures in their `docs/`. PiP Plus's picture is a crop of a real PiP window taken on a desktop: the PiP window needs a real video, and the headless test video decodes garbled. Crop such pictures to the mod itself, with no address bar, toolbar or site around it.
 
 ## Rules
 
