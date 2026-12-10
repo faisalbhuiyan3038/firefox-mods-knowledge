@@ -9,6 +9,8 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
+![Lumen](screenshot.png)
+
 - **18 independent modules.** Each has its own switch, and none needs another. All are off after installation.
 - **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
 - **Failure-isolated.** A module that breaks on a future Firefox is switched off and reported in the settings page, while the rest carry on.

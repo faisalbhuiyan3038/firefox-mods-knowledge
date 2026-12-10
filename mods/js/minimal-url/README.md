@@ -8,6 +8,8 @@ The address bar shows only the site's name (`example.com`, without `www.`) until
 | **Tested on** | Firefox 161.0, Windows 11 (live: address bar shows the host of an https page) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![Minimal URL](screenshot.png)
+
 ## Install
 
 The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:

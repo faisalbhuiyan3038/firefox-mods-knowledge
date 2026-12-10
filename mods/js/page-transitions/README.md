@@ -8,6 +8,8 @@ WinUI 3 style page transitions: a new page rises into place, Back slides it in f
 | **Tested on** | Firefox 161.0, Windows 11 (live: new page, Back, Forward, same-page Back, reload, both styles, reduced motion) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![Page Transitions](screenshot.png)
+
 ## Install
 
 The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:

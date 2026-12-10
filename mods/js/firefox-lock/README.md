@@ -8,6 +8,8 @@ A password overlay covers Firefox when it starts, until you type your password (
 | **Tested on** | Firefox 161.0, Windows 11 (live: overlay covers the window, shortcuts blocked, wrong and right password) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
+![Firefox Lock](screenshot.png)
+
 ## Install
 
 The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
@@ -36,5 +38,6 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Changes
 
+- **2026-12:** the lock icon above the title never showed: the card's SVG had no namespace, so Firefox's XHTML window treated it as an unknown HTML element.
 - **2026-12:** no more editing the file: the first start asks you to choose a password, and only a salted hash of it is stored (`uc.firefox-lock.password-hash`). Before, the password sat in plain text in the script, and the shipped default `yourSecretPassword123` locked anyone out who installed it without editing.
 - **2026-12:** browser shortcuts got past the lock while the password field had focus, because keys aimed at the field were let through. <kbd>Ctrl</kbd>+<kbd>T</kbd>, for example, opened a new tab behind the overlay. Now only typing and the field's own editing shortcuts (select all, copy, paste, cut, undo, redo) work there.

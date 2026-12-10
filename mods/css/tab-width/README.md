@@ -8,6 +8,8 @@ Wider tabs: give them a maximum width of your choice, or let them stretch to fil
 | **Tested on** | Firefox 161.0, Windows 11 (every selector checked against the live browser UI) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) (`tab_maxwidth.css`) |
 
+![Tab Width](screenshot.png)
+
 | File | What it does |
 |---|---|
 | `tab_maxwidth.css` | Tabs grow up to 250px (Firefox stops at 225px). Edit `--tab_max_width` to change it |

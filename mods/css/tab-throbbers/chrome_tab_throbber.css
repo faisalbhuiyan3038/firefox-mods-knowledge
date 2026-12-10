@@ -6,11 +6,13 @@
   }
 }
 
-/* // added spinner animation */
+/* // added spinner animation
+   The spinner is a mask over the accent colour: Firefox only lets its own chrome:// images take
+   their colour from context-fill, and files in the profile's chrome folder are file: images. */
 .tab-throbber {
-  -moz-context-properties: fill !important;
-  fill: var(--focus-outline-color) !important;
-  background-image: url("./image/spinner-busy.svg") !important;
+  background-image: none !important;
+  background-color: var(--focus-outline-color) !important;
+  mask: url("./image/spinner-busy.svg") center / 16px 16px no-repeat !important;
   transform-origin: center !important;
   position: static !important;
   margin: 0 !important;
@@ -21,7 +23,7 @@
 
 .tab-throbber {
   &[progress] {
-    background-image: url("./image/spinner-progress.svg") !important;
+    mask-image: url("./image/spinner-progress.svg") !important;
     animation-direction: normal !important;
   }
 }
