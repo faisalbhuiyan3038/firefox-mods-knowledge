@@ -18,6 +18,8 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 Close Firefox, then:
 
 ```powershell

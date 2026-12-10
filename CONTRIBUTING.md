@@ -10,8 +10,31 @@ Thanks for helping! A one-line tip and a whole new kit are equally welcome.
    - `mods/kits/<kit-name>/` for multi-file setups with their own installer
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
-3. Add a screenshot or GIF (`screenshot.png`, under 1 MB) for anything visual.
+3. Add a screenshot or GIF (`screenshot.png`, under 1 MB) for anything visual. The installer page shows it on the mod's card.
 4. Add a row to the catalog in the root [README](README.md).
+5. Run `python tools/installer/lint_mods.py`. It must say *All READMEs follow the pattern*.
+
+### How the installer reads your README
+
+The [installer page](docs/getting-started/install-mods.md) has no list of mods to update: it reads every folder under `mods/css/`, `mods/js/` and `mods/kits/`. Write the README like `_template/` and your mod appears there with the right name, description, styles and conflicts:
+
+| Write | The installer uses it as |
+|---|---|
+| `# Tab Width` as the first heading | the mod's name |
+| One plain paragraph right under the title | the description on the card. Keep it to what changes for the user |
+| `\| **Type** \| CSS (\`userContent.css\`) \|` | for CSS mods, which sheet imports it (`userChrome.css` unless the row says `userContent.css`) |
+| `\| **Requires** \| [other](../other/README.md) \|` | mods switched on along with yours. Link them; a name without a link is ignored. Across kinds: `../../kits/<id>/README.md` |
+| `\| **Conflicts** \| [halo](../../kits/devtools-skins/README.md): … \|` | mods that can't be on with yours |
+| `\| **Tested on** \| Firefox 161.0, Windows 11 (…) \|` | shown on the card |
+| `![...](screenshot.png)` | the card picture (the first image in the README, else `screenshot.*`) |
+
+What gets copied into the profile:
+
+- **CSS:** every `.css` directly in the folder, imported from the profile's `userChrome.css` or `userContent.css`; images and subfolders come along. Several files that are alternatives: say "Pick **one**" in the README, or put them in a `themes/` folder (then the top-level files are always added). The first file the README names in backticks is the default. Keep by-hand helper snippets in the README, not as extra `.css` files.
+- **uc.js:** every `*.uc.js`, `*.uc.mjs` and `*.sys.mjs` directly in the folder goes to `chrome/JS/`, so file names must be unique across mods.
+- **Kits:** every folder in `profile/chrome/` (or `chrome/`) goes to `<profile>/chrome/`; a `userChrome.css` / `userContent.css` beside them holds `@import` lines for that sheet.
+
+Details: [tools/installer/README.md](tools/installer/README.md#how-mods-are-found).
 
 ### Rules
 
@@ -39,4 +62,4 @@ Open an issue with the **Bug** template, or send a PR that fixes it and updates 
 
 ## Testing
 
-Test in a fresh profile (`about:profiles` → Create a New Profile) so other mods don't interfere. Kits come with their own test suites, see their READMEs. To let an AI agent drive a real Firefox, see [tools/incognifox](tools/incognifox/README.md).
+Test in a fresh profile (`about:profiles` → Create a New Profile) so other mods don't interfere. The [installer](tools/installer/README.md) can put your mod in and take it out quickly: `python tools/installer/firefox_mods.py apply --profile <path> --select <your-mod>`, check, then `remove`. Kits come with their own test suites, see their READMEs. To let an AI agent drive a real Firefox, see [tools/incognifox](tools/incognifox/README.md).
