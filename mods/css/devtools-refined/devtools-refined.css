@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    FIREFOX DEVTOOLS - REFINED THEME
    Structure & animations only — no hardcoded colors.
@@ -505,9 +507,10 @@
 }
 
 .webconsole-app .message.network .message-flex-body .message-body .url {
-   color: var(--webconsole-xhr-url-color, --theme-comment) !important;
+   color: var(--webconsole-xhr-url-color, var(--theme-comment)) !important;
 }
 
 /* ═══════════════════════════════════════════════════════════════
    END OF STYLESHEET
    ═══════════════════════════════════════════════════════════════ */
+}

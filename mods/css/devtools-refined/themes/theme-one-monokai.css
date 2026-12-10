@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: One Monokai
    A fusion of One Dark's UI and Monokai's vibrant syntax.
@@ -118,4 +120,5 @@
    --status-code-color-2xx: #22863A !important;
    --status-code-color-4xx: #E36209 !important;
    --status-code-color-5xx: #D73A49 !important;
+}
 }

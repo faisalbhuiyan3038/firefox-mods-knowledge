@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: Learn with Sumit (LWS)
    "Peace of the eye" & "Simple as light"
@@ -115,4 +117,5 @@
   --console-error-border: rgba(193, 56, 56, 0.25) !important;
   --console-error-background: rgba(193, 56, 56, 0.05) !important;
   --theme-icon-error-color: #C13838 !important;
+}
 }

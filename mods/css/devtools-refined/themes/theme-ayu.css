@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /* ═══════════════════════════════════════════════════════════════
    DEVTOOLS THEME: Ayu (Dark & Light)
    Based on the official Ayu palette.
@@ -126,4 +128,5 @@
   --console-error-border: rgba(230, 80, 80, 0.3) !important;
   --console-error-background: rgba(230, 80, 80, 0.05) !important;
   --theme-icon-error-color: var(--ayu-l-error) !important;
+}
 }

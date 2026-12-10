@@ -35,7 +35,7 @@ _template/          copy this to start a new mod
 
 | Mod | What it does |
 |---|---|
-| [devtools-refined](mods/css/devtools-refined/README.md) | DevTools theme with animations, plus 7 color themes (Dracula, Ayu, Synthwave, …) |
+| [devtools-refined](mods/css/devtools-refined/README.md) | 7 DevTools colour themes (Dracula, Ayu, Synthwave, …) plus an optional animations layer, each switched in `about:config` |
 | [tab-throbbers](mods/css/tab-throbbers/README.md) | Classic tab loading throbbers |
 | [compact-tabs](mods/css/compact-tabs/README.md) | Shorter tabs, less padding |
 | [tab-width](mods/css/tab-width/README.md) | Max tab width, or tabs that fill the bar |
@@ -44,16 +44,14 @@ _template/          copy this to start a new mod
 
 | Mod | What it does |
 |---|---|
-| [back-forward-button](mods/js/back-forward-button/README.md) | Animated back/forward icons |
-| [context-menu-slide-down](mods/js/context-menu-slide-down/README.md) | Context menus slide down into place |
-| [firefox-page-transitions](mods/js/firefox-page-transitions/README.md) | WinUI 3 page transitions that follow navigation direction |
-| [firefox-connected-page-transitions](mods/js/firefox-connected-page-transitions/README.md) | WinUI 3 connected page transitions |
-| [firefox-lock](mods/js/firefox-lock/README.md) | Password overlay on every new window |
-| [minimal-url](mods/js/minimal-url/README.md) | Address bar shows only the domain |
-| [scroll-in-browser-margins](mods/js/scroll-in-browser-margins/README.md) | Scroll the page from the browser margins |
-| [smooth-download-progress](mods/js/smooth-download-progress/README.md) | Smoothly animated download progress |
-| [status-panel-under-cursor](mods/js/status-panel-under-cursor/README.md) | Link status panel follows the cursor |
-| [winui-settings](mods/js/winui-settings/README.md) | Toolbar button for WinUI theme settings |
+| [page-transitions](mods/js/page-transitions/README.md) | New pages rise in; Back and Forward slide in from their side (WinUI 3 style) |
+| [back-forward-button](mods/js/back-forward-button/README.md) | Back and Forward arrows squeeze and bounce when pressed |
+| [context-menu-slide-down](mods/js/context-menu-slide-down/README.md) | Context menus slide into place |
+| [firefox-lock](mods/js/firefox-lock/README.md) | Password overlay at startup (a privacy screen) |
+| [minimal-url](mods/js/minimal-url/README.md) | Address bar shows only the site's name until you click it |
+| [scroll-in-browser-margins](mods/js/scroll-in-browser-margins/README.md) | Scroll the page with the pointer just outside it, e.g. over the sidebar's edge |
+| [smooth-download-progress](mods/js/smooth-download-progress/README.md) | Download progress as a smoothly animated ring |
+| [status-panel-under-cursor](mods/js/status-panel-under-cursor/README.md) | The hovered link's address shows next to the pointer |
 | [agent-author-sheets](mods/js/agent-author-sheets/README.md) | Load `userChrome.ag.css` / `.au.css` as agent and author sheets |
 
 ### Config, forks, docs
@@ -68,4 +66,4 @@ Firefox changes its UI often. Every mod README has a **Tested on** line. If a mo
 
 ## License
 
-Original work is [MIT](LICENSE). Mods by other authors keep their authors' terms and credit (see each mod's README). VivaldiFox is [MPL-2.0](mods/kits/vivaldifox/LICENSE).
+Original work is [MIT](LICENSE). Mods by other authors keep their authors' terms and credit (see each mod's README). VivaldiFox and Lumen are [MPL-2.0](mods/kits/vivaldifox/LICENSE).

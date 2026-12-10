@@ -1,3 +1,5 @@
+/* Applies to DevTools only: userContent.css would otherwise style every web page too. */
+@-moz-document url-prefix("chrome://devtools/"), url-prefix("about:devtools") {
 /*
  * Variables for devtools are available at: https://developer.mozilla.org/en-US/docs/Tools/DevToolsColors
  */
@@ -58,4 +60,5 @@
   --theme-selection-background: rgba(3, 102, 214, 0.1) !important;
   --theme-selection-color: #23282E !important;
   --theme-splitter-color: rgba(0, 0, 0, 0.1) !important;
+}
 }

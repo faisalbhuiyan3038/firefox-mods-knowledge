@@ -2,7 +2,13 @@
 
 A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It gives the window a new look and more controls, and it brings subtitles that sites draw in HTML (goplay.su, JW Player, Playerjs, Kodik, custom players) into PiP. Stock Firefox can't show those.
 
-It loads through the repo's [shared loader](../../../loader/README.md), the same one VivaldiFox and Halo use, merged next to any other loader in `config.js`. fx-autoconfig is not needed.
+| | |
+|---|---|
+| **Type** | kit (CSS + privileged JS, on the [shared loader](../../../loader/README.md)); a userscript version of the subtitle fix is included |
+| **Tested on** | Firefox 161.0, Windows 11 (49 of 51 automated checks headless, see [Testing](#testing)); Firefox 160 and Nightly 162 (51/51); goplay.su by hand on Firefox 160 |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
+
+It loads through the repo's [shared loader](../../../loader/README.md), the same one VivaldiFox, Lumen and Halo use, merged next to any other loader in `config.js`. fx-autoconfig is not needed.
 
 ## What you get
 
@@ -44,7 +50,7 @@ Close Firefox, then run from an **Administrator** PowerShell. The hook goes into
 .\install\install.ps1 -FirefoxDir "C:\Program Files\Firefox Nightly" -ProfileDir <path>
 ```
 
-- The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `.pipplus-backup` copy is kept, and the file is written as UTF-8 without a BOM (Firefox needs it to start with `//`). An old `pipplus-begin` block from earlier versions is removed.
+- The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox, Lumen and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `config.js.fmk-backup` copy is kept, and the file is written as UTF-8 without a BOM (Firefox needs it to start with `//`). An old `pipplus-begin` block from earlier versions is removed.
 - `-Uninstall` removes the mod and the userChrome.css section. The shared loader stays, because other kits may use it; it does nothing without `<profile>/chrome/pipplus`.
 - `-CssOnly` installs only the userChrome.css restyle, with no privileged JS and no new features. Set `toolkit.legacyUserProfileCustomizations.stylesheets = true`. The CSS also stays installed in full mode as a fallback, and switches itself off while the JS is running.
 
@@ -112,6 +118,8 @@ The suite opens PiP on four fixture pages and checks that the subtitle line reac
 It then runs 38 feature checks: seeking, skip step, speed, A-B loop, wheel volume, settings, live prefs, snapshot, corner snap, and disable/re-enable without leftovers.
 
 Current result: **51/51 on Firefox 160 (Release) and 51/51 on Firefox 162 (Nightly).**
+
+Latest run: **49/51 on Firefox 161.0, headless** (`MOZ_HEADLESS=1`). The subtitle reached PiP on all four pages, and all 38 feature checks passed. The two misses are on the Playerjs and cross-site iframe pages: the subtitle was timed from the downloaded `.vtt` file (`file` source) instead of read from the caption element (`dom`). PiP Plus falls back to the file when it hasn't found a caption element after 4 s of playback, so this looks like headless timing, but it hasn't been confirmed in a desktop session yet.
 
 Note: on Windows, Hyper-V often reserves TCP 2753–2852, so the harness uses Marionette port 7830.
 

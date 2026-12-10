@@ -23,8 +23,8 @@
 }
 */
 
-/* tab max-width */
-#tabbrowser-tabs:not([overflow]):not([using-closing-tabs-spacer="true"]) .tabbrowser-tab[fadein]:not([pinned]) {
+/* tab max-width (horizontal tabs only: vertical tabs fill the sidebar) */
+#tabbrowser-tabs:not([orient="vertical"]):not([overflow]):not([using-closing-tabs-spacer="true"]) .tabbrowser-tab[fadein]:not([pinned]) {
   max-width: var(--tab_max_width) !important;
   overflow: hidden !important;
 }

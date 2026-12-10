@@ -1,24 +1,31 @@
 # Compact Tabs
 
-Shorter tabs and less padding around them.
+Shorter tabs with less space between them. Use either file, or both.
 
 | | |
 |---|---|
 | **Type** | CSS (`userChrome.css`) |
-| **Tested on** | Not recorded yet. Add your Firefox version in a PR. |
+| **Tested on** | Firefox 161.0, Windows 11 (every selector checked against the live browser UI) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) |
+
+| File | What it does |
+|---|---|
+| `default_tabs_reduce_height.css` | Tabs are 29px tall (36px with touch density; compact density keeps Firefox's own height) |
+| `default_tabs_reduce_spaces.css` | 1px padding beside each tab, and no gap between the pinned tabs and the first normal tab |
 
 ## Install
 
 1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
-2. Copy this folder into `<profile>/chrome/` (find the profile via `about:support` → Profile Folder).
-3. Add the `@import` lines you want to the **top** of `<profile>/chrome/userChrome.css`:
+2. Copy this folder into `<profile>/chrome/` (find the profile via `about:support` → **Profile Folder**).
+3. Add the lines you want to the **top** of `<profile>/chrome/userChrome.css`:
 
-```css
-@import url("./compact-tabs/default_tabs_reduce_height.css");
-@import url("./compact-tabs/default_tabs_reduce_spaces.css");
-```
-
-To toggle a file from `about:config` without editing CSS, add a condition: `@import url("…") (-moz-pref("uc.my.pref"));`, then create `uc.my.pref` as a Boolean set to `true`.
+   ```css
+   @import url("./compact-tabs/default_tabs_reduce_height.css");
+   @import url("./compact-tabs/default_tabs_reduce_spaces.css");
+   ```
 
 4. Restart Firefox.
+
+## Options
+
+Change `--tab-min-height` in `default_tabs_reduce_height.css` for another tab height.
