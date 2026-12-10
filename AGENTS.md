@@ -70,14 +70,16 @@ node mods/kits/vivaldifox/test/fx.mjs setup stable      # or nightly; add --from
 - Each kit README's **Testing** section describes its suite and the last recorded result. Update that line if you re-run it.
 - PiP Plus has its own `test/fx.mjs` and looks for the private copy in `mods/kits/pip-fix/.test/fx-stable`, not VivaldiFox's. A directory junction to `mods/kits/vivaldifox/.test/fx-stable` avoids a second 0.5 GB copy. It uses Marionette port 7830; the other suites use 2829, so don't run two suites at once.
 - Halo's harness needs a real `geckodriver.exe` (`--geckodriver <path>`) and defaults to the installed Firefox; pass `--firefox` to use the private copy instead.
-- **No desktop session (SSH, a service, CI):** Firefox can't get a graphics device there and exits at startup, which the harness reports as Marionette `ECONNRESET`. Set `MOZ_HEADLESS=1` and every suite runs. Headless can't show native menus or move OS focus between windows, so `extensions.stickyPopups`' last step (stock behaviour on focus loss) fails there, and PiP Plus' caption-element detection may fall back to the subtitle file. Note headless runs as such in README results.
+- **The test Firefox never appears on the user's screen.** `fx.mjs` starts it on a hidden Windows desktop when there is a desktop session, and headless without one (SSH, a service, CI: there Firefox would get no graphics device and die at startup). `FX_MODE=visible` shows it; only do that when the user asks. A test browser left idle for `FX_IDLE_MIN` (15) minutes is closed by a reaper. Rules: [tools/incognifox/AGENTS.md](tools/incognifox/AGENTS.md).
+- Headless can't show native menus or move OS focus between windows, so `extensions.stickyPopups`' last step (stock behaviour on focus loss) fails there, and PiP Plus' caption-element detection may fall back to the subtitle file. Note headless runs as such in README results.
 - A uc.js mod has no suite of its own beyond `loader/test/run.mjs`, which only proves it loads. To check that it works, drive it in the private copy through Marionette (see how `loader/test/run.mjs` and `mods/kits/lumen/test/run.mjs` use `FX_KIT` and `FX_CHROME` with `vivaldifox/test/fx.mjs`) or with incognifox, and verify the behaviour, not just the absence of errors.
 
 ### Testing with incognifox
 
-For visual or interaction checks, use the `incognifox` MCP server ([tools/incognifox/README.md](tools/incognifox/README.md) is written for agents). Key points:
+For visual or interaction checks, and for any site that checks for bots (Cloudflare), use the `incognifox` MCP server ([tools/incognifox/README.md](tools/incognifox/README.md) is written for agents; follow [tools/incognifox/AGENTS.md](tools/incognifox/AGENTS.md)). Key points:
 
-- Prefer real input paths (`hold_ms`, `os: true`, right-click with `os: true`) and `screen_capture` for native menus, translucency and backdrop effects. Synthetic events and `screenshot` hide those bugs.
+- It runs hidden (or headless) by default and must stay that way unless the user asks to see it.
+- Use real input paths that work in every mode: `hold_ms` (auto-repeat), `modifiers`, long-press. `os: true` input and `screen_capture` (native menus, translucency, backdrop blur) need visible mode and the user's OK.
 - Never point `INCOGNIFOX_PROFILE` at a personal profile, and never install the loader into the real Firefox install for testing; use a private copy via `INCOGNIFOX_BINARY`.
 - If a site's bot challenge blocks it, stop and tell the user. Do not try to bypass it.
 

@@ -8,6 +8,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { spawn } from 'node:child_process';
 import { RDP, gripToText } from './rdp.mjs';
+import { launchFirefox, defaultMode, checkMode, startReaper, alive, killTree, waitGone, touch, windowCounts } from './launch.mjs';
 
 const DEFAULT_BINARY = {
   win32: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
@@ -17,7 +18,16 @@ const DEFAULT_BINARY = {
 const CONFIG = {
   binary: process.env.INCOGNIFOX_BINARY || DEFAULT_BINARY,
   profile: process.env.INCOGNIFOX_PROFILE || path.join(os.homedir(), '.incognifox', 'profile'),
-  headless: process.env.INCOGNIFOX_HEADLESS === '1',
+  // hidden (Windows desktop default) | headless (default without a desktop, e.g. SSH) | offscreen | visible
+  mode: (() => {
+    const wanted = process.env.INCOGNIFOX_MODE || (process.env.INCOGNIFOX_HEADLESS === '1' ? 'headless' : defaultMode());
+    try { return checkMode(wanted); } catch (e) {
+      process.stderr.write(`incognifox: ${e.message}. Using headless.\n`);
+      return 'headless';
+    }
+  })(),
+  // Firefox quits after this many minutes without a tool call (not in visible mode); the next call restarts it.
+  idleMinutes: Number(process.env.INCOGNIFOX_IDLE_MIN ?? 10),
 };
 const SHOT_DIR = path.join(os.tmpdir(), 'incognifox');
 const PREFS = {
@@ -38,6 +48,8 @@ const PREFS = {
   'browser.startup.homepage_override.mstone': 'ignore',
   'startup.homepage_welcome_url': '',
   'app.update.enabled': false,
+  // A reaped browser (its server died) must not come back with a crash-restore page.
+  'browser.sessionstore.resume_from_crash': false,
 };
 const LOG_LIMIT = 300;
 const ERROR_KEY = '__incognifoxError';
@@ -104,11 +116,14 @@ class Browser {
       Object.entries(PREFS).map(([k, v]) => `user_pref(${J(k)}, ${J(v)});`).join('\n'));
     this.resetSession();
     this.port = await freePort();
-    const args = ['--wait-for-browser', '-no-remote', '-new-instance', '-profile', CONFIG.profile, '--start-debugger-server', String(this.port)];
-    if (CONFIG.headless) args.push('--headless');
-    args.push('about:blank');
-    this.child = spawn(CONFIG.binary, args, { stdio: 'ignore' });
-    this.child.once('error', () => {});
+    const args = ['--wait-for-browser', '-no-remote', '-new-instance', '-profile', CONFIG.profile, '--start-debugger-server', String(this.port), 'about:blank'];
+    const { pid, child } = await launchFirefox({ binary: CONFIG.binary, args, mode: CONFIG.mode });
+    this.pid = pid;
+    this.child = child;
+    this.mode = CONFIG.mode;
+    // If this server dies without quitting Firefox (killed, crashed), the reaper closes it.
+    // A visible window is the user's to close.
+    if (this.mode !== 'visible') startReaper({ browserPid: pid, ownerPid: process.pid });
     this.rdp = new RDP((packet) => this.handleEvent(packet));
     await this.rdp.connect(this.port);
     this.root = await this.rdp.send('root', 'getRoot');
@@ -128,11 +143,9 @@ class Browser {
 
   async quit({ clearCache = false } = {}) {
     if (!this.running) return;
-    const child = this.child;
-    const exited = new Promise((resolve) => child?.once('exit', resolve));
     await this.rdp.evaluate(this.chromeActor,
       `${clearCache ? 'Services.appinfo.invalidateCachesOnRestart();' : ''}setTimeout(()=>Services.startup.quit(Ci.nsIAppStartup.eAttemptQuit),50);1`).catch(() => {});
-    await Promise.race([exited, sleep(10000)]);
+    if (!await waitGone(this.pid, 10000)) killTree(this.pid);
     this.rdp.close();
     this.rdp = null;
   }
@@ -272,7 +285,7 @@ e.scrollIntoView?.({block:'center',inline:'center'});const r=e.getBoundingClient
   async mouse(x, y, { button = 0, count = 1, modifiers = [], holdMs = 0 } = {}) {
     const buttons = button === 2 ? 2 : 1;
     const mask = `(${J(modifiers)}.reduce((m,k)=>m|({Control:Event.CONTROL_MASK,Shift:Event.SHIFT_MASK,Alt:Event.ALT_MASK,Meta:Event.META_MASK}[k]||0),0))`;
-    const head = `window.focus();const o={isAsyncEnabled:true},x=${x},y=${y},mod=${mask};`;
+    const head = `${this.focusJs()}const o={isAsyncEnabled:true},x=${x},y=${y},mod=${mask};`;
     if (holdMs > 0) {
       await this.chrome(`${head}window.synthesizeMouseEvent('mousemove',x,y,{button:0,buttons:0,modifiers:mod},o);
 window.synthesizeMouseEvent('mousedown',x,y,{button:${button},buttons:${buttons},clickCount:1,modifiers:mod},o);return true`);
@@ -316,13 +329,19 @@ for(const m of mods.reverse())tip.keyup(m);
 return true`);
   }
 
-  // Real OS input / capture through Windows (see win-native.ps1). Brings Firefox to the front.
+  // Activating the browser window helps input land reliably. On the hidden desktop or headless that can't
+  // touch the user's screen; offscreen it would pull focus from the user, so it's skipped there.
+  focusJs() { return this.mode === 'offscreen' ? '' : 'window.focus();'; }
+
+  // Real OS input / capture through Windows (see win-native.ps1). Brings Firefox to the front of the
+  // user's desktop and moves the real cursor and keyboard, so it only runs in visible mode.
   native(args, timeout = 20000) {
     if (process.platform !== 'win32') throw new Error('Native input and capture are implemented for Windows only');
-    if (!this.child?.pid) throw new Error('Firefox was not started by incognifox');
+    if (this.mode !== 'visible') throw new Error(`OS-level input and screen capture take over the user's screen, so they only work in visible mode (now: ${this.mode}). Ask the user first, then call browser_restart with mode "visible". Plain click, press_key and screenshot work in every mode.`);
+    if (!this.pid) throw new Error('Firefox was not started by incognifox');
     const script = path.join(path.dirname(new URL(import.meta.url).pathname.replace(/^\/(\w:)/, '$1')), 'win-native.ps1');
     return new Promise((resolve, reject) => {
-      const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, args[0], String(this.child.pid), ...args.slice(1)], { stdio: ['ignore', 'pipe', 'pipe'] });
+      const p = spawn('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, args[0], String(this.pid), ...args.slice(1)], { stdio: ['ignore', 'pipe', 'pipe'] });
       let out = '', err = '';
       p.stdout.on('data', d => (out += d));
       p.stderr.on('data', d => (err += d));
@@ -468,19 +487,24 @@ const SCOPE = { type: 'string', enum: ['page', 'browser'], description: 'page (d
 
 const TOOLS = {
   browser_status: {
-    description: 'Firefox version, profile, chrome folder, tabs and automation flag.',
+    description: 'Firefox version, mode (hidden/headless/offscreen/visible), process id, profile, chrome folder, tabs and automation flag.',
     run: async () => {
       const info = await browser.chrome(`return {version:Services.appinfo.version,profile:Services.dirsvc.get('ProfD',Ci.nsIFile).path,chromeDir:Services.dirsvc.get('UChrm',Ci.nsIFile).path,binary:Services.dirsvc.get('XREExeF',Ci.nsIFile).path,tabs:gBrowser.tabs.map(t=>({id:t.linkedBrowser.browserId,url:t.linkedBrowser.currentURI.spec,selected:t.selected}))}`);
+      info.mode = browser.mode;
+      info.pid = browser.pid;
       info.webdriver = await browser.page(`navigator.webdriver`).catch(() => 'unavailable');
       return J(info);
     },
   },
   browser_restart: {
-    description: 'Restart Firefox and clear the startup cache. Use after changing fx-autoconfig scripts or startup files.',
-    run: async () => {
+    description: 'Restart Firefox and clear the startup cache (use after changing fx-autoconfig scripts or startup files). mode switches how it runs: hidden (default on a Windows desktop; never shown, real GPU), headless (no desktop needed), offscreen, or visible. Use visible only when the user asks, e.g. to sign in or solve a site check themselves: it appears on their screen.',
+    props: { mode: { type: 'string', enum: ['hidden', 'headless', 'offscreen', 'visible'], description: 'Mode for this and later launches' } },
+    run: async ({ mode }) => {
+      if (mode) checkMode(mode);
       await browser.quit({ clearCache: true });
+      if (mode) CONFIG.mode = mode;
       await browser.ensure();
-      return 'Restarted';
+      return `Restarted (${browser.mode})`;
     },
   },
   tabs: {
@@ -533,7 +557,7 @@ const TOOLS = {
   },
   click: {
     description: 'Trusted mouse click on a ref, selector or x,y point.',
-    props: { ref: str('Ref from snapshot'), selector: str('CSS selector'), x: num('X in the scope viewport'), y: num('Y in the scope viewport'), scope: SCOPE, button: { type: 'string', enum: ['left', 'right'] }, double: bool('Double click'), modifiers: MODS, hold_ms: num('Keep the button down this long (long-press)'), os: bool('Real OS mouse click (Windows): moves the real cursor; opens native context menus reliably'), ...PAGE_PROPS },
+    props: { ref: str('Ref from snapshot'), selector: str('CSS selector'), x: num('X in the scope viewport'), y: num('Y in the scope viewport'), scope: SCOPE, button: { type: 'string', enum: ['left', 'right'] }, double: bool('Double click'), modifiers: MODS, hold_ms: num('Keep the button down this long (long-press)'), os: bool('Real OS mouse click (Windows, visible mode only): moves the user\'s real cursor; opens native context menus reliably'), ...PAGE_PROPS },
     run: withPage(async (args) => {
       const { x, y } = await browser.point(args);
       if (args.os) {
@@ -564,8 +588,8 @@ const TOOLS = {
     }),
   },
   press_key: {
-    description: 'Press a key such as Enter, Escape, Tab, Space, ArrowDown, Control or a letter, with optional modifiers. hold_ms holds it with auto-repeat. os: true sends real Windows input instead (catches OS hotkeys; Firefox comes to the front; no auto-repeat).',
-    props: { key: str('Key name'), modifiers: MODS, hold_ms: num('Hold the key this long, with auto-repeat keydowns'), os: bool('Real OS-level input (Windows)'), ...PAGE_PROPS },
+    description: 'Press a key such as Enter, Escape, Tab, Space, ArrowDown, Control or a letter, with optional modifiers. hold_ms holds it with auto-repeat. os: true sends real Windows input instead (visible mode only: Firefox comes to the front of the user\'s screen; catches OS hotkeys; no auto-repeat).',
+    props: { key: str('Key name'), modifiers: MODS, hold_ms: num('Hold the key this long, with auto-repeat keydowns'), os: bool('Real OS-level input (Windows, visible mode only)'), ...PAGE_PROPS },
     required: ['key'],
     run: withPage(async ({ key, modifiers = [], hold_ms = 0, os: viaOs }) => {
       if (viaOs) {
@@ -582,7 +606,7 @@ const TOOLS = {
     }),
   },
   screen_capture: {
-    description: 'Real screen capture of the Firefox window (Windows): includes native menus and panels, Mica and backdrop blur, which screenshot cannot show. Brings Firefox to the front.',
+    description: 'Real screen capture of the Firefox window (Windows): includes native menus and panels, Mica and backdrop blur, which screenshot cannot show. Visible mode only: brings Firefox to the front of the user\'s screen.',
     props: { path: str('Output file') },
     run: async ({ path: output }) => {
       fs.mkdirSync(SHOT_DIR, { recursive: true });
@@ -706,7 +730,7 @@ const bmp=await bc.currentWindowGlobal.drawSnapshot(new DOMRect(0,0,w,h),1,'whit
       await browser.chrome(`const {ExtensionParent}=ChromeUtils.importESModule('resource://gre/modules/ExtensionParent.sys.mjs');
 const ext=WebExtensionPolicy.getByID(${J(id)})?.extension;if(!ext)throw new Error('Extension not running');
 const action=ExtensionParent.apiManager.global.browserActionFor(ext);if(!action)throw new Error('Extension has no toolbar action');
-window.focus();await action.triggerAction(window);return true`);
+${browser.focusJs()}await action.triggerAction(window);return true`);
       await browser.extTarget(id, 'popup').catch(() => {});
       for (let i = 0; i < 20; i++) {
         const targets = [...(browser.extEntry(id)?.targets.values() || [])];
@@ -768,8 +792,10 @@ async function handle(message) {
     const tool = TOOLS[params?.name];
     if (!tool) return replyError(id, -32602, `Unknown tool: ${params?.name}`);
     try {
-      await browser.ensure();
+      lastUse = Date.now();
+      if (params.name !== 'browser_restart') await browser.ensure();
       const output = await tool.run(params.arguments || {});
+      lastUse = Date.now();
       reply(id, typeof output === 'object' && output?.content ? output : { content: [{ type: 'text', text: String(output) }] });
     } catch (error) {
       reply(id, { isError: true, content: [{ type: 'text', text: String(error.message || error) }] });
@@ -781,6 +807,16 @@ async function handle(message) {
 }
 
 let queue = Promise.resolve();
+
+// Idle cleanup: quit Firefox after idleMinutes without a tool call (the next call starts it again; the
+// profile keeps cookies and logins). A visible window is the user's, so it's left alone.
+let lastUse = Date.now();
+if (CONFIG.idleMinutes > 0) {
+  setInterval(() => {
+    if (!browser.running || browser.mode === 'visible' || Date.now() - lastUse < CONFIG.idleMinutes * 60000) return;
+    queue = queue.then(() => (Date.now() - lastUse >= CONFIG.idleMinutes * 60000 ? browser.quit() : null)).catch(() => {});
+  }, Math.min(30000, CONFIG.idleMinutes * 30000)).unref();
+}
 const input = readline.createInterface({ input: process.stdin });
 input.on('line', (line) => {
   if (!line.trim()) return;

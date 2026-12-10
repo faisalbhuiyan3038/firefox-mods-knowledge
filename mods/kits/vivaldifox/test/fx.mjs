@@ -15,6 +15,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Marionette } from "./lib/marionette.mjs";
+import { launchFirefox, defaultMode, checkMode, startReaper, harnessLease } from "../../../../tools/incognifox/launch.mjs";
+
+// How the test Firefox runs (see tools/incognifox/launch.mjs): hidden on a Windows desktop (never shown,
+// can't take focus), headless without one (SSH, CI). FX_MODE=visible|offscreen to watch it.
+const MODE = checkMode(process.env.FX_MODE || (process.env.MOZ_HEADLESS === "1" ? "headless" : defaultMode()));
+// A test browser nobody has driven for this long is closed (crashed runs, forgotten `start`).
+const IDLE_MIN = Number(process.env.FX_IDLE_MIN ?? 15);
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const T = path.join(ROOT, ".test");
@@ -114,14 +121,18 @@ if (cmd === "setup") {
     console.error(`No test Firefox in ${appDir}. Run: node test/fx.mjs setup ${channel}`);
     process.exit(1);
   }
-  const child = spawn(binaryOf(appDir),
-    ["-profile", profile, "-no-remote", "-marionette", "-purgecaches", "about:blank"],
-    { detached: true, stdio: ["ignore", out, out], env: { ...process.env, MOZ_CRASHREPORTER_DISABLE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" } });
-  child.unref();
-  fs.writeFileSync(STATE, JSON.stringify({ pid: child.pid, channel, profile, appDir }));
+  // --wait-for-browser keeps the launched process alive as long as Firefox, so stop and the reaper can find it.
+  // (In hidden mode Firefox's output can't be redirected, so the log stays empty.)
+  const { pid } = await launchFirefox({
+    binary: binaryOf(appDir), mode: MODE, stdio: ["ignore", out, out],
+    args: ["--wait-for-browser", "-profile", profile, "-no-remote", "-marionette", "-purgecaches", "about:blank"],
+    env: { ...process.env, MOZ_CRASHREPORTER_DISABLE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
+  });
+  fs.writeFileSync(STATE, JSON.stringify({ pid, mode: MODE, channel, profile, appDir }));
+  if (IDLE_MIN > 0) startReaper({ browserPid: pid, lease: harnessLease(PORT), idleMinutes: IDLE_MIN });
   const m = await session();
   const info = await m.exec(`return {v: Services.appinfo.version, build: Services.appinfo.appBuildID, mod: Services.prefs.getPrefType("vivaldifox.enabled") != 0};`);
-  console.log(JSON.stringify(info));
+  console.log(JSON.stringify({ ...info, mode: MODE }));
   m.close();
 } else if (cmd === "eval" || cmd === "aeval") {
   const m = await session();

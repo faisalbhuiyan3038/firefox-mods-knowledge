@@ -2,6 +2,7 @@
 // Frames are `<byteLength>:<json>`; commands are [0, id, name, params],
 // responses are [1, id, error, result].
 import net from "node:net";
+import { harnessLease, touch } from "../../../../../tools/incognifox/launch.mjs";
 
 export class Marionette {
   #sock;
@@ -9,6 +10,7 @@ export class Marionette {
   #pending = new Map();
   #id = 0;
   #hello;
+  #lease;
 
   static async connect(port = 2828, host = "127.0.0.1", retries = 120) {
     let lastErr;
@@ -16,6 +18,7 @@ export class Marionette {
       try {
         const m = new Marionette();
         await m.#open(port, host);
+        m.#lease = harnessLease(port); // the reaper closes a test browser nobody has used for a while
         return m;
       } catch (e) {
         lastErr = e;
@@ -68,6 +71,7 @@ export class Marionette {
   }
 
   send(name, params = {}) {
+    touch(this.#lease);
     const id = ++this.#id;
     const body = JSON.stringify([0, id, name, params]);
     return new Promise((resolve, reject) => {
