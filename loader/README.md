@@ -24,7 +24,7 @@ The loader keeps what went wrong in `Loader.health` (`fmk/health.sys.mjs`): erro
 
 ## Install (once per Firefox install)
 
-Close Firefox first. Under Program Files this needs an elevated shell, and on Linux it may need `sudo`.
+The [installer page](../docs/getting-started/install-mods.md) sets up the loader by itself when you switch on a uc.js mod or kit. To do it by hand, or for your own uc.js scripts, close Firefox first. Under Program Files this needs an elevated shell, and on Linux it may need `sudo`.
 
 ```powershell
 .\loader\install.ps1 -ProfileDir "$env:APPDATA\Mozilla\Firefox\Profiles\<profile>"   # add -FirefoxDir for Nightly etc.

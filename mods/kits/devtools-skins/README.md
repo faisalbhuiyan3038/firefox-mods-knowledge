@@ -25,6 +25,8 @@ Set `halo.devtools.preset` to one of these names. <kbd>Ctrl</kbd>+<kbd>Alt</kbd>
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 ### 1. CSS (required)
 
 ```powershell

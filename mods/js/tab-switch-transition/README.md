@@ -12,6 +12,8 @@ It pairs with [Page Transitions](../page-transitions/README.md), which animates 
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 1. Set up the repo's [shared loader](../../../loader/README.md) once (it runs uc.js scripts; fx-autoconfig works too).
 2. Copy `tab-switch-transition.uc.js` into `<profile>/chrome/JS/`.
 3. Restart Firefox. If it doesn't load, clear the startup cache (`about:support` → **Clear startup cache**).

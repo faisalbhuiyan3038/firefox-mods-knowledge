@@ -1,0 +1,128 @@
+name: Installer
+
+on:
+  push:
+    paths: [install.ps1, install.sh, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+  pull_request:
+    paths: [install.ps1, install.sh, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # Mods applied by the round trips: CSS, a uc.js mod, a kit, and a kit that adds a userContent line.
+  ROUNDTRIP: compact-tabs,tab-throbbers:tab_throbber_green.css,minimal-url,page-transitions,lumen,devtools-skins
+
+jobs:
+  lint:
+    name: Mod READMEs, Python 3.8, shell, page scripts
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.8'   # the oldest Python the installer supports
+      - name: Mod READMEs follow the pattern the installer reads
+        run: python tools/installer/lint_mods.py
+      - name: Installer compiles on Python 3.8
+        run: python -m py_compile tools/installer/*.py
+      - name: Web page server (no Firefox)
+        run: python tools/installer/smoke_test.py
+      - name: shellcheck install.sh
+        run: shellcheck -s sh install.sh
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Page scripts parse
+        run: for f in tools/installer/ui/*.js; do node --check "$f"; done
+
+  linux:
+    name: Linux (Mozilla's Firefox build)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Firefox from mozilla.org into a writable folder
+        run: |
+          curl -fsSL -o ff.tar.xz "https://download.mozilla.org/?product=firefox-latest-ssl&os=linux64&lang=en-US"
+          tar -xJf ff.tar.xz -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/firefox/firefox" --version
+      - name: One-line installer (this checkout, no page)
+        env:
+          FIREFOX_MODS_SOURCE: ${{ github.workspace }}
+          FIREFOX_MODS_HOME: ${{ runner.temp }}/fm
+          FIREFOX_MODS_NO_UI: '1'
+        run: |
+          sh install.sh
+          test -f "$FIREFOX_MODS_HOME/repo/tools/installer/firefox_mods.py"
+      - name: Apply, check, remove on a throwaway profile; the page finds Firefox
+        run: python3 "$RUNNER_TEMP/fm/repo/tools/installer/smoke_test.py" --firefox "$RUNNER_TEMP/firefox" --expect-install --roundtrip "$ROUNDTRIP"
+      - name: The page in a real browser (headless)
+        run: node tools/installer/test-page.mjs --firefox "$RUNNER_TEMP/firefox"
+      - name: Private Python when none is installed
+        env:
+          FIREFOX_MODS_SOURCE: ${{ github.workspace }}
+          FIREFOX_MODS_HOME: ${{ runner.temp }}/fm-nopy
+          FIREFOX_MODS_NO_UI: '1'
+        run: |
+          mkdir -p "$RUNNER_TEMP/nopy"
+          for t in sh curl tar find mkdir rm mv cp sed grep head uname cat chmod touch gzip env; do
+            ln -sf "$(command -v $t)" "$RUNNER_TEMP/nopy/$t"
+          done
+          PATH="$RUNNER_TEMP/nopy" sh install.sh
+          "$FIREFOX_MODS_HOME/python/bin/python3" "$FIREFOX_MODS_HOME/repo/tools/installer/smoke_test.py" --firefox "$RUNNER_TEMP/firefox" --expect-install
+
+  macos:
+    name: macOS (Firefox.app)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Firefox
+        run: brew install --cask firefox
+      - name: One-line installer (this checkout, no page)
+        env:
+          FIREFOX_MODS_SOURCE: ${{ github.workspace }}
+          FIREFOX_MODS_HOME: ${{ runner.temp }}/fm
+          FIREFOX_MODS_NO_UI: '1'
+        run: |
+          sh install.sh
+          test -f "$FIREFOX_MODS_HOME/repo/tools/installer/firefox_mods.py"
+      - name: Apply, check, remove on a throwaway profile
+        run: python3 "${{ runner.temp }}/fm/repo/tools/installer/smoke_test.py" --firefox /Applications/Firefox.app --expect-install --roundtrip "$ROUNDTRIP"
+
+  windows:
+    name: Windows (Windows PowerShell 5.1)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Firefox
+        run: choco install firefox -y --no-progress
+      - name: One-line installer, run the way irm | iex runs it, with the private Python
+        shell: powershell
+        env:
+          FIREFOX_MODS_SOURCE: ${{ github.workspace }}
+          FIREFOX_MODS_HOME: ${{ runner.temp }}\fm
+          FIREFOX_MODS_NO_UI: '1'
+          FIREFOX_MODS_PRIVATE_PYTHON: '1'
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          if (-not (Test-Path "$env:FIREFOX_MODS_HOME\repo\tools\installer\firefox_mods.py")) { throw 'project not set up' }
+          if (-not (Test-Path "$env:FIREFOX_MODS_HOME\python\python.exe")) { throw 'private Python not downloaded' }
+      - name: Apply, check, remove (embeddable Python)
+        shell: powershell
+        run: |
+          & "${{ runner.temp }}\fm\python\python.exe" "${{ runner.temp }}\fm\repo\tools\installer\smoke_test.py" --firefox "C:\Program Files\Mozilla Firefox" --expect-install --roundtrip $env:ROUNDTRIP
+          if ($LASTEXITCODE -ne 0) { throw "smoke test failed ($LASTEXITCODE)" }
+      - name: One-line installer with the installed Python
+        shell: powershell
+        env:
+          FIREFOX_MODS_SOURCE: ${{ github.workspace }}
+          FIREFOX_MODS_HOME: ${{ runner.temp }}\fm2
+          FIREFOX_MODS_NO_UI: '1'
+        run: |
+          Get-Content -Raw install.ps1 | Invoke-Expression
+          if (-not (Test-Path "$env:FIREFOX_MODS_HOME\repo\tools\installer\firefox_mods.py")) { throw 'project not set up' }
+          if (Test-Path "$env:FIREFOX_MODS_HOME\python") { throw 'downloaded Python although one is installed' }

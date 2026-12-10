@@ -2,7 +2,31 @@
 
 Custom CSS, uc.js scripts, `user.js` configs, full profile kits, plus the tips and fixes you only learn by breaking Firefox. Everything is in one place, and each mod lives in its own folder with its own install steps.
 
-**New here?** Start with [Find your profile and enable userChrome.css](docs/getting-started/userchrome-css.md).
+## Install mods (no coding needed)
+
+Copy one line, paste it, press Enter. A page opens in your web browser where you switch mods on and off.
+
+**Windows**: open the Start menu, type `PowerShell`, press Enter, then paste:
+
+```powershell
+irm https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge/main/install.ps1 | iex
+```
+
+**macOS and Linux**: open Terminal, then paste:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge/main/install.sh | sh
+```
+
+Then:
+
+1. Check **Your Firefox** and **Profile** at the top (the page picks the profile Firefox opens by default).
+2. Switch on what you like, press **Apply**, then restart Firefox. Firefox can stay open while you apply.
+3. Change your mind any time: open **Firefox Mods** from your Start menu, Desktop or app menu (the installer offers to add it), or paste the line again.
+
+The first time you turn on a Feature or Kit, your computer asks for permission once: their loader needs a small hook in Firefox's program folder. Look tweaks (CSS) only change your profile and never ask. **Remove all mods from this profile** at the bottom gives your files back exactly as they were. If you don't have Python, the installer downloads a private copy and changes nothing else on your system. You can read [install.ps1](install.ps1) and [install.sh](install.sh) before you run them. The [step-by-step guide](docs/getting-started/install-mods.md) covers each system, the permission prompt, Firefox updates, and how to remove everything.
+
+**Rather do it by hand?** Each mod's README has its install steps; start with [Find your profile and enable userChrome.css](docs/getting-started/userchrome-css.md).
 **Want to add something?** Read [CONTRIBUTING.md](CONTRIBUTING.md). Small tips are as welcome as big mods.
 
 ## Layout
@@ -16,7 +40,7 @@ loader/             one shared loader for every kit and every uc.js script
 config/             user.js snippets for desktop and Android
 forks/<browser>/    things specific to Firefox forks (Floorp, …)
 docs/               getting started, tips, troubleshooting, reference
-tools/              shared tooling (Incognifox: test mods with AI agents)
+tools/              the installer (tools/installer) and Incognifox (test mods with AI agents)
 _template/          copy this to start a new mod
 ```
 

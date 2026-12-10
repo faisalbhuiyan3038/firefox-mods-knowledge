@@ -7,17 +7,20 @@
 // ==/UserScript==
 //
 // INSTALL: put this file in <profile>/chrome/JS/ (needs the repo's shared loader or
-// fx-autoconfig), change FF_LOCK_PASSWORD below, restart Firefox.
+// fx-autoconfig) and restart Firefox. On the first start it asks you to choose a password.
 //
 // HOW IT WORKS:
 //   - Runs at browser startup via the uc.js loader
 //   - Overlays a fullscreen lock UI on top of the browser chrome
+//   - The password is kept only as a salted SHA-256 hash, in the pref uc.firefox-lock.password-hash.
+//     Reset that pref in about:config to choose a new password at the next start.
 //   - BroadcastChannel syncs unlock state across all open windows (RAM only)
 //   - Re-locks on every fresh browser start (no persistent state)
 
 "use strict";
 
-const FF_LOCK_PASSWORD   = "yourSecretPassword123"; // ← CHANGE THIS
+const FF_LOCK_PASSWORD   = "";   // optional: a fixed password here replaces the one chosen on first start
+const FF_HASH_PREF       = "uc.firefox-lock.password-hash";
 const FF_CHANNEL_NAME    = "firefox_lock_ram_sync";
 const FF_MAX_FAILS       = 5;
 const FF_LOCKOUT_MS      = 30_000;
@@ -85,7 +88,7 @@ const FF_LOCKOUT_MS      = 30_000;
         font-size: 13px; color: rgba(255,255,255,0.4);
         margin-bottom: 26px;
       }
-      #ff-lock-input {
+      #ff-lock-input, #ff-lock-confirm {
         display: block; width: 100%; box-sizing: border-box;
         padding: 10px 12px; border-radius: 6px;
         border: 1px solid rgba(255,255,255,0.15);
@@ -94,7 +97,7 @@ const FF_LOCKOUT_MS      = 30_000;
         font-family: monospace; text-align: center;
         transition: border-color 0.2s, box-shadow 0.2s;
       }
-      #ff-lock-input:focus {
+      #ff-lock-input:focus, #ff-lock-confirm:focus {
         outline: none;
         border-color: #4f9cf9;
         box-shadow: 0 0 0 2px rgba(79,156,249,0.22);
@@ -135,21 +138,51 @@ const FF_LOCKOUT_MS      = 30_000;
       <div id="ff-lock-subtitle">Session Locked</div>
     `;
 
+    // ── Password store: a salted SHA-256 hash in a pref, never the password itself ──
+    const storedHash = () => FF_LOCK_PASSWORD ? null : Services.prefs.getStringPref(FF_HASH_PREF, "");
+    const setupMode = !FF_LOCK_PASSWORD && !storedHash();
+    async function sha256(text) {
+      const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+      return [...new Uint8Array(bytes)].map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+    async function matches(password) {
+      if (FF_LOCK_PASSWORD) return password === FF_LOCK_PASSWORD;
+      const [salt, hash] = storedHash().split("$");
+      return !!salt && (await sha256(salt + password)) === hash;
+    }
+    async function savePassword(password) {
+      const salt = [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, "0")).join("");
+      Services.prefs.setStringPref(FF_HASH_PREF, `${salt}$${await sha256(salt + password)}`);
+    }
+
     const input = doc.createElement("input");
     input.id          = "ff-lock-input";
     input.type        = "password";
-    input.placeholder = "Enter Password";
+    input.placeholder = setupMode ? "New password" : "Enter Password";
     input.setAttribute("spellcheck", "false");
     input.setAttribute("autocomplete", "off");
 
+    // First start: choose a password (typed twice).
+    const confirm = doc.createElement("input");
+    confirm.id          = "ff-lock-confirm";
+    confirm.type        = "password";
+    confirm.placeholder = "Repeat the password";
+    confirm.setAttribute("spellcheck", "false");
+    confirm.setAttribute("autocomplete", "off");
+
     const btn = doc.createElement("button");
     btn.id          = "ff-lock-btn";
-    btn.textContent = "Unlock Session";
+    btn.textContent = setupMode ? "Set password" : "Unlock Session";
 
     const msg = doc.createElement("div");
     msg.id = "ff-lock-msg";
 
+    if (setupMode) {
+      card.querySelector("#ff-lock-title").textContent = "Choose a password";
+      card.querySelector("#ff-lock-subtitle").textContent = "Firefox will ask for it every time it starts.";
+    }
     card.appendChild(input);
+    if (setupMode) card.appendChild(confirm);
     card.appendChild(btn);
     card.appendChild(msg);
     overlay.appendChild(card);
@@ -171,13 +204,21 @@ const FF_LOCKOUT_MS      = 30_000;
       removeBlockers();
     }
 
-    function checkPassword() {
+    async function choosePassword() {
+      if (input.value.length < 4) { msg.textContent = "Use at least 4 characters."; input.focus(); return; }
+      if (input.value !== confirm.value) { msg.textContent = "The two passwords don't match."; confirm.value = ""; confirm.focus(); return; }
+      await savePassword(input.value);
+      performUnlock(true);
+    }
+
+    async function checkPassword() {
+      if (setupMode) return choosePassword();
       if (Date.now() < lockoutUntil) {
         msg.textContent = "Locked out — please wait.";
         return;
       }
 
-      if (input.value === FF_LOCK_PASSWORD) {
+      if (await matches(input.value)) {
         performUnlock(true);
       } else {
         failCount++;
@@ -199,7 +240,8 @@ const FF_LOCKOUT_MS      = 30_000;
 
     // ── Event Wiring ──
     btn.onclick    = checkPassword;
-    input.onkeydown = (e) => { if (e.key === "Enter") checkPassword(); };
+    input.onkeydown = (e) => { if (e.key === "Enter") (setupMode ? confirm.focus() : checkPassword()); };
+    confirm.onkeydown = (e) => { if (e.key === "Enter") checkPassword(); };
 
     // Cross-window unlock sync
     channel.onmessage = (e) => {

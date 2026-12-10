@@ -30,6 +30,8 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 Two things are installed:
 
 | What | Where | Needs admin |

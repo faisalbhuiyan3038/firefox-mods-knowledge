@@ -41,6 +41,8 @@ If Firefox already shows a real WebVTT track, or a site wrapper supplies caption
 
 ## Install (Windows)
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you, on Windows, macOS and Linux: switch the kit on and press **Apply**. By hand:
+
 Close Firefox, then run from an **Administrator** PowerShell. The hook goes into the Firefox install folder.
 
 ```powershell

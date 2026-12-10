@@ -10,6 +10,8 @@ The link address Firefox shows when you hover a link appears next to the pointer
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 1. Set up the repo's [shared loader](../../../loader/README.md) once (it runs uc.js scripts; fx-autoconfig works too).
 2. Copy `statusPanelUnderCursor.uc.js` into `<profile>/chrome/JS/`.
 3. Restart Firefox. If it doesn't load, clear the startup cache (`about:support` → **Clear startup cache**).

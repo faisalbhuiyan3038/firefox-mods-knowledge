@@ -15,13 +15,16 @@ If the checkout also has a machine-specific instruction file (for example an unt
 | `config/` | `user.js` snippets (`desktop/`, `android/`) | |
 | `forks/<browser>/` | Fork-specific material (Floorp) | |
 | `docs/` | `getting-started/`, `tips/`, `troubleshooting/`, `reference/` | Index every page in `docs/README.md` |
-| `tools/incognifox/` | MCP server that drives a real Firefox without automation mode (Node 20+, no dependencies) | Use it to test mods visually |
+| `tools/incognifox/` | MCP server that drives a real Firefox without automation mode (Node 20+, no dependencies) | Use it to test mods visually; rules in its `AGENTS.md` |
+| `tools/installer/` | The installer: stdlib-only Python 3.8+ (`firefox_mods.py`: CLI, apply/remove, the loader's hook), the local page (`webui.py`, `ui/`), `lint_mods.py`, `smoke_test.py`, `test-page.mjs` | Reads mods from their READMEs; see its `README.md` |
+| `install.ps1`, `install.sh` | One-line installers: download the repo, find or fetch Python, run `firefox_mods.py ui` | |
 | `_template/README.md` | Starting point for every new mod | |
 
 ## Adding or changing a mod
 
 - Copy `_template/` into the right folder (table above). One mod per folder, kebab-case name that says what it does.
 - Fill in every README row, especially **Tested on** (Firefox version + OS, and in brackets how it was checked: live in the harness, selectors only, by hand). Update **Tested on** whenever you fix or re-verify a mod. Never claim a version you did not run.
+- **The README is the installer's metadata** (no manifest): `# Name`, the first paragraph, the **Type** row (which CSS sheet), **Requires**/**Conflicts** links, a `themes/` folder or "Pick **one**" for style choices, and which files sit in the folder all change what the installer does. Files: every `.css` (CSS), every `*.uc.js`/`*.uc.mjs`/`*.sys.mjs` (uc.js) directly in the folder gets installed, and a kit's `profile/chrome/` (or `chrome/`) folders. Keep helpers and tests out of those names. Rules: CONTRIBUTING.md, "How the installer reads your README". After any README change or a new or renamed mod, run `python tools/installer/lint_mods.py`.
 - READMEs follow `_template/README.md`: `# Name`, one plain description paragraph, the facts table, then Install / Options / Known issues / Changes. Link mods in **Requires** and **Conflicts** rows (`../<id>/README.md`). When you fix a bug, add a dated **Changes** entry saying what was broken and what it does now.
 - Add a catalog row to the root `README.md` for a new mod; link new docs pages from `docs/README.md`.
 - Keep mods self-contained: assets and helpers live in the mod folder and are referenced by relative path.
@@ -49,7 +52,7 @@ Read [loader/README.md](loader/README.md) before touching `loader/`, a kit's `bo
 
 ## Testing
 
-There is no CI and no package-level test script; choose checks by what you changed. All need Node 20+ (Halo uses Python).
+CI (`.github/workflows/test-installer.yml`) covers the installer, the READMEs and the page on Windows, macOS and Linux. The kit and loader suites below run locally only; choose them by what you changed. They need Node 20+ (Halo and the installer use Python).
 
 Real-browser suites run in a **private Firefox copy**, never the user's install or profile. Create it once per channel (about 0.5 GB, git-ignored):
 
@@ -59,6 +62,8 @@ node mods/kits/vivaldifox/test/fx.mjs setup stable      # or nightly; add --from
 
 | Changed | Run (from repo root unless noted) |
 |---|---|
+| Any mod README, or a mod added or renamed | `python tools/installer/lint_mods.py` (must say *All READMEs follow the pattern*) |
+| `tools/installer/`, `install.ps1`, `install.sh` | `python -m py_compile tools/installer/*.py` (list the files in PowerShell), `python tools/installer/smoke_test.py --firefox mods/kits/vivaldifox/.test/fx-stable --roundtrip compact-tabs,minimal-url,lumen,devtools-skins`, `node tools/installer/test-page.mjs`; `shellcheck -s sh install.sh` if available. The installer must stay **Python 3.8 compatible and stdlib-only** |
 | `loader/` or anything in `mods/js/` | `node loader/test/run.mjs stable` (header rules, load order, failure isolation, UC_API, every `mods/js/` script, fx-autoconfig hand-off) |
 | Lumen pure helpers | `node mods/kits/lumen/test/unit.test.mjs` (no browser) |
 | Lumen | `node mods/kits/lumen/test/run.mjs stable` |
@@ -91,7 +96,8 @@ For visual or interaction checks, and for any site that checks for bots (Cloudfl
 
 ## Safety
 
-- Installers (`loader/install.*`, `mods/kits/*/install*`) modify the Firefox install folder and a profile. Run them only when the user asks, against the profile they name.
+- Installers modify the Firefox install folder and a profile. Run them only when the user asks, against the profile they name: `install.ps1` / `install.sh`, `firefox_mods.py apply|remove|hook` or Apply on its page, `loader/install.*`, `mods/kits/*/install*`.
+- The installer's tests are safe to run: they are isolated (`FIREFOX_MODS_ISOLATED=1`, throwaway profiles). But `smoke_test.py --roundtrip` writes the loader's hook into the Firefox folder it is given: give it the private copy (`mods/kits/vivaldifox/.test/fx-stable`), never the user's Firefox.
 - Do not edit or delete anything in a user's real Firefox profile or install unless asked.
 
 ## Commits

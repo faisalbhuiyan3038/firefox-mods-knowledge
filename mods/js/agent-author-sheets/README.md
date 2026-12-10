@@ -16,6 +16,8 @@ Loads two extra stylesheets that plain `userChrome.css` can't reach: `userChrome
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 1. Set up the repo's [shared loader](../../../loader/README.md) once (fx-autoconfig works too).
 2. Copy both files into `<profile>/chrome/JS/`.
 3. Create `<profile>/chrome/resources/userChrome.ag.css` and/or `userChrome.au.css` with your CSS.

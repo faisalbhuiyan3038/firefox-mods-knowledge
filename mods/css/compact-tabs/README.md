@@ -15,6 +15,8 @@ Shorter tabs with less space between them. Use either file, or both.
 
 ## Install
 
+The [installer](../../../docs/getting-started/install-mods.md) does all of this for you: switch the mod on and press **Apply**. By hand:
+
 1. In `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.
 2. Copy this folder into `<profile>/chrome/` (find the profile via `about:support` → **Profile Folder**).
 3. Add the lines you want to the **top** of `<profile>/chrome/userChrome.css`:
