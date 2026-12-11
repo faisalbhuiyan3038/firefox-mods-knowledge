@@ -5,6 +5,7 @@ You paste one line into a terminal once. A page opens in your web browser; there
 - [Windows](#windows) · [macOS](#macos) · [Linux](#linux)
 - [Using the page](#using-the-page)
 - [The permission prompt](#the-permission-prompt)
+- [Update your mods](#update-your-mods)
 - [After a Firefox update](#after-a-firefox-update)
 - [Portable Firefox, other profiles](#portable-firefox-other-profiles)
 - [Remove everything](#remove-everything)
@@ -79,6 +80,10 @@ Features and Kits run on this repo's [loader](../../loader/README.md), which nee
 - **Linux:** a system password dialog. Without one, the page shows the exact `sudo` command to run instead.
 
 Look tweaks never ask: they only change your profile. Neither does a second Feature, as long as the hook is still in place.
+
+## Update your mods
+
+Open **Firefox Mods** again (or paste the line again): it downloads the newest version of the mods. When a mod you have on has changed, the page says **"Updates are ready"**, names the mods, and the bar shows **N to update**. Press **Update** (or **Apply**), then restart Firefox. Your mods' settings are kept. You don't need to switch anything off and on again.
 
 ## After a Firefox update
 

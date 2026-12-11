@@ -122,6 +122,23 @@ try {
   const pill2 = await js(`document.querySelector('#pill').textContent`);
   check('pill: "2 mods on"', pill2 === '2 mods on', pill2);
 
+  // Update: an older copy of an installed mod is offered as an update, with nothing to switch.
+  const muFile = path.join(prof, 'chrome', 'JS', 'minimalURL.uc.js');
+  const muFresh = fs.readFileSync(muFile, 'utf8');
+  fs.writeFileSync(muFile, muFresh + '\n// older version\n');
+  await js(`setTimeout(() => location.reload(), 0); return true`);
+  await sleep(1000);
+  await waitFor(`document.querySelectorAll('.card').length > 0 && !document.querySelector('#bar').hidden`, 'update offered');
+  const upd = await js(`return ({ text: document.querySelector('#bar-text').textContent, discard: document.querySelector('#discard').hidden,
+    banner: [...document.querySelectorAll('#banners .banner')].map(b => b.textContent).find(t => t.startsWith('Updates are ready')) || '' })`);
+  check('update: bar says "1 to update", banner names the mod, nothing to undo',
+    upd.text === '1 to update' && upd.discard && upd.banner.includes('Minimal URL'), JSON.stringify(upd));
+  await clickWhere(`return document.querySelector('#apply')`, 'apply-update');
+  await waitFor(`document.querySelector('#result').open`, 'result dialog update');
+  check('update: Apply restores the current file and the bar goes away',
+    fs.readFileSync(muFile, 'utf8') === muFresh && await js(`document.querySelector('#bar').hidden`));
+  await clickWhere(`return document.querySelector('#result [data-close]')`, 'close-result-update');
+
   // Conflict: DevTools Refined, then Halo DevTools (accept the question).
   await js(`window.confirm = () => (window.__asked = true); return true;`);
   await clickWhere(`return document.querySelector('[data-tab=css]')`, 'tab-css2');

@@ -113,6 +113,26 @@ def roundtrip(selection, firefox):
     st = json.loads(r.stdout) if r.returncode == 0 else {}
     check(sorted(st.get("mods", [])) == sorted(ids), "status lists what was applied")
     check(not st.get("needsReapply"), "status: nothing to re-apply")
+    check(st.get("outdated") == [] and not st.get("loaderOutdated"), "status: nothing to update right after apply")
+
+    # An older copy of a mod in the profile (here: one changed and one extra file) shows as outdated,
+    # and applying the same selection again brings it up to date.
+    target = ids[0]
+    installed = sorted(p for _, d in fm.plan_files(catalog, [target], {})[0] if d != "fmk"
+                       for p in ([chrome / d] if (chrome / d).is_file() else (chrome / d).rglob("*")) if p.is_file())
+    installed[0].write_bytes(installed[0].read_bytes() + b"\n/* old */\n")
+    extra = installed[0].with_name("dropped-in-a-newer-version.css")
+    extra.write_text("/* old */", encoding="utf-8")
+    st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+    check(st.get("outdated") == [target], f"status: a changed {target} is outdated ({st.get('outdated')})")
+    if needs_loader:
+        (chrome / "fmk" / "boot.sys.mjs").write_text("// old", encoding="utf-8")
+        st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+        check(st.get("loaderOutdated"), "status: a changed loader is outdated")
+    r = subprocess.run(base + ["apply", "--select", selection] + common, capture_output=True, text=True)
+    st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+    check(r.returncode == 0 and st.get("outdated") == [] and not st.get("loaderOutdated") and not extra.exists(),
+          "applying the same mods again updates them")
 
     r = subprocess.run(base + ["remove"] + common, capture_output=True, text=True)
     print(r.stdout + r.stderr)

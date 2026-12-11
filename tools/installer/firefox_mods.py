@@ -21,6 +21,7 @@ What it changes (and nothing else):
 """
 
 import argparse
+import filecmp
 import json
 import os
 import re
@@ -298,15 +299,45 @@ def plan_files(catalog, ids, variants):
     return copies, sheets
 
 
+def _skipped(src, folder, name):
+    """A CSS mod's README and screenshot aren't needed in the profile."""
+    return Path(folder) == src and (name == "README.md" or name.startswith("screenshot."))
+
+
 def _copy(src, dest):
     remove_path(dest)
     dest.parent.mkdir(parents=True, exist_ok=True)
     if src.is_dir():
-        # A CSS mod's README and screenshot aren't needed in the profile.
-        shutil.copytree(src, dest, ignore=lambda d, names: [n for n in names if Path(d) == src and
-                                                              (n == "README.md" or n.startswith("screenshot."))])
+        shutil.copytree(src, dest, ignore=lambda d, names: [n for n in names if _skipped(src, d, n)])
     else:
         shutil.copy2(src, dest)
+
+
+def _files_under(root, skip=None):
+    out = set()
+    for folder, _, names in os.walk(root):
+        out.update(Path(folder, n).relative_to(root).as_posix() for n in names if not (skip and skip(folder, n)))
+    return out
+
+
+def _same(src, dest):
+    """Does dest hold exactly what _copy(src, dest) would put there? Mods keep their data outside
+    chrome/, so any other file there means the mod changed (a file was renamed or dropped)."""
+    if src.is_file():
+        return dest.is_file() and filecmp.cmp(src, dest, shallow=False)
+    if not dest.is_dir():
+        return False
+    files = _files_under(src, lambda d, n: _skipped(src, d, n))
+    return files == _files_under(dest) and all(filecmp.cmp(src / f, dest / f, shallow=False) for f in files)
+
+
+def outdated(catalog, profile, ids, variants):
+    """(mod ids whose files in the profile differ from this copy of the repo, loader differs?)"""
+    def differs(copies):
+        return any(not _same(src, profile.chrome / dest) for src, dest in copies)
+    mods = [i for i in ids if differs(c for c in plan_files(catalog, [i], variants)[0] if c[1] != "fmk")]
+    loader = any(catalog[i].needs_loader for i in ids) and differs([(LOADER / "fmk", "fmk")])
+    return mods, loader
 
 
 def apply(catalog, profile, install, selected, variants=None, log=say):
@@ -381,9 +412,14 @@ def status(catalog, profile, install):
     applied = [i for i in state["mods"] if i in catalog]
     needs_loader = any(catalog[i].needs_loader for i in applied)
     hook = hook_state(install) if install else {"installed": False, "file": None}
+    variants = {i: v.get("variant") for i, v in state["mods"].items() if isinstance(v, dict) and v.get("variant")}
+    stale, loader_stale = outdated(catalog, profile, applied, variants)
     return {
         "mods": applied,
-        "variants": {i: v.get("variant") for i, v in state["mods"].items() if isinstance(v, dict) and v.get("variant")},
+        "variants": variants,
+        # Applied, but this copy of the repo has newer (or other) files: Apply updates them.
+        "outdated": stale,
+        "loaderOutdated": loader_stale,
         "found": [i for i in found if i not in applied],
         "unknown": unknown,
         "needsLoader": needs_loader,
