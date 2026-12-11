@@ -10,9 +10,12 @@
   pointer-events: none;
   overflow: hidden;
 }
-/* The real address stays in the field, just not drawn, so nothing about editing changes. */
+/* The real address stays in the field, just not drawn, so nothing about editing changes.
+ * opacity, not color: Firefox's URL formatting paints the de-emphasised parts
+ * (path, query) as a selection with its own colour, which ignores `color`.
+ * The field still takes clicks at opacity 0. */
 #urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) #urlbar-input,
-#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) .urlbar-input { color: transparent !important; }
+#urlbar[vfx-addrtitle][pageproxystate="valid"]:not([focused]) .urlbar-input { opacity: 0 !important; }
 .vfx-addrtitle-domain {
   flex: none;
   pointer-events: auto;

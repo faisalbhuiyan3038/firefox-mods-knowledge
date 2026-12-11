@@ -5,7 +5,7 @@ Loads two extra stylesheets that plain `userChrome.css` can't reach: `userChrome
 | | |
 |---|---|
 | **Type** | uc.js |
-| **Tested on** | Firefox 161.0, Windows 11 (live: both sheets load and apply) |
+| **Tested on** | Firefox 162.0, Windows 11 (loader suite in the harness: both scripts load, also with no `userChrome.au.css`). Earlier: Firefox 161.0 (live: both sheets load and apply) |
 | **Author** | [MrOtherGuy](https://github.com/MrOtherGuy) |
 | **Upstream** | [MrOtherGuy/fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) |
 
@@ -26,3 +26,7 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 ## Known issues
 
 - A missing sheet is reported in the Browser Console (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>J</kbd>) and nothing else happens.
+
+## Changes
+
+- **2026-12:** with no `resources/userChrome.au.css`, `userChrome_au_css.uc.js` failed to load (`NS_ERROR_FILE_NOT_FOUND`, listed as a problem by Mod Doctor). It now logs a warning in the Browser Console and does nothing, like the agent-sheet script.
