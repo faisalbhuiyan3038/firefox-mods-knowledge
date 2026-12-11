@@ -19,7 +19,7 @@ Stdlib-only Python (3.8+) that installs this repo's mods into a Firefox profile,
 python firefox_mods.py ui                          browse and install mods in your web browser
 python firefox_mods.py list                        the repo's mods (and their styles)
 python firefox_mods.py installs                    Firefox installs and profiles found here
-python firefox_mods.py status  --profile P         what this tool installed there
+python firefox_mods.py status  --profile P         what this tool installed there, and which of it is outdated
 python firefox_mods.py apply   --profile P --select compact-tabs,tab-throbbers:tab_throbber_green.css
 python firefox_mods.py remove  --profile P [--keep-loader]
 python firefox_mods.py hook install|remove --firefox F
@@ -34,6 +34,8 @@ python firefox_mods.py hook install|remove --firefox F
 | `--no-browser` | With `ui`: print the page's address instead of opening it |
 
 `apply` and `remove` work while Firefox is open; the change shows after a restart.
+
+`apply` copies every selected mod again, so running it with the same `--select` updates them to this copy of the repo. `status` lists in `outdated` the installed mods whose files differ from it (and `loaderOutdated` for `chrome/fmk`); the page offers those as updates.
 
 If Firefox's folder belongs to the system (Program Files, `/usr/lib/firefox`, a root-owned `Firefox.app`), `apply` with a uc.js mod or kit stops with exit code 2 after the profile part: run it from an Administrator terminal or with `sudo`, or run `hook install` that way. The `ui` page asks for permission by itself (UAC, the macOS password prompt or pkexec) and never runs as admin itself.
 

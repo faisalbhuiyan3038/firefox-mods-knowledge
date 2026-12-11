@@ -120,7 +120,7 @@
   }
 
   function changes() {
-    if (!ready() || !S.pending) return { add: [], remove: [], changed: [], any: false };
+    if (!ready() || !S.pending) return { add: [], remove: [], changed: [], update: [], any: false };
     const now = closure(S.pending.mods);
     const before = S.baseline.effective;
     const add = [...now].filter(id => !before.has(id));
@@ -130,7 +130,11 @@
     // Mods installed by hand are taken over (updated) by the next Apply.
     const adopt = S.prof.found.length > 0 && S.prof.found.some(id => now.has(id));
     const reapply = S.prof.needsReapply && [...now].some(id => S.byId[id].needsLoader);
-    return { add, remove, changed, adopt, reapply, any: !!(add.length || remove.length || changed.length || adopt || reapply) };
+    // Applied mods whose files this copy of the collection has newer versions of; Apply copies them again.
+    const update = (S.prof.outdated || []).filter(id => now.has(id) && S.byId[id] && !changed.includes(id));
+    const loaderUpdate = !!S.prof.loaderOutdated && [...now].some(id => S.byId[id].needsLoader);
+    return { add, remove, changed, update, loaderUpdate, adopt, reapply,
+      any: !!(add.length || remove.length || changed.length || update.length || loaderUpdate || adopt || reapply) };
   }
 
   // ------------------------------------------------------------ actions
@@ -271,6 +275,14 @@
       box.append(banner('info', el('div', {}, el('b', { text: 'This profile was set up with another Firefox: ' }), p.firefox,
         '. Applying here puts the loader into the Firefox chosen above.')));
     }
+    const ch = changes();
+    if (ch.update.length || ch.loaderUpdate) {
+      box.append(banner('info',
+        el('div', {}, el('b', { text: 'Updates are ready: ' }),
+          [...ch.update.map(id => S.byId[id].name), ...(ch.loaderUpdate ? ['the loader'] : [])].join(', ') + '. ',
+          'Press Update to install them. Your settings are kept.'),
+        el('button', { class: 'primary', onclick: apply, text: 'Update' })));
+    }
     if (p.found.length) {
       box.append(banner('info', el('div', {}, el('b', { text: 'Found mods from this collection that were installed by hand: ' }),
         p.found.map(id => S.byId[id].name).join(', ') + '. ',
@@ -304,13 +316,18 @@
     if (ch.add.length) parts.push(`${ch.add.length} to add`);
     if (ch.remove.length) parts.push(`${ch.remove.length} to remove`);
     if (ch.changed.length) parts.push(`${ch.changed.length} changed`);
-    const onlyReapply = (ch.reapply || ch.adopt) && !ch.add.length && !ch.remove.length && !ch.changed.length;
+    if (ch.update.length) parts.push(`${ch.update.length} to update`);
+    else if (ch.loaderUpdate) parts.push('loader to update');
+    const onlyReapply = (ch.reapply || ch.adopt) && !ch.add.length && !ch.remove.length && !ch.changed.length &&
+      !ch.update.length && !ch.loaderUpdate;
     if (onlyReapply) parts.splice(0, parts.length, ch.reapply ? 'Re-apply your mods' : 'Take over the mods installed by hand');
-    $('#discard').hidden = onlyReapply;
+    // Only updates pending: nothing to discard, the selection is already what's installed.
+    $('#discard').hidden = onlyReapply || !(ch.add.length || ch.remove.length || ch.changed.length);
     const t = $('#bar-text');
     t.textContent = parts.join(' · ');
     t.title = [...(ch.add.length ? ['Add: ' + names(ch.add).join(', ')] : []),
-      ...(ch.remove.length ? ['Remove: ' + names(ch.remove).join(', ')] : [])].join('\n');
+      ...(ch.remove.length ? ['Remove: ' + names(ch.remove).join(', ')] : []),
+      ...(ch.update.length ? ['Update: ' + names(ch.update).join(', ')] : [])].join('\n');
   }
 
   function matches(mod, q) {
