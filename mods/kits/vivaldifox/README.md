@@ -5,7 +5,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 | | |
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
-| **Tested on** | Firefox 161.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 159.0.1 and Nightly 162.0a1 |
+| **Tested on** | Firefox 161.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 159.0.1 and Nightly 162.0a1. `nav.addressTitle` fix checked on Firefox 162.0 (live in the harness) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
@@ -26,7 +26,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 - [Commands and maps](#commands-and-maps)
 - [Update resilience and known fragility](#update-resilience-and-known-fragility)
 - [Trade-offs: stability versus fidelity](#trade-offs-stability-versus-fidelity)
-- [Architecture](#architecture) · [Testing](#testing) · [Credits and licences](#credits-and-licences)
+- [Architecture](#architecture) · [Testing](#testing) · [Changes](#changes) · [Credits and licences](#credits-and-licences)
 
 ## Install
 
@@ -390,6 +390,10 @@ node test/fx.mjs stop
 `setup` copies an installed Firefox into `.test/fx-<channel>` (git-ignored, about 0.5 GB); the copy receives the autoconfig hook, so the harness never touches your real installation or profile. Cases can drive real pointer input (`mouseAt`, `hover`, which go through the same EventUtils code as WebDriver actions, without moving your cursor), and load files from `test/fixtures/` (e.g. a probe extension for popup sizing). For each case the runner enables only that feature, checks it reports running, drives it inside the browser, disables it, and then asserts that no `vfx-*` node, root attribute, CSS variable or window property remains and that the mod logged no console error.
 
 **Latest run:** 77/78 on Firefox 161.0, each feature alone, headless (`MOZ_HEADLESS=1`). The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off: it needs a real switch of window focus, which a headless browser can't make. Every step of the feature itself passed. Run that case in a desktop session to see it pass.
+
+## Changes
+
+- **2026-12:** `nav.addressTitle` hid the address with `color: transparent`, but Firefox's URL formatting draws the dimmed path and query in its own colour, so they still showed behind the title. The idle field is now hidden with `opacity: 0`; it still takes clicks.
 
 ## Credits and licences
 

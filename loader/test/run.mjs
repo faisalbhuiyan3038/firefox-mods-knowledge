@@ -107,11 +107,13 @@ function suite(name, env, body, startArgs = []) {
   }
 }
 
-// mods/js scripts, flattened into one JS folder, plus the sheets agent-author-sheets reads.
+// mods/js scripts, flattened into one JS folder, plus one of the sheets agent-author-sheets
+// reads. userChrome.au.css is left out on purpose: a fresh install has no sheets, and a
+// missing one must not make its script fail.
 const realChrome = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-chrome-"));
 fs.mkdirSync(path.join(realChrome, "JS"));
 fs.mkdirSync(path.join(realChrome, "resources"));
-for (const f of ["userChrome.ag.css", "userChrome.au.css"]) fs.writeFileSync(path.join(realChrome, "resources", f), "/* test */");
+fs.writeFileSync(path.join(realChrome, "resources", "userChrome.ag.css"), "/* test */");
 for (const mod of fs.readdirSync(path.join(repo, "mods", "js"))) {
   for (const f of fs.readdirSync(path.join(repo, "mods", "js", mod))) {
     if (/\.(uc\.js|uc\.mjs|sys\.mjs)$/.test(f)) fs.copyFileSync(path.join(repo, "mods", "js", mod, f), path.join(realChrome, "JS", f));
