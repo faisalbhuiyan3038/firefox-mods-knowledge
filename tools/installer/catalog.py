@@ -153,7 +153,8 @@ class Mod:
 
         for m in IMAGE_RE.finditer(text):
             src = m.group(2)
-            if not src.startswith(("http:", "https:")) and (self.folder / src).is_file():
+            # Not checked on disk: the one-line installers' download leaves pictures out (.gitattributes).
+            if not src.startswith(("http:", "https:")) and Path(src).suffix.lower() in IMAGE_EXT:
                 self.screenshot = (self.folder / src).resolve()
                 break
         if self.screenshot is None:

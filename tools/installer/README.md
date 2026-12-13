@@ -74,6 +74,8 @@ There's no manifest. `catalog.py` reads each folder under `mods/css/`, `mods/js/
 | `\| **Tested on** \|` row | shown on the card |
 | the first image in the README, else `screenshot.*` | the card picture |
 
+The one-line installers download GitHub's archive of the repo, which leaves out pictures, kit docs and tests ([.gitattributes](../../.gitattributes)). So the card picture is taken from the README's image link without checking the disk, and `/file/` redirects a picture that isn't there to its copy on raw.githubusercontent.com, at the commit the installer recorded in `.firefox-mods-commit` (else `main`). Anything a mod installs must stay in the archive: don't add its files to `.gitattributes`. The installers ask GitHub for the ref's commit first and skip the download when it matches that file.
+
 What gets installed:
 
 | Kind | Files |

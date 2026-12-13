@@ -24,7 +24,7 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import firefox_mods as fm
 import locate
@@ -32,6 +32,7 @@ from catalog import IMAGE_EXT, REPO, Catalog
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 REPO_URL = "https://github.com/faisalbhuiyan3038/firefox-mods-knowledge"
+RAW_URL = "https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge"
 IDLE_LIMIT = 180        # seconds without a ping before the server stops
 CLOSE_GRACE = 8         # seconds after the page closes (a reload pings again before this)
 
@@ -42,6 +43,15 @@ def platform_name():
 
 def key_of(path):
     return hashlib.sha1(locate.norm(path).encode("utf-8")).hexdigest()[:12]
+
+
+def source_commit():
+    """The GitHub commit this copy was downloaded from (written by install.ps1/install.sh), else main."""
+    try:
+        commit = (REPO / ".firefox-mods-commit").read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        commit = ""
+    return commit if len(commit) == 40 and all(c in "0123456789abcdef" for c in commit) else "main"
 
 
 # ---------------------------------------------------------------- saved settings
@@ -354,9 +364,17 @@ class Handler(BaseHTTPRequestHandler):
         return file
 
     def _repo_file(self, rel):
-        file = self._safe_repo_path(rel)
-        if not file or file.suffix.lower() not in IMAGE_EXT:
+        if Path(rel).suffix.lower() not in IMAGE_EXT:
             return self._send(404, "not found", "text/plain")
+        file = self._safe_repo_path(rel)
+        if not file:
+            # The one-line installers' download leaves pictures out (.gitattributes): send the
+            # browser to GitHub's copy, of the same commit when the installer recorded it.
+            target = (REPO / rel).resolve()
+            if not str(target).startswith(str((REPO / "mods").resolve()) + os.sep):
+                return self._send(404, "not found", "text/plain")
+            url = f"{RAW_URL}/{source_commit()}/{quote(target.relative_to(REPO).as_posix())}"
+            return self._send(302, "", "text/plain", {"Location": url})
         ctype = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
         return self._send(200, file.read_bytes(), ctype, {"Cache-Control": "max-age=3600"})
 

@@ -47,8 +47,41 @@
         } catch { return $false }
     }
 
+    # Windows 10 1803+ has curl.exe and tar.exe built in: both are much faster than
+    # Invoke-WebRequest and Expand-Archive. The cmdlets are the fallback.
+    $Curl = Join-Path $env:SystemRoot 'System32\curl.exe'
+    $Tar = Join-Path $env:SystemRoot 'System32\tar.exe'
+    $HaveCurl = Test-Path $Curl
+    $HaveTar = Test-Path $Tar
+
     function Get-File($url, $dest) {
-        Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+        if ($HaveCurl) {
+            & $Curl -fsSL --retry 2 -o $dest $url
+            if ($LASTEXITCODE -ne 0) { throw "Download failed (curl exit code $LASTEXITCODE): $url" }
+        } else {
+            Invoke-WebRequest -Uri $url -OutFile $dest -UseBasicParsing
+        }
+    }
+
+    function Get-Text($url, $accept) {
+        if ($HaveCurl) {
+            $text = & $Curl -fsL -H "Accept: $accept" $url
+            if ($LASTEXITCODE -ne 0) { throw "Request failed (curl exit code $LASTEXITCODE): $url" }
+            return ($text -join "`n")
+        }
+        $content = (Invoke-WebRequest -Uri $url -Headers @{ Accept = $accept } -UseBasicParsing).Content
+        # Windows PowerShell hands back an unfamiliar content type (GitHub's sha answer) as bytes.
+        if ($content -is [byte[]]) { $content = [Text.Encoding]::UTF8.GetString($content) }
+        return [string]$content
+    }
+
+    function Expand-Project($archive, $dest) {
+        if ($HaveTar) {
+            & $Tar -xf $archive -C $dest   # reads zip and tar.gz alike
+            if ($LASTEXITCODE -ne 0) { throw "Couldn't unpack the download (tar exit code $LASTEXITCODE)." }
+        } else {
+            Expand-Archive -LiteralPath $archive -DestinationPath $dest -Force
+        }
     }
 
     # ------------------------------------------------------------ the project files
@@ -60,7 +93,33 @@
         } catch { return '' }
     }
 
+    # The commit a branch or tag points at now, or '' if GitHub can't be asked.
+    function Get-RemoteCommit($ref) {
+        try {
+            $sha = (Get-Text "https://api.github.com/repos/$Repo/commits/$ref" 'application/vnd.github.sha').Trim()
+            if ($sha -match '^[0-9a-f]{40}$') { return $sha }
+        } catch { }
+        return ''
+    }
+
     function Get-Project($data) {
+        $repoDir = Join-Path $data 'repo'
+        $commitFile = '.firefox-mods-commit'
+        $commit = ''
+        if (-not $env:FIREFOX_MODS_SOURCE) {
+            $ref = $env:FIREFOX_MODS_REF
+            if (-not $ref) { $ref = Get-LatestRelease }
+            if (-not $ref) { $ref = 'main' }
+            $commit = Get-RemoteCommit $ref
+            $have = Join-Path $repoDir $commitFile
+            if ($commit -and (Test-Path $have) -and (Test-Path (Join-Path $repoDir 'tools\installer\firefox_mods.py')) -and
+                ((Get-Content -LiteralPath $have -TotalCount 1).Trim() -eq $commit)) {
+                Say "Firefox Mods is up to date ($ref)."
+                Set-Content -LiteralPath (Join-Path $repoDir '.firefox-mods-ref') -Value $ref -Encoding ASCII
+                return
+            }
+        }
+
         $tmp = Join-Path $data 'download.tmp'
         if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force }
         $x = Join-Path $tmp 'x'
@@ -77,19 +136,18 @@
             if ($LASTEXITCODE -ge 8) { throw "Couldn't copy $source (robocopy exit code $LASTEXITCODE)." }
             $global:LASTEXITCODE = 0
         } else {
+            # tar.exe reads the smaller tar.gz; Expand-Archive only zip, named .zip.
+            $format = if ($HaveTar) { 'tar.gz' } else { 'zip' }
             if ($source) {
                 $ref = 'custom'
                 $url = $source
             } else {
-                $ref = $env:FIREFOX_MODS_REF
-                if (-not $ref) { $ref = Get-LatestRelease }
-                if (-not $ref) { $ref = 'main' }
-                $url = "https://codeload.github.com/$Repo/zip/$ref"
+                $url = "https://codeload.github.com/$Repo/$format/$(if ($commit) { $commit } else { $ref })"
             }
             Say "Downloading Firefox Mods ($ref)..."
-            $zip = Join-Path $tmp 'project.zip'
-            if (Test-Path $url -PathType Leaf) { Copy-Item -LiteralPath $url -Destination $zip } else { Get-File $url $zip }
-            Expand-Archive -LiteralPath $zip -DestinationPath $x -Force
+            $archive = Join-Path $tmp "project.$format"
+            if (Test-Path $url -PathType Leaf) { Copy-Item -LiteralPath $url -Destination $archive } else { Get-File $url $archive }
+            Expand-Project $archive $x
         }
 
         $src = Get-ChildItem -LiteralPath $x -Directory | Select-Object -First 1
@@ -97,13 +155,14 @@
             throw 'The download did not contain the project.'
         }
         Set-Content -LiteralPath (Join-Path $src.FullName '.firefox-mods-ref') -Value $ref -Encoding ASCII
+        # Lets the next run skip an unchanged download, and the page fetch left-out pictures from this commit.
+        if ($commit) { Set-Content -LiteralPath (Join-Path $src.FullName $commitFile) -Value $commit -Encoding ASCII }
 
-        $repo = Join-Path $data 'repo'
         $old = Join-Path $data 'repo.old'
         if (Test-Path $old) { Remove-Item $old -Recurse -Force }
-        if (Test-Path $repo) { Rename-Item -LiteralPath $repo -NewName 'repo.old' }
+        if (Test-Path $repoDir) { Rename-Item -LiteralPath $repoDir -NewName 'repo.old' }
         try {
-            Move-Item -LiteralPath $src.FullName -Destination $repo
+            Move-Item -LiteralPath $src.FullName -Destination $repoDir
         } catch {
             if (Test-Path $old) { Rename-Item -LiteralPath $old -NewName 'repo' }
             throw

@@ -69,9 +69,11 @@
 
   // Card thumbnails: screenshots are wide, so each card gets a copy shrunk in halving steps
   // (every step averages neighbouring pixels), which keeps thin text and lines from turning jagged.
+  // A picture left out of the download comes from GitHub (the server redirects there): crossorigin
+  // keeps the canvas readable for that copy too, so it can still be swapped for the sharpened one.
   const sharp = new Map();
   function thumb(src, alt) {
-    const img = el('img', { class: 'thumb', src: sharp.get(src) || src, alt, loading: 'lazy', decoding: 'async' });
+    const img = el('img', { class: 'thumb', crossorigin: 'anonymous', src: sharp.get(src) || src, alt, loading: 'lazy', decoding: 'async' });
     if (!sharp.has(src)) img.addEventListener('load', () => shrink(img, src), { once: true });
     return img;
   }
