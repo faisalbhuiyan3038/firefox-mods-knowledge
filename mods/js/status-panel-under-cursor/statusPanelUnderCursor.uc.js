@@ -36,7 +36,7 @@
         `;
 
         let lastX = 0, lastY = 0;
-        const verticalOffset = 0; // Fine-tune vertical position here
+        const verticalOffset = Services.prefs.getIntPref("uc.status-panel-under-cursor.offset", 0);
 
         function updatePanelPosition() {
             if (statusPanel.hidden) return;

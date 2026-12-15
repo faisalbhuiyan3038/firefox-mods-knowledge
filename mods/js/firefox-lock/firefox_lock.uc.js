@@ -22,8 +22,8 @@
 const FF_LOCK_PASSWORD   = "";   // optional: a fixed password here replaces the one chosen on first start
 const FF_HASH_PREF       = "uc.firefox-lock.password-hash";
 const FF_CHANNEL_NAME    = "firefox_lock_ram_sync";
-const FF_MAX_FAILS       = 5;
-const FF_LOCKOUT_MS      = 30_000;
+const FF_MAX_FAILS       = Services.prefs.getIntPref("uc.firefox-lock.max-tries", 5);
+const FF_LOCKOUT_MS      = Services.prefs.getIntPref("uc.firefox-lock.lockout-seconds", 30) * 1000;
 
 (function () {
   try {

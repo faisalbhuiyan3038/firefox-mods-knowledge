@@ -5,6 +5,7 @@ Loads two extra stylesheets that plain `userChrome.css` can't reach: `userChrome
 | | |
 |---|---|
 | **Type** | uc.js |
+| **Category** | Tools |
 | **Tested on** | Firefox 162.0, Windows 11 (loader suite in the harness: both scripts load, also with no `userChrome.au.css`). Earlier: Firefox 161.0 (live: both sheets load and apply) |
 | **Author** | [MrOtherGuy](https://github.com/MrOtherGuy) |
 | **Upstream** | [MrOtherGuy/fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig) |

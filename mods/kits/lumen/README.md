@@ -5,6 +5,7 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 | | |
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
+| **Category** | Kits |
 | **Tested on** | Firefox 161.0, Windows 11 (all 44 regression checks, headless); earlier Firefox 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |

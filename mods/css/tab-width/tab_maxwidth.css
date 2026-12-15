@@ -12,7 +12,7 @@
 :root {
   /* --tab-min-width: 50px; */
   --tab_min_width: 50px;
-  --tab_max_width: 250px;
+  --tab_max_width: var(--uc-tab-width-max, 250px);
 }
 
 /* use 'about:config > browser.tabs.tabMinWidth' for tab min-width */

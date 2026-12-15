@@ -1,0 +1,505 @@
+
+❯ The repo at vivaldi-mods-knowledge was updated with a redesigned oneline
+  installer and patcher, fixing several hidden bugs and updating UI. The
+  firefox mods knowledge shares several things like strucutre and design with
+  vivaldi-mods-knowledge so here, i would like to bring over the same
+  aesthetic, design and upgrade with bugfixes over to firefox-mods-knowledge.
+  Need you to do that, use relevant skills. Follow Claude.md rules
+
+● I'll compare the two repos first: what changed in Vivaldi's installer and
+  patcher, and how Firefox's differ. Then I'll write a port plan for your
+  approval. I'm using the brainstorming skill to shape the approach.
+
+● Skill(superpowers:brainstorming)
+  ⎿  Loaded skill
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Git refuses both repos because the files belong to root. I'll trust these two
+  paths for each read-only command only, without changing your git config.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● CLAUDE.md forbids local git in this mount and requires Windows execution, so
+  I'm discarding the output of the read-only local git calls I'd already made
+  and switching to wgit and wrun. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Both repos are current and Firefox has only untracked extras; the relevant
+  Vivaldi commits are a209869 and ed8a97c, and I'm reading their diffs and both
+  UIs next. · summary
+
+  Read 7 files, ran 1 shell command (ctrl+o to expand)
+  ⎿  Loaded CLAUDE.md
+  ⎿  Loaded ../firefox-mods-knowledge/CLAUDE.md
+
+● Next are the Vivaldi page code, the redesign spec behind it, and the installer
+  fixes made after the Firefox copy was taken.
+
+  Read 1 file, ran 6 shell commands (ctrl+o to expand)
+
+● The Firefox repo still has the first-generation installer scripts, without the
+  Vivaldi fixes. I'm reading the truncated parts: script diffs, backend fixes,
+  and the Firefox catalog and tests.
+
+  Ran 6 shell commands (ctrl+o to expand)
+
+● Vivaldi's download leaves out pictures, which the page code depends on, so I'm
+  checking how that's configured in each repo and which test tools are on the
+  Windows PC. The remaining server changes come next. · summary
+
+  Ran 3 shell commands, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ wrun "python --version; node --version; python -B tools/installer/lint_mods.py; Test-Path mods/kits/vivaldifox/.test/fx-stable/firefox.exe; Test-Path mods/kits/vivaldifox/.test/fx-stable/application.ini; Get-Content mods/kits/vivaldifox/.test/fx-stable/application.ini | Select-String '^Version'; …
+  ⎿  1 action not run · auto mode's check had no usable answer
+
+● Lint and the Firefox 161 private test are passing, but Vivaldi strips every
+  picture from the download, and some Firefox mods may need theirs, so copying
+  that rule could break them. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● I have what I need. Nothing is blocking on you, so I'm writing the plan with
+  my choices stated so you can correct them.
+
+● Updated plan
+  ⎿  /plan to preview
+  ⎿  Error: The user doesn't want to proceed with this tool use. The tool use
+     was rejected (eg. if it was a file edit, the new_string was NOT written to
+     the file). The user provided the following reason for the rejection:  I
+     think there was an additional correction in a previous commit, that may
+     have gotten overwritten which was that mods that can be configured will be
+     able to be configured. Does this need to be done for firefox too?
+
+● The likely cause is commit e18d9ad ("mods bring their own settings panels"),
+  from before the redesign. I'm checking whether it or other settings work was
+  lost, and how Firefox mods are configured now. · summary
+
+  Ran 2 shell commands, did not run 1 other call (ctrl+o to expand)
+  ⎿  $ for f in mods/css/*/README.md mods/js/*/README.md; do echo "## $f"; sed -n '/^## Options/,/^## [^O]/p' $f | cut -c1-330; done; echo "=== prefs read in scripts"; grep -nE "Services\.prefs|getPref|setPref|UC_API\.Prefs|addObserver\(|^\s*(const|let|var) [A-Z_]{3,} *=" mods/js/*/*js | cut -c1-190; ec…
+  ⎿  1 action not run · auto mode's check had no usable answer
+
+● Nothing was overwritten in Vivaldi: the settings panel code is unchanged since
+  e18d9ad, and the same mods still use it. Now the Firefox side.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Vivaldi's settings weren't overwritten, but Firefox has the same problem: five
+  mods can only be configured by editing their files, and Apply would wipe
+  those edits. I'll update the plan once you choose how to handle the Vivaldi
+  panel. · summary
+
+● Answered Claude's questions:
+  ⎿  · Seven Firefox mods can only be configured by editing their files, and
+     Apply wipes those edits. Where should their settings live? → On the
+     installer page (Recommended)
+
+● Installer page it is. One quick check before I write it up: whether a DevTools
+  Refined theme picked on the page also turns on its about:config setting.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The Style list already handles DevTools themes, so only the fine-tuning needs
+  settings. Adding this to the plan.
+
+  Ran 1 shell command (ctrl+o to expand)
+● Approved Claude's plan
+  ⎿  Plan saved to: ~/.claude/plans/the-repo-at-vivaldi-mods-knowl-rustling-rock
+     et-of-8e937273-2c0b-4539-8225-1bdb2b849e2f.md · /plan to edit
+     Bring the Vivaldi installer redesign and fixes to firefox-mods-knowledge
+
+     Context
+
+     vivaldi-mods-knowledge got a redesigned installer page (a209869) and faster
+     one-line installers with other fixes (ed8a97c). firefox-mods-knowledge was
+     built from the generation before: card grid, pop-up README, browser
+     confirm() boxes, and a full download on every run. Vivaldi also moved mod
+     options out of the files and into a settings panel (e18d9ad); that work is
+     intact there, and Firefox needs its own version.
+
+     Goal: the same look, layout and fixes in Firefox, plus mod settings that
+     survive Apply, without losing anything Firefox-specific (per-profile
+     installs, the loader and its permission prompt, hand-installed mods,
+     Snap/Flatpak limits).
+
+     Not in scope: the loader, the kits' code, any change to the Vivaldi repo,
+     and how mods are installed into a profile beyond the settings and bugs
+     below. Mod code changes only where a fixed value becomes a setting.
+
+     Approach
+
+     Port the new page and adapt its data layer. style.css, the font, the page
+     structure and the row-updating code carry over nearly as is. The state and
+     selection code is rewritten for Firefox's model: one Firefox + one profile,
+     with state from /api/profile.
+
+     Rejected: restyling the current page (keeps the full redraws that cause the
+     focus bug), and sharing one UI between repos (each installer must be
+     self-contained).
+
+     What the page becomes
+
+     Same three panes, colours (warm charcoal/apricot, light and dark),
+     Schibsted Grotesk, motion, and footer with Review / Undo / Apply.
+
+     - Top: two menus, Firefox and Profile. Each has "Add a folder", and
+       "Forget" for folders added by hand.
+     - Left: All mods, Switched on, categories, Options. There are no Themes,
+       Helpers or By-hand entries, because Firefox has none.
+     - Right: mod details + README, Review ("Now" beside "After a restart"),
+       Result, or Add a folder.
+     - Options: Your own files · Preferences and forks (links to config/,
+       forks/, docs/) · After a Firefox update (copyable command) · Where things
+       are · Remove all mods.
+     - One notice at a time, in this order: loader missing (Re-apply) → updates
+       ready → hand-installed mods found → Snap/Flatpak limit → profile set up
+       with another Firefox. "Firefox is open" moves to the footer text.
+     - Mods that can't run in Snap/Flatpak keep a disabled switch that says why.
+     - Conflicts switch the other mod off and say so in the footer (Undo
+       reverses it), replacing the pop-up.
+
+     Categories (new README row | **Category** | … |, checked by lint):
+
+     ┌──────────────┬─────────────────────────────────────────────────────┐
+     │   Category   │                        Mods                         │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Kits         │ lumen, vivaldifox, pip-fix, devtools-skins          │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Tabs         │ compact-tabs, tab-throbbers, tab-width,             │
+     │              │ tab-switch-transition                               │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Look         │ back-forward-button, context-menu-slide-down        │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Pages and    │ page-transitions, scroll-in-browser-margins         │
+     │ media        │                                                     │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Bars and     │ minimal-url, smooth-download-progress,              │
+     │ panels       │ status-panel-under-cursor                           │
+     ├──────────────┼─────────────────────────────────────────────────────┤
+     │ Tools        │ devtools-refined, firefox-lock, agent-author-sheets │
+     └──────────────┴─────────────────────────────────────────────────────┘
+
+     Mod settings (your choice: on the installer page)
+
+     Seven mods can only be configured by editing their files. Apply copies the
+     files again, so edits are lost, and the page even offers an "update" that
+     wipes them. Each mod's details get a Settings section, saved per profile.
+     Changes count as pending, show in Review, and take effect after Apply and a
+     restart.
+
+     ┌──────────────────────────────┬─────────────────────────────────────┐
+     │             Mod              │              Settings               │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ compact-tabs                 │ tab height                          │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ tab-width                    │ maximum width (only with the        │
+     │                              │ maximum-width style)                │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ devtools-refined             │ code font, animation speed,         │
+     │                              │ spacing, corner radius              │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │                              │ wrong tries before lockout, lockout │
+     │ firefox-lock                 │  length. Never the password: the    │
+     │                              │ page doesn't show or store it       │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ scroll-in-browser-margins    │ strip width on each side            │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ smooth-download-progress     │ ring radius, width, inner radius,   │
+     │                              │ scale, position                     │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ status-panel-under-cursor    │ vertical offset                     │
+     ├──────────────────────────────┼─────────────────────────────────────┤
+     │ page-transitions,            │ transition style (today             │
+     │ tab-switch-transition        │ about:config only)                  │
+     └──────────────────────────────┴─────────────────────────────────────┘
+
+     Lumen, VivaldiFox, Halo DevTools and PiP Plus keep their own settings; the
+     page says where to find them. DevTools Refined themes already work through
+     Style.
+
+     How it works:
+
+     - Declared in the README, like everything else the installer reads: a table
+       under ## Options with Setting, Key, Type (number 20-60 px, choice a / b,
+       text), Default and Meaning. A new mod needs no page code. Lint checks
+       the table, and that the key occurs in the mod's files.
+     - uc.js mods read a uc.<mod>.<name> pref and fall back to today's value, so
+       a mod copied by hand behaves as before.
+     - CSS mods use var(--uc-<mod>-<name>, <today's value>). The page writes
+       your values to one small generated stylesheet per sheet, which is never
+       reported as outdated.
+     - Prefs go in the page's marked block in user.js, and only for settings you
+       touched on the page. Others stay free to change in about:config, and the
+       page shows the value found there. A setting in the block is set again at
+       every Firefox start, and the page says so.
+     - "Default" writes the default value instead of deleting the line, because
+       Firefox remembers old prefs in prefs.js.
+     - The server accepts only declared keys with valid values, because user.js
+       controls the whole browser.
+     - Files you edited yourself: Apply records a fingerprint of each installed
+       file. If one changed since, the page says you edited it and Apply backs
+       it up first. Installs made before this have no fingerprint, so there a
+       difference still shows as an update, but the old file is backed up too.
+
+     Bugs to fix
+
+     Found by reading the code, not yet reproduced. Each gets a failing test
+     first; any that can't be reproduced is dropped and reported.
+
+     Same as in Vivaldi
+     1. Every run downloads the whole project again. Remember the commit and
+        skip when nothing changed.
+     2. Slow download and unpacking on Windows. Use Windows' own
+        curl.exe/tar.exe, with the PowerShell commands as fallback.
+     3. Every switch redraws the page, so keyboard users lose their place.
+     4. After "Close this page", the browser can still warn about unsaved
+        changes. It also warns when only an update is pending.
+
+     Firefox only
+     5. Refusing the permission prompt leaves the old choices saved although the
+     profile already has the new mods. The page can then offer to remove them.
+     Save before asking, and use saved choices only when they match
+     installed.json. That also fixes changes made with the command line.
+     6. Switching off a hand-installed mod reports success but leaves it in
+     place. Move its files to chrome/firefox-mods-backup/<time>/, never delete
+     them.
+     7. "Remove all" leaves hand-installed mods, which then show as a pending
+     removal. Show them as still on.
+     8. Switching profiles quickly can show the first profile's answer under the
+     second. Ignore late answers.
+     9. A file error while reading state drops the connection, which the new
+     page would report as "lost its connection". Return a proper error.
+     10. install.ps1 unpacks the fallback Python with whichever tar is first on
+     PATH; Git's fails on C:\ paths. Vivaldi still has this one.
+
+     A trap in copying Vivaldi's download rules
+
+     Vivaldi leaves every picture out of the download and loads them from
+     GitHub. Here that would break Tab Throbbers, whose image/*.png files are
+     part of the mod. The new .gitattributes therefore lists only display
+     pictures: screenshot.png, before.png, after.png, docs/images/,
+     mods/kits/*/docs/**/*.png, plus dev/ and tools/incognifox/. That is most of
+     the ~12 MB. A test compares git archive output with the files every mod
+     installs.
+
+     Steps
+
+     All commands run through wrun/wgit from the Firefox repo, as CLAUDE.md
+     requires. Tests come before code in steps 1–5.
+
+     1. Catalog and lint — tools/installer/catalog.py, lint_mods.py, new
+        test_catalog.py: CATEGORIES, category, compare, authorUrl, settings; a
+        screenshot named in the README counts even when not on disk. Add the
+        Category row to all 18 READMEs and _template/README.md.
+     2. Server and installer logic — webui.py, firefox_mods.py, smoke_test.py,
+        new test_webui.py: serve rules.js and the font, categories, assetBase,
+        /api/forget (Firefox and profile folders), bugs 5, 6, 7, 9, and writing,
+        checking and reading back settings, fingerprints and backups.
+        firefox_mods.py apply gets --set <mod>.<setting>=<value>. Reuse
+        Vivaldi's asset_ref/asset_base, _removable and font type handling.
+     3. Mod settings in the mods — the nine mods above and their READMEs
+        (Options table, dated Changes entry). Tested on changes only for what is
+        really run.
+     4. Selection rules — new ui/rules.js and test_rules.mjs: port closure,
+        neededBy, toggle, setVariant, changes, stateOf, review; drop Vivaldi's
+        profile sets, tab width and wait; add settings, blocked mods,
+        hand-installed mods, loader updates and re-apply.
+     5. Page — ui/index.html, app.js, style.css, markdown.js, font + licence.
+        splitReadme also folds this repo's maintainer sections (Contents,
+        Architecture, Layout, Credits, Roadmap…) and drops whichever picture the
+        page already shows. Keep the cross-kind README links.
+     6. One-line installers — install.ps1, install.sh, .gitattributes: bugs 1,
+        2, 10. Keep Firefox's robocopy and .test/.claude exclusions.
+     7. Browser test and pictures — rewrite the selectors in test-page.mjs and
+        dev/screenshots/installer.mjs; capture.mjs also saves
+        before.png/after.png for scenes that already compare. Retake the three
+        docs/images/installer-*.png, and look at each picture before installing
+        it.
+     8. Docs and CI — root README.md, docs/getting-started/install-mods.md,
+        CONTRIBUTING.md, AGENTS.md, tools/installer/README.md,
+        dev/screenshots/README.md, .github/workflows/test-installer.yml. Remove
+        old labels ("Features", "Look tweaks", "Read more") where they name page
+        parts.
+
+     Limits that stay: Python 3.8 and standard library only, no build step, the
+     key on every request, the strict security policy, escaped README text.
+
+     Verification
+
+     - python tools/installer/lint_mods.py, test_catalog.py, test_webui.py,
+       py_compile on each file, node --test tools/installer/test_rules.mjs
+     - smoke_test.py --firefox mods/kits/vivaldifox/.test/fx-stable --roundtrip
+       compact-tabs,tab-throbbers,minimal-url,lumen,devtools-skins: the profile
+       must come back byte for byte
+     - node tools/installer/test-page.mjs --shots=… in the private Firefox 161
+       (hidden): apply, style, update, conflict, undo, refused permission,
+       hand-installed mod, remove all, keyboard focus. Then look at the
+       screenshots in light, dark and narrow. Vivaldi's own notes list its
+       real-browser check as still to do, so problems in the shared design may
+       show up here first.
+     - Settings: each one changed from its default and checked for its effect in
+       the private Firefox, then Apply again (value kept), back to default, and
+       removed. Also: a value that tries to inject another pref is refused, and
+       an edited file ends up in the backup.
+     - node loader/test/run.mjs stable, because files in mods/js/ change
+     - install.ps1 with FIREFOX_MODS_SOURCE, a temporary FIREFOX_MODS_HOME and
+       NO_UI, twice. The "already up to date" path is tested against GitHub's
+       current main, also in a temporary folder.
+     - shellcheck isn't on the PC, so install.sh gets checked only in CI, after
+       you push. Python 3.8 and macOS/Linux runs are CI-only too.
+
+     Your real Firefox and profile are never touched. Nothing is committed or
+     pushed unless you ask. Your untracked files (.skills/, CLAUDE.md,
+     pip-plus-full-screenshot.png) stay as they are.
+
+● Plan approved. I'm starting with step 1: the catalog, lint and README
+  metadata, tests first. First I'm loading the test-first workflow and reading
+  the code in the mods that get settings.
+
+● Skill(superpowers:test-driven-development)
+  ⎿  Loaded skill
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Settings will use a fixed table with the columns Setting, Key, Type, Default
+  and Meaning, and generated values in userContent.css will apply only to
+  Firefox's own pages. Catalog tests come first. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Step 1 passes, and step 2 is next: tests for the installer logic, run against
+  a fake Firefox and throwaway profiles. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The failures match the bugs I'd predicted: refused removal, lost edits and the
+  dropped connection all reproduce. Implementing.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Step 2 is green: 36 tests. Step 3 gives the nine mods their settings. Each
+  keeps today's value as the built-in default, so copies installed by hand
+  behave as before.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Settings are in. Step 4 ports the selection rules: what a switch brings along,
+  and what Apply would change. Tests first again, plus tests for the README
+  folding.
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Rules and folding tests pass (25/25). I'm moving on to the page itself,
+  copying over the stylesheet and font before writing the Firefox page code. I
+  won't copy the Vivaldi page's number-field behavior, which loses the first
+  Apply click; here the fields update as you type. · summary
+
+  Ran 1 shell command · 1 failed (ctrl+o to expand)
+
+● The page code parses. Next are .gitattributes, the one-line installers and the
+  smoke test. The test that every file a mod needs survives the smaller
+  download comes first.
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The installer runs now take 0.1 s on the second GitHub run instead of
+  re-downloading, shrinking the download from 9.6 MB to 1.8 MB. Two things
+  remain: the round-trip test's command-line part isn't isolated, so it found a
+  real Firefox profile on your PC and left the hook in the test copy, and
+  GitHub's main is at 6bde0f5 while this checkout is at 13f6bd2, so there may be
+  newer work I don't have. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The test copy is clean, and I'm reading commit 6bde0f5 next so my changes
+  build on it rather than clash when you pull. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● The newer commit already covers bugs 1 and 2 plus the missing pictures, so
+  I'll drop my versions and build on yours. I still need to add the before/after
+  pictures to .gitattributes and fix the fallback-Python tar bug, then I'll
+  fetch to compare files without touching your branch. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The round trip now passes in full, and both download paths work. (The error at
+  the end is my test script looking for the old file name.) One catalog test
+  fails:
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● My test asked for too much: the loader's own tests don't need to ship. Fixing
+  that, then rewriting the browser test for the new page.
+
+  Ran 3 shell commands (ctrl+o to expand)
+
+● Nearly all tests pass, but two failed: my page has a real bug where typing 99
+  falls back to 9 instead of your original 6, and a test of mine mis-checks the
+  mod's category after reload. I'm fixing both, then checking the screenshots.
+  · summary
+
+  Read 6 files, ran 1 shell command (ctrl+o to expand)
+
+● The tick on ticked boxes is drawn in the same apricot as the box, so it
+  doesn't show; that comes from the shared design, which Vivaldi's page also
+  has, and I'm fixing it here. Firefox also auto-updated from 161.0 to 162.0
+  between runs, so I'll note the versions. · summary
+
+  Read 4 files, ran 1 shell command (ctrl+o to expand)
+
+● The tick now shows, but the stylesheet part of that edit didn't apply, which
+  explains the slightly high left icons. I'm applying it with the tick check,
+  then testing in real Firefox that each setting changes its mod. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● Since the suites don't cover this, I'm writing a repeatable check that applies
+  each mod with changed settings, measures Firefox, then resets the defaults in
+  the same profile and measures again. · summary
+
+  Ran 2 shell commands (ctrl+o to expand)
+
+● The CLI form I documented for the CSS settings (--set --uc-…) won't work,
+  since the value reads as another option. I'm also adding a test so the key is
+  accepted without its leading dashes. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+● The measurements showed two real bugs: websites could still read the values
+  through an embedded about:blank frame, and the ring's "Hole" never worked
+  because its transparent colour removes nothing. I'm excluding those frames and
+  fixing the mod next. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● Every setting now matches its README, websites see nothing, and I'm moving on
+  to the before/after screenshots for the five mods and the new installer
+  pictures. · summary
+
+  Ran 1 shell command (ctrl+o to expand)
+
+● All pairs match in size. Looking at each one before installing it, as the
+  repo's rules ask.
+
+  Read 1 file, ran 1 shell command (ctrl+o to expand)
+
+● Four of the pairs are good; the Status Panel Under Cursor keeps its labelled
+  screenshot since a slider would confuse without the pointer marker. I'm
+  installing the four, updating the docs-picture script, and retaking those
+  shots. · summary
+
+  Read 4 files, ran 1 shell command (ctrl+o to expand)
+
+● The pictures look good, but my folding is dropping the separator line in the
+  README's "File / What it does" table, so it renders as raw text. I'm adding a
+  test for that, then fixing it and adding some spacing above the settings.
+  · summary
+
+  Read 1 file, ran 2 shell commands (ctrl+o to expand)
+
+● Tables render properly now. Last step: docs and CI.
+
+  Ran 1 shell command (ctrl+o to expand)
+  ⎿  You've hit your 5-hour limit · resets 6:30pm (Asia/Dhaka) · out of usage
+     credits
+     /upgrade to increase your usage limit.

@@ -5,7 +5,8 @@ WinUI 3 style page transitions: a new page rises into place, Back slides it in f
 | | |
 |---|---|
 | **Type** | uc.js |
-| **Tested on** | Firefox 161.0, Windows 11 (live: new page, Back, Forward, same-page Back, reload, both styles, reduced motion) |
+| **Category** | Pages and media |
+| **Tested on** | Firefox 161.0, Windows 11 (live: new page, Back, Forward, same-page Back, reload, both styles, reduced motion). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
 ![Page Transitions](screenshot.png)
@@ -20,7 +21,11 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Options
 
-`uc.page-transitions.style` in `about:config` (String, applies live):
+| Setting | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| Style | `uc.page-transitions.style` | choice entrance / connected | `entrance` | How a new page arrives. See below |
+
+The [installer page](../../../docs/getting-started/install-mods.md#change-a-mods-settings) shows these as fields. By hand, create the pref in `about:config` (String); it applies live.
 
 | Value | Effect |
 |---|---|

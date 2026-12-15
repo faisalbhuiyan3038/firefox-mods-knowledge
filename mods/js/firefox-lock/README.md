@@ -5,7 +5,8 @@ A password overlay covers Firefox when it starts, until you type your password (
 | | |
 |---|---|
 | **Type** | uc.js |
-| **Tested on** | Firefox 161.0, Windows 11 (live: overlay covers the window, shortcuts blocked, wrong and right password) |
+| **Category** | Tools |
+| **Tested on** | Firefox 161.0, Windows 11 (live: overlay covers the window, shortcuts blocked, wrong and right password). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
 ![Firefox Lock](screenshot.png)
@@ -23,12 +24,19 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Options
 
+| Setting | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| Wrong tries | `uc.firefox-lock.max-tries` | number 1 to 50 | `5` | Wrong passwords allowed before a lockout |
+| Lockout | `uc.firefox-lock.lockout-seconds` | number 1 to 3600 s | `30` | How long the lockout lasts |
+
+The [installer page](../../../docs/getting-started/install-mods.md#change-a-mods-settings) shows these as fields. By hand, create the pref in `about:config` (Number) and restart Firefox.
+
+The password isn't on that page:
+
 | Where | Default | Meaning |
 |---|---|---|
 | `uc.firefox-lock.password-hash` (about:config) | set on first start | Your password as a salted SHA-256 hash. Reset it to choose a new password |
 | `FF_LOCK_PASSWORD` (top of the file) | empty | A fixed password instead of the one chosen on first start |
-| `FF_MAX_FAILS` (top of the file) | `5` | Wrong tries before a lockout |
-| `FF_LOCKOUT_MS` (top of the file) | `30000` | Lockout length in milliseconds |
 
 ## Known issues
 
@@ -38,6 +46,7 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Changes
 
+- **2026-12:** the number of tries and the lockout length are settings. Before, you had to edit the file, and the next update overwrote it.
 - **2026-12:** the lock icon above the title never showed: the card's SVG had no namespace, so Firefox's XHTML window treated it as an unknown HTML element.
 - **2026-12:** no more editing the file: the first start asks you to choose a password, and only a salted hash of it is stored (`uc.firefox-lock.password-hash`). Before, the password sat in plain text in the script, and the shipped default `yourSecretPassword123` locked anyone out who installed it without editing.
 - **2026-12:** browser shortcuts got past the lock while the password field had focus, because keys aimed at the field were let through. <kbd>Ctrl</kbd>+<kbd>T</kbd>, for example, opened a new tab behind the overlay. Now only typing and the field's own editing shortcuts (select all, copy, paste, cut, undo, redo) work there.

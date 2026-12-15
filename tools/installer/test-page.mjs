@@ -5,6 +5,7 @@
 //
 //   node tools/installer/test-page.mjs [--firefox=<folder>] [--shots=<folder>]
 import { spawn } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -68,94 +69,236 @@ const clickWhere = async (code, label) => {
   await tool('click', { selector: `[data-t="${label}"]` });
   await sleep(300);
 };
-const cardOf = (name) => `return [...document.querySelectorAll('.card')].find(c => c.querySelector('h3')?.textContent === ${JSON.stringify(name)})`;
+const row = (name) => `[...document.querySelectorAll('.item')].find(r => r.querySelector('b').textContent === ${JSON.stringify(name)})`;
+const tab = (name) => clickWhere(`return [...document.querySelectorAll('#nav button')].find(b => b.children[1].textContent === ${JSON.stringify(name)})`, 'tab ' + name);
+const tick = (name) => clickWhere(`return ${row(name)}?.querySelector('.check')`, 'tick ' + name);
+const openMod = async (name) => {
+  await clickWhere(`return ${row(name)}?.querySelector('.pick')`, 'open ' + name);
+  await waitFor(`document.querySelector('#pane h2')?.textContent === ${JSON.stringify(name)} && !!document.querySelector('#pane .md')`, name + ' details');
+};
+const button = (sel, label = sel) => clickWhere(`return document.querySelector(${JSON.stringify(sel)})`, label);
+const foot = () => js(`({ text: document.querySelector('#foot-text').textContent, apply: document.querySelector('#apply').textContent, off: document.querySelector('#apply').disabled, undo: !document.querySelector('#undo').hidden })`);
+const tag = (name) => js(`${row(name)}?.querySelector('.tag').textContent`);
+const notice = () => js(`document.querySelector('#notice').textContent`);
+const result = async (what) => {
+  await waitFor(`!!document.querySelector('.result') && document.querySelector('#foot').dataset.busy === 'false'`, 'result: ' + what);
+  return js(`({ title: document.querySelector('.result h2').textContent, failed: document.querySelector('.result').classList.contains('failed'), text: document.querySelector('.result').textContent })`);
+};
+const applyNow = async (what) => { await button('#apply', 'apply ' + what); return result(what); };
+const gotIt = () => clickWhere(`return document.querySelector('.result .actions .btn:last-child')`, 'got it');
+const reloadPage = async () => {
+  await js(`setTimeout(() => location.reload(), 0); return true`);
+  await sleep(1000);
+  await waitFor(`document.querySelectorAll('.item').length > 0 && !document.querySelector('.item .check')?.hidden && document.querySelector('#foot-text').textContent !== 'Loading…'`, 'page after reload');
+};
+/** Type into a field the way a person does, then leave the focus there. */
+const fill = async (sel, text) => {
+  await js(`const f = document.querySelector(${JSON.stringify(sel)}); f.focus(); f.select(); return true`);
+  await tool('type', { selector: sel, text, clear: true });
+};
 const shot = async (name) => {
   if (!SHOTS) return;
   fs.mkdirSync(SHOTS, { recursive: true });
+  await sleep(1300); // animations
   const file = await tool('screenshot', { target: 'page' });
   fs.copyFileSync(file, path.join(SHOTS, name + '.png'));
 };
 const read = (rel) => { try { return fs.readFileSync(path.join(prof, rel), 'utf8'); } catch { return null; } };
+const MINE = '/* mine */\n#nav-bar { color: red; }\n';
 
 try {
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '0' } });
   await tool('navigate', { url: pageUrl });
-  await waitFor(`document.querySelectorAll('.card').length > 0`, 'cards');
-  const header = await js(`({ fx: document.querySelector('#install').selectedOptions[0]?.textContent, prof: document.querySelector('#profile').selectedOptions[0]?.textContent, pill: document.querySelector('#pill').textContent, tab: document.querySelector('[role=tab][aria-selected=true]').textContent.trim() })`);
-  check('page shows the Firefox and the profile', /Firefox \d/.test(header.fx) && header.prof.startsWith('fm-page-profile-'), JSON.stringify(header));
-  check('fresh profile: "No mods yet"', header.pill === 'No mods yet', header.pill);
-  check('opens on Features', header.tab.startsWith('Features'), header.tab);
-  await shot('1-features');
+  await waitFor(`document.querySelectorAll('.item').length > 0 && !document.querySelector('.item .check').hidden`, 'the list');
+  const top = await js(`({ fx: document.querySelector('#install-name').textContent, prof: document.querySelector('#profile-name').textContent, info: document.querySelector('#profile-info').textContent, hash: location.hash })`);
+  check('page shows the Firefox and the profile', /^Firefox.* \d/.test(top.fx) && top.prof.startsWith('fm-page-profile-'), JSON.stringify(top));
+  check('fresh profile: no mods, nothing to apply, the key is out of the address', top.info === 'No mods yet' && (await foot()).off && top.hash === '', JSON.stringify(top));
 
-  // Look tweaks: Tab Width with the "full bar" style.
-  await clickWhere(`return document.querySelector('[data-tab=css]')`, 'tab-css');
-  await waitFor(`!!(${cardOf('Tab Width').replace('return ', '')})`, 'Tab Width card');
-  await js(`const c = (() => { ${cardOf('Tab Width')} })(); const s = c.querySelector('.variant select'); s.value = s.options[[...s.options].findIndex(o => /full/i.test(o.textContent))].value; s.dispatchEvent(new Event('change')); return true;`);
-  await clickWhere(`${cardOf('Tab Width')}?.querySelector('.switch')`, 'tw-switch');
-  const bar = await js(`({ hidden: document.querySelector('#bar').hidden, text: document.querySelector('#bar-text').textContent })`);
-  check('change bar: "1 to add"', !bar.hidden && bar.text === '1 to add', JSON.stringify(bar));
-  await shot('2-look-tweaks');
-  await clickWhere(`return document.querySelector('#apply')`, 'apply');
-  await waitFor(`document.querySelector('#result').open`, 'result dialog');
-  const res1 = await js(`document.querySelector('#result-title').textContent`);
-  check('Apply: "Done!"', res1 === 'Done!', res1);
+  // CSS: Tab Width, with the other style, then a setting of the first style.
+  await tab('Tabs');
+  await tick('Tab Width');
+  await sleep(400);
+  const colours = await js(`const c = ${row('Tab Width')}.querySelector('.check'); return [getComputedStyle(c.querySelector('svg')).color, getComputedStyle(c, '::before').backgroundColor]`);
+  check('the tick stands out from its box', colours[0] !== colours[1], colours.join(' on '));
+  await openMod('Tab Width');
+  const before = await js(`const s = document.querySelector('#pane .facts select'); window.__pane = document.querySelector('#pane .enter');
+    s.value = [...s.options].find(o => /full/i.test(o.textContent)).value; s.dispatchEvent(new Event('change'));
+    return ({ hidden: document.querySelector('.settings').hidden, same: window.__pane === document.querySelector('#pane .enter') })`);
+  check('a setting the chosen style doesn\'t use is hidden', before.hidden && before.same, JSON.stringify(before));
+  check('footer counts the change', (await foot()).apply === 'Apply 1 change', JSON.stringify(await foot()));
+  await shot('1-details');
+  let res = await applyNow('css');
+  check('Apply: "Your mods are in"', res.title === 'Your mods are in', JSON.stringify(res));
   const uc = read('chrome/userChrome.css') || '';
   check('profile: userChrome.css imports the chosen style, above your own rules',
     /firefox-mods\/tab-width\/tabs_take_full_bar_width\.css/.test(uc) && uc.trimEnd().endsWith('#nav-bar { color: red; }'), uc.split('\n').slice(0, 3).join(' | '));
   check('profile: stylesheets pref in user.js', /legacyUserProfileCustomizations\.stylesheets", true/.test(read('user.js') || ''));
-  await clickWhere(`return document.querySelector('#result [data-close]')`, 'close-result');
+  await shot('2-result');
+  await gotIt();
 
-  // Features: Minimal URL. Then the drawer.
-  await clickWhere(`return document.querySelector('[data-tab=js]')`, 'tab-js');
-  await clickWhere(`${cardOf('Minimal URL')}?.querySelector('.switch')`, 'mu-switch');
-  await clickWhere(`${cardOf('Minimal URL')}?.querySelector('.card-foot .link')`, 'mu-more');
-  await waitFor(`[...document.querySelectorAll('#drawer-body h3')].some(h => h.textContent === 'Install')`, 'README in the drawer');
-  check('Read more: README rendered in the drawer', true);
-  await shot('3-drawer');
-  await js(`document.querySelector('#drawer').close(); return true`);
-  await clickWhere(`return document.querySelector('#apply')`, 'apply2');
-  await waitFor(`document.querySelector('#result').open`, 'result dialog 2');
-  check('Apply with a uc.js mod: "Done!"', (await js(`document.querySelector('#result-title').textContent`)) === 'Done!',
-    await js(`document.querySelector('#result-body').textContent`));
-  check('profile: chrome/JS/minimalURL.uc.js and the loader', fs.existsSync(path.join(prof, 'chrome', 'JS', 'minimalURL.uc.js')) && fs.existsSync(path.join(prof, 'chrome', 'fmk', 'boot.sys.mjs')));
-  await clickWhere(`return document.querySelector('#result [data-close]')`, 'close-result2');
-  const pill2 = await js(`document.querySelector('#pill').textContent`);
-  check('pill: "2 mods on"', pill2 === '2 mods on', pill2);
+  // Script mod with settings. Apply must be ready while the field still has the focus.
+  await tab('Bars and panels');
+  await tick('Smooth Download Progress');
+  await openMod('Smooth Download Progress');
+  const width = '#set-uc-smooth-download-progress-ring-width';
+  await fill(width, '99');
+  await js(`document.querySelector(${JSON.stringify(width)}).blur(); return true`);
+  const refused = await js(`({ v: document.querySelector(${JSON.stringify(width)}).value, err: document.querySelector('.setting .error:not(:empty)')?.textContent })`);
+  check('a value out of range is refused and put back', refused.v === '6' && /from 1 to 20/.test(refused.err), JSON.stringify(refused));
+  await fill(width, '9');
+  await shot('3-settings');
+  res = await applyNow('script and setting');
+  check('Apply with a script mod, straight from the field', res.title === 'Your mods are in', JSON.stringify(res));
+  check('profile: the setting is in user.js, the script and the loader are in place',
+    /user_pref\("uc\.smooth-download-progress\.ring-width", 9\);/.test(read('user.js') || '') && fs.existsSync(path.join(prof, 'chrome/JS/smoothDownloadProgress.uc.js')) && fs.existsSync(path.join(prof, 'chrome/fmk/boot.sys.mjs')), read('user.js'));
+  await gotIt();
+  await reloadPage();
+  await tab('Switched on');
+  await openMod('Smooth Download Progress');
+  check('the setting is remembered, and there is nothing to apply', (await js(`document.querySelector(${JSON.stringify(width)}).value`)) === '9' && (await foot()).off);
+  await js(`[...document.querySelectorAll('.setting')].find(r => r.querySelector('input').id === ${JSON.stringify(width.slice(1))}).querySelector('button').click(); return true`);
+  check('Default is a change of its own', (await foot()).apply === 'Apply 1 change' && await tag('Smooth Download Progress') === 'Settings changed');
+  await button('#review');
+  await waitFor(`!!document.querySelector('.also')`, 'review');
+  const also = await js(`document.querySelector('.also').textContent`);
+  check('review names the setting, from and to', /Ring width/.test(also) && /9.*→.*6/.test(also), also);
+  await button('#undo');
+  check('undo: nothing to apply', (await foot()).off);
 
-  // Update: an older copy of an installed mod is offered as an update, with nothing to switch.
-  const muFile = path.join(prof, 'chrome', 'JS', 'minimalURL.uc.js');
-  const muFresh = fs.readFileSync(muFile, 'utf8');
-  fs.writeFileSync(muFile, muFresh + '\n// older version\n');
-  await js(`setTimeout(() => location.reload(), 0); return true`);
-  await sleep(1000);
-  await waitFor(`document.querySelectorAll('.card').length > 0 && !document.querySelector('#bar').hidden`, 'update offered');
-  const upd = await js(`return ({ text: document.querySelector('#bar-text').textContent, discard: document.querySelector('#discard').hidden,
-    banner: [...document.querySelectorAll('#banners .banner')].map(b => b.textContent).find(t => t.startsWith('Updates are ready')) || '' })`);
-  check('update: bar says "1 to update", banner names the mod, nothing to undo',
-    upd.text === '1 to update' && upd.discard && upd.banner.includes('Minimal URL'), JSON.stringify(upd));
-  await clickWhere(`return document.querySelector('#apply')`, 'apply-update');
-  await waitFor(`document.querySelector('#result').open`, 'result dialog update');
-  check('update: Apply restores the current file and the bar goes away',
-    fs.readFileSync(muFile, 'utf8') === muFresh && await js(`document.querySelector('#bar').hidden`));
-  await clickWhere(`return document.querySelector('#result [data-close]')`, 'close-result-update');
+  // Update: an older copy, on record as installed by us. An edit of the user's is something else.
+  const script = path.join(prof, 'chrome/JS/smoothDownloadProgress.uc.js'), fresh = fs.readFileSync(script, 'utf8');
+  const stateFile = path.join(prof, 'chrome/firefox-mods/installed.json'), installed = JSON.parse(fs.readFileSync(stateFile, 'utf8'));
+  const old = fresh + '\n// older version\n';
+  fs.writeFileSync(script, old);
+  await reloadPage();
+  await tab('Switched on');
+  check('an edited mod is marked, not offered as an update', (await tag('Smooth Download Progress')) === 'Edited by you' && (await foot()).off, JSON.stringify(await foot()));
+  installed.hashes['JS/smoothDownloadProgress.uc.js'] = createHash('sha256').update(old).digest('hex');
+  fs.writeFileSync(stateFile, JSON.stringify(installed));
+  await reloadPage();
+  const upd = { ...(await foot()), notice: await notice() };
+  check('update: the notice names the mod, and there is nothing to undo', /Smooth Download Progress has a new version/.test(upd.notice) && upd.apply === 'Apply 1 change' && !upd.undo, JSON.stringify(upd));
+  await shot('4-update');
+  await applyNow('update');
+  check('update: Apply restores the current file', fs.readFileSync(script, 'utf8') === fresh && !fs.existsSync(path.join(prof, 'chrome/firefox-mods-backup')));
+  await gotIt();
 
-  // Conflict: DevTools Refined, then Halo DevTools (accept the question).
-  await js(`window.confirm = () => (window.__asked = true); return true;`);
-  await clickWhere(`return document.querySelector('[data-tab=css]')`, 'tab-css2');
-  await clickWhere(`${cardOf('DevTools Refined')}?.querySelector('.switch')`, 'dr-switch');
-  await clickWhere(`return document.querySelector('[data-tab=kit]')`, 'tab-kit');
-  await clickWhere(`${cardOf('Halo DevTools')}?.querySelector('.switch')`, 'halo-switch');
-  const conflict = await js(`return ({ asked: !!window.__asked, halo: (() => { ${cardOf('Halo DevTools')} })().querySelector('input').checked })`);
-  check('conflict: asks, then swaps DevTools Refined for Halo', conflict.asked && conflict.halo, JSON.stringify(conflict));
-  await shot('4-kits');
-  await clickWhere(`return document.querySelector('#discard')`, 'discard');
+  // Conflict: no question, the footer says it, Undo reverses it.
+  await tab('Tools');
+  await tick('DevTools Refined');
+  await tab('Kits');
+  await tick('Halo DevTools');
+  let f = await foot();
+  check('conflict: swaps, and says so', /DevTools Refined switched off/.test(f.text) && f.apply === 'Apply 1 change', JSON.stringify(f));
+  await button('#review');
+  await waitFor(`document.querySelectorAll('.flow').length === 3`, 'review rows');
+  await shot('5-review');
+  await button('#review', 'close review');
+  await button('#undo');
+  check('undo', (await foot()).off && /Put back/.test((await foot()).text));
 
-  // Remove all.
-  await clickWhere(`return document.querySelector('#remove-all')`, 'remove-all');
-  await waitFor(`document.querySelector('#result').open`, 'result dialog 3');
-  check('Remove all: "Firefox is back to normal"', (await js(`document.querySelector('#result-title').textContent`)) === 'Firefox is back to normal');
-  check('profile: your own userChrome.css is back as it was', read('chrome/userChrome.css') === '/* mine */\n#nav-bar { color: red; }\n', read('chrome/userChrome.css'));
-  check('profile: nothing of ours left', !fs.existsSync(path.join(prof, 'chrome', 'JS', 'minimalURL.uc.js')) && !fs.existsSync(path.join(prof, 'chrome', 'firefox-mods')) && !fs.existsSync(path.join(prof, 'user.js')));
+  // Keyboard: switching with Space keeps the focus, the rows and the scroll position.
+  await tab('All mods');
+  const kept = await js(`const i = document.querySelectorAll('.item input')[9]; i.focus(); const list = document.querySelector('#items'); window.__row = i; window.__top = list.scrollTop; return i.getAttribute('aria-label')`);
+  await tool('press_key', { key: 'Space' });
+  const focus = await js(`({ same: document.activeElement === window.__row, on: window.__row.checked, top: document.querySelector('#items').scrollTop === window.__top })`);
+  check('keyboard: Space switches and the focus stays', focus.same && focus.on && focus.top, kept + JSON.stringify(focus));
+  await button('#undo');
+
+  // A refused permission prompt, or any failure, keeps the choices.
+  await tab('Look');
+  await tick('Animate Context Menus');
+  await js(`const real = window.fetch; window.fetch = (u, o) => { if (u !== '/api/apply') return real(u, o); window.fetch = real;
+    return Promise.resolve(new Response(JSON.stringify({ error: 'Admin permission was refused.' }), { status: 400 })); }; return true`);
+  res = await applyNow('refused');
+  f = await foot();
+  check('failure: says why, keeps the choices, offers another try', res.failed && /refused/.test(res.text) && f.apply === 'Apply 1 change', JSON.stringify([res, f]));
+  await shot('6-failed');
+  await gotIt();
+  await button('#undo');
+
+  // Installed by hand: shown as on; switching it off moves the file to the backup folder.
+  fs.writeFileSync(path.join(prof, 'chrome/JS/minimalURL.uc.js'), '// by hand');
+  await reloadPage();
+  check('by hand: the notice names it', /Minimal URL was installed by hand/.test(await notice()), await notice());
+  await tab('Bars and panels');
+  await tick('Minimal URL');
+  await applyNow('drop');
+  const backups = fs.readdirSync(path.join(prof, 'chrome/firefox-mods-backup'), { recursive: true }).map(String);
+  check('by hand: off means gone, with a copy kept', !fs.existsSync(path.join(prof, 'chrome/JS/minimalURL.uc.js')) && backups.some((b) => b.endsWith('minimalURL.uc.js')), backups.join(', '));
+  await gotIt();
+  fs.rmSync(path.join(prof, 'chrome/firefox-mods-backup'), { recursive: true });
+
+  // Search covers options and setting names.
+  await fill('#search', 'ring width');
+  check('search finds a mod by its setting', (await js(`[...document.querySelectorAll('.item b')].map(b => b.textContent).join()`)) === 'Smooth Download Progress');
+  await fill('#search', 'update');
+  check('search covers options', await js(`!!${row('After a Firefox update')}`));
+  await shot('7-search');
+
+  // Two quick switches of profile: the slow first answer must not land under the second profile.
+  const other = path.join(home, 'other.default');
+  fs.mkdirSync(other);
+  fs.writeFileSync(path.join(other, 'prefs.js'), '// prefs\n');
+  await post('/api/profiles', { path: other });
+  await reloadPage();
+  await js(`const real = window.fetch; window.fetch = async (u, o) => { const r = real(u, o); if (String(u).startsWith('/api/profile?') && u.includes('fm-page-profile')) await new Promise(ok => setTimeout(ok, 1500)); return r; }; return true`);
+  const pickProfile = async (start) => {
+    await button('#profile-menu .picker', 'profiles');
+    await clickWhere(`return [...document.querySelectorAll('#profile-list .opt')].find(o => o.querySelector('b').textContent.startsWith(${JSON.stringify(start)}))?.querySelector('button')`, 'profile ' + start);
+  };
+  await pickProfile('other');
+  await waitFor(`document.querySelector('#profile-info').textContent === 'No mods yet'`, 'the other profile');
+  await pickProfile('fm-page-profile');
+  await pickProfile('other');
+  await sleep(2200);
+  const late = await js(`({ name: document.querySelector('#profile-name').textContent, info: document.querySelector('#profile-info').textContent })`);
+  check('a late answer for another profile is dropped', late.name === 'other.default' && late.info === 'No mods yet', JSON.stringify(late));
+  await button('#profile-menu .picker', 'profiles');
+  await shot('8-profiles');
+  await clickWhere(`return [...document.querySelectorAll('#profile-list .opt')].find(o => o.querySelector('b').textContent === 'other.default').querySelector('.x')`, 'forget');
+  await waitFor(`document.querySelector('#profile-name').textContent.startsWith('fm-page-profile')`, 'back on the first profile');
+  check('forget: the folder leaves the list and stays on disk', fs.existsSync(path.join(other, 'prefs.js')));
+  await waitFor(`document.querySelector('#foot-text').textContent !== 'Loading…'`, 'profile loaded');
+
+  // Remove all asks first.
+  await tab('Options');
+  await clickWhere(`return ${row('Remove all mods')}.querySelector('.pick')`, 'remove option');
+  await clickWhere(`return document.querySelector('#pane .btn.danger')`, 'remove');
+  await waitFor(`document.querySelector('#ask').open`, 'question');
+  await shot('9-question');
+  await button('#ask-yes');
+  res = await result('removed');
+  check('Remove all: "This profile is back to normal"', res.title === 'This profile is back to normal', JSON.stringify(res));
+  check('profile: your own userChrome.css is back as it was', read('chrome/userChrome.css') === MINE, read('chrome/userChrome.css'));
+  check('profile: nothing of ours left', !fs.existsSync(script) && !fs.existsSync(path.join(prof, 'chrome', 'firefox-mods')) && !fs.existsSync(path.join(prof, 'user.js')), read('user.js'));
+  await gotIt();
+
+  // Light, and a narrow window, where the list and the details take turns.
+  if (SHOTS) {
+    const scheme = (n) => tool('eval_chrome', { code: `Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override', ${n}); return true` });
+    await tab('Pages and media');
+    await openMod('Page Transitions');
+    await scheme(1);
+    await shot('10-light');
+    await scheme(0);
+    await shot('11-dark');
+    await tool('eval_chrome', { code: 'window.resizeTo(520, 900); return true' });
+    await sleep(600);
+    await shot('12-narrow-details');
+    await button('#back');
+    await shot('13-narrow-list');
+  }
+  check('no errors on the page', (await js(`document.querySelectorAll('.error:not(:empty)').length`)) === 0);
+
+  // Close this page: no warning afterwards, the server stops.
+  await tab('Tabs');
+  await tick('Tab Width');
+  await button('#quit');
+  await waitFor(`document.querySelector('#ask').open`, 'question before closing');
+  await button('#ask-yes', 'close anyway');
+  await waitFor(`!!document.querySelector('.full')`, 'closed');
+  check('after closing, leaving the page asks nothing', await js(`const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return !e.defaultPrevented`));
 } catch (e) {
   check('no unexpected error', false, e.stack || e);
 } finally {

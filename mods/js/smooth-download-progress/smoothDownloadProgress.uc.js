@@ -16,13 +16,13 @@
   const CANVAS_SIZE = 40;
 
   // ===== ADJUSTABLE PARAMETERS =====
-  // You can manually edit these values to adjust the ring appearance
-  const RING_RADIUS = 12; // Radius of the ring's centre line (Firefox's own outline sits at about 17-19)
-  const RING_WIDTH = 6; // Width of the progress ring
-  const INNER_RADIUS = 2; // Inner radius of the mask (a hole in the middle)
-  const CANVAS_SCALE = 1; // Scale of the whole drawing (above 1 gets cut off at the box's edge)
-  const POSITION_OFFSET_X = 0; // Horizontal position adjustment (negative moves left)
-  const POSITION_OFFSET_Y = 0; // Vertical position adjustment (negative moves up)
+  // Settings: change them on the installer page or in about:config (see the README), then restart.
+  const RING_RADIUS = Services.prefs.getIntPref("uc.smooth-download-progress.ring-radius", 12); // Radius of the ring's centre line (Firefox's own outline sits at about 17-19)
+  const RING_WIDTH = Services.prefs.getIntPref("uc.smooth-download-progress.ring-width", 6); // Width of the progress ring
+  const INNER_RADIUS = Services.prefs.getIntPref("uc.smooth-download-progress.inner-radius", 2); // Inner radius of the mask (a hole in the middle)
+  const CANVAS_SCALE = Services.prefs.getIntPref("uc.smooth-download-progress.scale", 100) / 100; // Scale of the whole drawing (above 1 gets cut off at the box's edge)
+  const POSITION_OFFSET_X = Services.prefs.getIntPref("uc.smooth-download-progress.offset-x", 0); // Horizontal position adjustment (negative moves left)
+  const POSITION_OFFSET_Y = Services.prefs.getIntPref("uc.smooth-download-progress.offset-y", 0); // Vertical position adjustment (negative moves up)
   // ===================================
 
   // Fallback colors for progress ring (accent colors)
@@ -167,7 +167,7 @@
     // Clear inner circle to match the mask
     ctx.beginPath();
     ctx.arc(centerX, centerY, INNER_RADIUS, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(0, 0, 0, 0)';
+    ctx.fillStyle = '#000'; // opaque: destination-out removes as much as the fill covers
     ctx.globalCompositeOperation = 'destination-out';
     ctx.fill();
     ctx.globalCompositeOperation = 'source-over';

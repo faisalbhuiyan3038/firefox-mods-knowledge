@@ -24,14 +24,15 @@ import time
 import webbrowser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, unquote, urlparse
+from urllib.parse import parse_qs, quote, unquote, urlparse
 
 import firefox_mods as fm
 import locate
-from catalog import IMAGE_EXT, REPO, Catalog
+from catalog import CATEGORIES, IMAGE_EXT, REPO, Catalog
 
 UI_DIR = Path(__file__).resolve().parent / "ui"
 REPO_URL = "https://github.com/faisalbhuiyan3038/firefox-mods-knowledge"
+RAW_URL = "https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-knowledge"
 IDLE_LIMIT = 180        # seconds without a ping before the server stops
 CLOSE_GRACE = 8         # seconds after the page closes (a reload pings again before this)
 
@@ -42,6 +43,15 @@ def platform_name():
 
 def key_of(path):
     return hashlib.sha1(locate.norm(path).encode("utf-8")).hexdigest()[:12]
+
+
+def source_commit():
+    """The GitHub commit this copy was downloaded from (written by install.ps1/install.sh), else main."""
+    try:
+        commit = (REPO / ".firefox-mods-commit").read_text(encoding="ascii").strip()
+    except (OSError, ValueError):
+        commit = ""
+    return commit if len(commit) == 40 and all(c in "0123456789abcdef" for c in commit) else "main"
 
 
 # ---------------------------------------------------------------- saved settings
@@ -75,6 +85,11 @@ class Store:
             self.data[kind].append(str(path))
             self.save()
 
+    def forget(self, kind, path):
+        """Take a folder off the list. Nothing in the folder itself changes."""
+        self.data[kind] = [p for p in self.data[kind] if locate.norm(p) != locate.norm(path)]
+        self.save()
+
 
 # ---------------------------------------------------------------- the app
 
@@ -93,7 +108,7 @@ class App:
 
     def mods_json(self):
         catalog = self.catalog()
-        return {"mods": catalog.to_json(), "problems": catalog.problems()}
+        return {"mods": catalog.to_json(), "categories": list(CATEGORIES), "problems": catalog.problems()}
 
     def installs(self):
         return locate.find_installs(self.store.data["installs"])
@@ -103,12 +118,16 @@ class App:
 
     def state(self):
         installs, profiles = self.installs(), self.profiles()
+        # Only a folder that isn't found any other way is really gone when forgotten.
+        added = bool(self.store.data["installs"])
+        found = {locate.norm(i.location) for i in locate.find_installs()} if added else set()
         return {
             "platform": platform_name(),
             # profile: preselected; ownProfile: the one Firefox's profiles.ini names for this install, if any.
             "installs": [dict(i.to_json(), key=key_of(i.location), profile=locate.suggested_profile(i, profiles),
-                              ownProfile=locate.install_default_profile(i)) for i in installs],
-            "profiles": [dict(p, key=key_of(p["path"]), inUse=locate.profile_in_use(p["path"])) for p in profiles],
+                              ownProfile=locate.install_default_profile(i),
+                              removable=added and locate.norm(i.location) not in found) for i in installs],
+            "profiles": [dict(p, key=key_of(p["path"]), removable=bool(p.get("added")), inUse=locate.profile_in_use(p["path"])) for p in profiles],
             "repoUrl": REPO_URL,
             "ref": os.environ.get("FIREFOX_MODS_REF", ""),
             "dataDir": str(self.store.dir),
@@ -125,16 +144,21 @@ class App:
     def profile_state(self, location, profile_path):
         inst = self._install(location)
         profile = fm.Profile(profile_path)
-        st = fm.status(self.catalog(), profile, inst)
+        catalog = self.catalog()
+        st = fm.status(catalog, profile, inst)
         sel = self.store.selection(profile_path) or {}
         st.update({
             "profile": str(profile.path),
             "chrome": str(profile.chrome),
-            "selection": {"mods": sel.get("mods") if "mods" in sel else None, "variants": sel.get("variants", {})},
+            "selection": {"mods": sel.get("mods") if "mods" in sel else None, "variants": sel.get("variants", {}),
+                          "settings": fm.kept_settings(catalog, sel.get("settings"))},
             # The profile was last set up with another Firefox (e.g. Nightly): its loader hook lives there.
             "otherFirefox": st["firefox"] and inst is not None and locate.norm(st["firefox"]) != locate.norm(inst.location),
         })
         return st
+
+    def forget(self, kind, path):
+        self.store.forget(kind, path)
 
     def add_install(self, path):
         inst = locate.resolve_install(path)
@@ -153,18 +177,24 @@ class App:
         return str(p)
 
     # ---- apply / remove
-    def apply(self, location, profile_path, mods, variants):
+    def apply(self, location, profile_path, mods, variants, settings=None, drop=()):
         out = io.StringIO()
         with self.lock, contextlib.redirect_stdout(out):
             catalog = self.catalog()
             inst = self._install(location)
             profile = fm.Profile(profile_path)
+            settings = fm.check_settings(catalog, settings or {})
+
+            def remember():
+                self.store.set_selection(profile_path, mods=list(mods), variants=variants, settings=settings,
+                                         firefox=str(inst.location) if inst else None)
             try:
-                res = fm.apply(catalog, profile, inst, mods, variants)
+                res = fm.apply(catalog, profile, inst, mods, variants, settings, drop)
+                remember()
             except fm.NeedsAdmin:
+                remember()      # the profile has the mods already, also when permission is refused now
                 run_elevated(["hook", "install", "--firefox", str(inst.location)])
                 res = {"mods": catalog.resolve(mods), "loader": True}
-            self.store.set_selection(profile_path, mods=list(mods), variants=variants, firefox=str(inst.location) if inst else None)
         return {"log": out.getvalue(), "mods": res["mods"], "running": profile.in_use()}
 
     def remove(self, location, profile_path):
@@ -174,9 +204,10 @@ class App:
             profile = fm.Profile(profile_path)
             try:
                 fm.remove(self.catalog(), profile, inst, profiles_using=fm.profiles_with_loader(self.profiles()))
+                self.store.set_selection(profile_path, mods=[], variants={})
             except fm.NeedsAdmin:
+                self.store.set_selection(profile_path, mods=[], variants={})
                 run_elevated(["hook", "remove", "--firefox", str(inst.location)])
-            self.store.set_selection(profile_path, mods=[], variants={})
         return {"log": out.getvalue(), "running": profile.in_use()}
 
 
@@ -267,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
         path, query = unquote(url.path), parse_qs(url.query)
         if path in ("/", "/index.html"):
             return self._static("index.html")
-        if path in ("/app.js", "/style.css", "/markdown.js"):
+        if path in ("/app.js", "/rules.js", "/markdown.js", "/style.css", "/schibsted-grotesk.woff2"):
             return self._static(path[1:])
         if path.startswith("/file/"):
             return self._repo_file(path[len("/file/"):])
@@ -288,7 +319,7 @@ class Handler(BaseHTTPRequestHandler):
                 if not file or file.name != "README.md":
                     return self._send(404, {"error": "not found"})
                 return self._send(200, {"markdown": file.read_text(encoding="utf-8"), "path": q("path")})
-        except fm.ModsError as e:
+        except (fm.ModsError, ValueError, OSError) as e:
             return self._send(400, {"error": str(e)})
         return self._send(404, {"error": "not found"})
 
@@ -318,10 +349,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._send(200, {"location": app.add_install(body.get("path", ""))})
             if path == "/api/profiles":
                 return self._send(200, {"path": app.add_profile(body.get("path", ""))})
+            if path == "/api/forget" and body.get("kind") in ("installs", "profiles"):
+                app.forget(body["kind"], body.get("path", ""))
+                return self._send(200, {"ok": True})
             if path == "/api/apply":
                 mods = [str(m) for m in body.get("mods", [])]
                 variants = {str(k): str(v) for k, v in (body.get("variants") or {}).items()}
-                return self._send(200, app.apply(body.get("firefox"), body.get("profile", ""), mods, variants))
+                return self._send(200, app.apply(body.get("firefox"), body.get("profile", ""), mods, variants,
+                                                 body.get("settings") or {}, [str(m) for m in body.get("drop") or []]))
             if path == "/api/remove":
                 return self._send(200, app.remove(body.get("firefox"), body.get("profile", "")))
         except fm.ModsError as e:
@@ -336,7 +371,8 @@ class Handler(BaseHTTPRequestHandler):
         file = UI_DIR / name
         if not file.is_file():
             return self._send(404, "not found", "text/plain")
-        ctype = mimetypes.guess_type(name)[0] or "application/octet-stream"
+        # Windows takes types from the registry, which may not know fonts.
+        ctype = "font/woff2" if name.endswith(".woff2") else mimetypes.guess_type(name)[0] or "application/octet-stream"
         if ctype.startswith("text/") or name.endswith(".js"):
             ctype = ("text/javascript" if name.endswith(".js") else ctype) + "; charset=utf-8"
         csp = ("default-src 'self'; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; "
@@ -354,9 +390,17 @@ class Handler(BaseHTTPRequestHandler):
         return file
 
     def _repo_file(self, rel):
-        file = self._safe_repo_path(rel)
-        if not file or file.suffix.lower() not in IMAGE_EXT:
+        if Path(rel).suffix.lower() not in IMAGE_EXT:
             return self._send(404, "not found", "text/plain")
+        file = self._safe_repo_path(rel)
+        if not file:
+            # The one-line installers' download leaves pictures out (.gitattributes): send the
+            # browser to GitHub's copy, of the same commit when the installer recorded it.
+            target = (REPO / rel).resolve()
+            if not str(target).startswith(str((REPO / "mods").resolve()) + os.sep):
+                return self._send(404, "not found", "text/plain")
+            url = f"{RAW_URL}/{source_commit()}/{quote(target.relative_to(REPO).as_posix())}"
+            return self._send(302, "", "text/plain", {"Location": url})
         ctype = mimetypes.guess_type(file.name)[0] or "application/octet-stream"
         return self._send(200, file.read_bytes(), ctype, {"Cache-Control": "max-age=3600"})
 

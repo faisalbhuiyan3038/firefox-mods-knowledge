@@ -5,7 +5,9 @@ Shorter tabs with less space between them. Use either file, or both.
 | | |
 |---|---|
 | **Type** | CSS (`userChrome.css`) |
-| **Tested on** | Firefox 161.0, Windows 11 (every selector checked against the live browser UI) |
+| **Category** | Tabs |
+| **Compare** | [before](before.png), [after](after.png) |
+| **Tested on** | Firefox 161.0, Windows 11 (every selector checked against the live browser UI). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) |
 
 ![Compact Tabs](screenshot.png)
@@ -32,4 +34,12 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Options
 
-Change `--tab-min-height` in `default_tabs_reduce_height.css` for another tab height.
+| Setting | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| Tab height | `--uc-compact-tabs-height` | number 20 to 60 px | `29` | Height of a tab at normal density. Touch and compact density are not affected |
+
+The [installer page](../../../docs/getting-started/install-mods.md#change-a-mods-settings) shows these as fields and keeps your values when you apply again. By hand, set the variable on `:root` in your own `userChrome.css`.
+
+## Changes
+
+- **2026-12:** the tab height is a setting. Before, you had to edit the file, and the next update overwrote it.

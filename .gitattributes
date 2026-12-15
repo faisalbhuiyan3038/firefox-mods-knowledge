@@ -1,0 +1,19 @@
+# Left out of GitHub's archives (the zip/tar.gz the one-line installers download).
+# None of it is installed into Firefox; the installer page loads missing pictures from GitHub.
+#
+# Only pictures ABOUT mods. Some mods draw with their own (mods/css/tab-throbbers/image/), so never
+# write a plain *.png here. tools/installer/test_catalog.py checks it.
+screenshot.png            export-ignore
+before.png                export-ignore
+after.png                 export-ignore
+/docs/images/             export-ignore
+/mods/kits/*/docs/        export-ignore
+/mods/kits/*/test/        export-ignore
+/loader/test/             export-ignore
+/dev/                     export-ignore
+/tools/incognifox/        export-ignore
+/tools/installer/smoke_test.py  export-ignore
+/tools/installer/test-page.mjs  export-ignore
+/tools/installer/test_*   export-ignore
+/.github/                 export-ignore
+_tmp_*                    export-ignore

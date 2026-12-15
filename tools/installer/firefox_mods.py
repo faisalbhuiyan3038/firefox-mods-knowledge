@@ -6,6 +6,7 @@
     python firefox_mods.py installs               Firefox installs and profiles found here
     python firefox_mods.py status  --profile P
     python firefox_mods.py apply   --profile P --select compact-tabs,tab-throbbers:tab_throbber_green.css
+    python firefox_mods.py apply   --profile P --select tab-width --set uc-tab-width-max=300
     python firefox_mods.py remove  --profile P [--keep-loader]
     python firefox_mods.py hook install|remove --firefox F     (the part that may need admin rights)
 
@@ -15,13 +16,17 @@ What it changes (and nothing else):
   <profile>/chrome/JS/<file>            uc.js mods
   <profile>/chrome/<kit folder>/        kits
   <profile>/chrome/fmk/                 the shared loader, when a uc.js mod or kit is on
-  <profile>/user.js                     a marked block turning on custom stylesheets
+  <profile>/user.js                     a marked block turning on custom stylesheets, and the settings
+                                        you changed for uc.js mods
+  <profile>/chrome/firefox-mods/settings-*.css   the settings you changed for CSS mods
+  <profile>/chrome/firefox-mods-backup/ files of yours that applying would have replaced
   <profile>/chrome/firefox-mods/installed.json   what this tool put there, so it removes only that
   <firefox>/config.js + defaults/pref/  the loader's autoconfig hook (merged with any other autoconfig)
 """
 
 import argparse
 import filecmp
+import hashlib
 import json
 import os
 import re
@@ -37,6 +42,7 @@ from catalog import REPO, Catalog, parse_selection  # noqa: E402
 
 LOADER = REPO / "loader"
 MANAGED = "firefox-mods"                 # <profile>/chrome/firefox-mods/
+BACKUP = "firefox-mods-backup"           # <profile>/chrome/firefox-mods-backup/<time>/
 STATE = "installed.json"
 CSS_BEGIN = "/* >>> firefox-mods: added by the Firefox Mods page. Changes inside this block are replaced. */"
 CSS_END = "/* <<< firefox-mods */"
@@ -235,6 +241,8 @@ class Profile:
             data = {}
         data.setdefault("mods", {})
         data.setdefault("files", [])
+        data.setdefault("hashes", {})
+        data.setdefault("settings", {})
         return data
 
     def save_state(self, data):
@@ -259,10 +267,18 @@ class Profile:
 
     def found(self, catalog):
         """Mods from this repo already in the profile but not put there by this tool (installed by hand)."""
+        files, unknown = self._found(catalog)
+        return sorted(files), unknown
+
+    def found_files(self, catalog):
+        """{mod id: [paths relative to chrome/]} of the mods installed by hand."""
+        return self._found(catalog)[0]
+
+    def _found(self, catalog):
         managed = set(self.state()["files"])
         by_script = {s.lower(): m.id for m in catalog.mods.values() for s in m.scripts}
         by_dir = {d.lower(): m.id for m in catalog.mods.values() for d in m.kit_dirs}
-        out, unknown = [], []
+        out, unknown = {}, []
         js = self.chrome / "JS"
         if js.is_dir():
             for p in sorted(js.iterdir()):
@@ -270,13 +286,14 @@ class Profile:
                     continue
                 mod_id = by_script.get(p.name.lower())
                 if mod_id:
-                    out.append(mod_id)
+                    out.setdefault(mod_id, []).append(f"JS/{p.name}")
                 elif p.is_file():
                     unknown.append(f"JS/{p.name}")
-        for name, mod_id in by_dir.items():
-            if (self.chrome / name).is_dir() and not any(f.lower() == name for f in managed):
-                out.append(mod_id)
-        return sorted(set(out)), unknown
+        for p in sorted(self.chrome.iterdir()) if self.chrome.is_dir() else []:
+            mod_id = by_dir.get(p.name.lower())
+            if mod_id and p.is_dir() and p.name.lower() not in {f.lower() for f in managed}:
+                out.setdefault(mod_id, []).append(p.name)
+        return out, unknown
 
 
 def plan_files(catalog, ids, variants):
@@ -300,8 +317,8 @@ def plan_files(catalog, ids, variants):
 
 
 def _skipped(src, folder, name):
-    """A CSS mod's README and screenshot aren't needed in the profile."""
-    return Path(folder) == src and (name == "README.md" or name.startswith("screenshot."))
+    """A CSS mod's README and its pictures for the page aren't needed in the profile."""
+    return Path(folder) == src and (name in ("README.md", "before.png", "after.png") or name.startswith("screenshot."))
 
 
 def _copy(src, dest):
@@ -331,18 +348,130 @@ def _same(src, dest):
     return files == _files_under(dest) and all(filecmp.cmp(src / f, dest / f, shallow=False) for f in files)
 
 
-def outdated(catalog, profile, ids, variants):
-    """(mod ids whose files in the profile differ from this copy of the repo, loader differs?)"""
+def _digest(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def fingerprints(root, rel, skip=None):
+    """{path relative to root: hash} of the file or folder root/rel."""
+    path = Path(root) / rel
+    if path.is_file():
+        return {rel: _digest(path)}
+    return {f"{rel}/{f}": _digest(path / f) for f in _files_under(path, skip)} if path.is_dir() else {}
+
+
+def _source_fingerprints(src, dest):
+    """What fingerprints() would say right after _copy(src, dest)."""
+    if src.is_file():
+        return {dest: _digest(src)}
+    return {f"{dest}/{f}": _digest(src / f) for f in _files_under(src, lambda d, n: _skipped(src, d, n))}
+
+
+def _recorded(hashes, dest):
+    """The recorded fingerprints of one installed file or folder; empty for installs from before they were kept."""
+    return {f: h for f, h in hashes.items() if f == dest or f.startswith(dest + "/")}
+
+
+def user_files(profile, dest, hashes, src=None):
+    """Files under chrome/<dest> that aren't what this tool put there: edited or added by the user.
+    Without recorded fingerprints, every file that differs from the source counts."""
+    known = _recorded(hashes, dest)
+    if not known:
+        known = _source_fingerprints(src, dest) if src is not None and src.exists() else {}
+    return sorted(f for f, h in fingerprints(profile.chrome, dest).items() if known.get(f) != h)
+
+
+def edited(catalog, profile, ids, variants, hashes):
+    """Mod ids whose installed files the user changed. Needs recorded fingerprints."""
+    return [i for i in ids if any(_recorded(hashes, dest) and user_files(profile, dest, hashes)
+                                  for _, dest in plan_files(catalog, [i], variants)[0] if dest != "fmk")]
+
+
+def outdated(catalog, profile, ids, variants, hashes=None):
+    """(mod ids for which this copy of the repo has other files than the profile, loader differs?).
+    A file the user edited is no update: the recorded fingerprint is what counts, when there is one."""
     def differs(copies):
-        return any(not _same(src, profile.chrome / dest) for src, dest in copies)
+        for src, dest in copies:
+            known = _recorded(hashes or {}, dest)
+            if not known:
+                if not _same(src, profile.chrome / dest):
+                    return True
+            elif known != _source_fingerprints(src, dest) or not all((profile.chrome / f).is_file() for f in known):
+                return True
+        return False
     mods = [i for i in ids if differs(c for c in plan_files(catalog, [i], variants)[0] if c[1] != "fmk")]
     loader = any(catalog[i].needs_loader for i in ids) and differs([(LOADER / "fmk", "fmk")])
     return mods, loader
 
 
-def apply(catalog, profile, install, selected, variants=None, log=say):
+def check_settings(catalog, values):
+    """{key: value} in their proper types. Only keys a mod declares, only values it allows: they end
+    up in user.js, which controls the whole browser."""
+    known, out = catalog.settings(), {}
+    for key, value in values.items():
+        if key not in known:
+            raise ModsError(f"No mod has a setting called {key}.")
+        try:
+            out[key] = known[key].clean(value)
+        except ValueError as e:
+            raise ModsError(str(e))
+    return out
+
+
+def kept_settings(catalog, values):
+    """Settings saved earlier, without the ones this copy of the repo no longer knows or allows."""
+    out = {}
+    for key, value in (values or {}).items():
+        try:
+            out.update(check_settings(catalog, {key: value}))
+        except ModsError:
+            pass
+    return out
+
+
+def about_config(catalog, profile):
+    """{key: value} of the mods' settings as Firefox saved them (changed in about:config, say)."""
+    known, out = catalog.settings(), {}
+    for m in re.finditer(r'(?m)^user_pref\("([^"\\]+)",\s*(.+)\);\s*$', read_text(profile.path / "prefs.js")[0]):
+        if m.group(1) in known:
+            try:
+                out[m.group(1)] = known[m.group(1)].clean(json.loads(m.group(2)))
+            except ValueError:
+                pass
+    return out
+
+
+def settings_sheet(sheet, lines):
+    """The stylesheet that holds CSS mods' settings. Websites could read variables set on every
+    page, so in userContent.css they are limited to Firefox's own pages. Any site can make about:blank and about:srcdoc frames,
+    so those don't count as Firefox's."""
+    body = ":root {\n" + "".join(f"  {line}\n" for line in lines) + "}\n"
+    if sheet == "userContent.css":
+        body = '@-moz-document url-prefix("chrome://"), regexp("about:(?!blank|srcdoc).*") {\n' + body + "}\n"
+    return body
+
+
+def _back_up(profile, files, log):
+    """Move files (relative to chrome/) into a new dated folder instead of losing them."""
+    if not files:
+        return
+    stamp, n = time.strftime("%Y-%m-%d-%H%M%S"), 1
+    base = profile.chrome / BACKUP / stamp
+    while base.exists():
+        n += 1
+        base = profile.chrome / BACKUP / f"{stamp}-{n}"
+    for f in files:
+        target = base / f
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(profile.chrome / f), str(target))
+    log(f"Kept {len(files)} file(s) that you changed or added, in {base}")
+
+
+def apply(catalog, profile, install, selected, variants=None, settings=None, drop=(), log=say):
     """Make the profile hold exactly these mods (plus what they require). Returns what was applied.
-    Raises NeedsAdmin after the profile part is done when the hook still has to go into the Firefox folder."""
+    settings: {key: value} changed from the defaults (None: keep the ones in the profile).
+    drop: mods installed by hand that should go; without it they are left alone.
+    Files the user edited are moved to chrome/firefox-mods-backup/, never lost. Raises NeedsAdmin after the profile part is done when the hook still has to go into the Firefox folder."""
     variants = dict(variants or {})
     unknown = [i for i in selected if i not in catalog]
     if unknown:
@@ -357,8 +486,36 @@ def apply(catalog, profile, install, selected, variants=None, log=say):
         raise ModsError(f"uc.js mods and kits need the loader in Firefox's program folder, and this is {why}. CSS mods still work.")
 
     state = profile.state()
+    settings = kept_settings(catalog, state["settings"]) if settings is None else check_settings(catalog, settings)
     copies, sheets = plan_files(catalog, ids, variants)
     new_files = [dest for _, dest in copies]
+    user_prefs, variables = [], {}
+    settings = {s.key: settings[s.key] for i in ids for s in catalog[i].settings if s.key in settings}
+    for mod in (catalog[i] for i in ids):
+        for s in mod.settings:
+            if s.key not in settings:
+                continue
+            if mod.kind == "css":
+                variables.setdefault(mod.sheet, []).append(f"{s.key}: {s.css(settings[s.key])};")
+            else:
+                user_prefs.append(f"user_pref({json.dumps(s.key)}, {json.dumps(settings[s.key])});")
+    for sheet in variables:
+        new_files.append(f"{MANAGED}/settings-{sheet}")
+        sheets[sheet].append(f'@import url("{MANAGED}/settings-{sheet}");')
+
+    # Whatever the user edited, added or installed by hand goes to the backup folder first.
+    sources = {dest: src for src, dest in
+               plan_files(catalog, [i for i in state["mods"] if i in catalog], {})[0] + copies}
+    mine = [f for dest in dict.fromkeys(state["files"] + [d for _, d in copies])
+            if not dest.startswith(f"{MANAGED}/settings-")
+            for f in user_files(profile, dest, state["hashes"], sources.get(dest))]
+    by_hand = profile.found_files(catalog)
+    dropped = [p for i in drop if i in by_hand and i not in ids for p in by_hand[i]]
+    _back_up(profile, mine + [f for p in dropped for f in fingerprints(profile.chrome, p)], log)
+    for p in dropped:
+        remove_path(profile.chrome / p)
+        log(f"Removed {p}, which was installed by hand")
+
     for old in state["files"]:
         if old not in new_files:
             remove_path(profile.chrome / old)
@@ -366,14 +523,18 @@ def apply(catalog, profile, install, selected, variants=None, log=say):
     for src, dest in copies:
         _copy(src, profile.chrome / dest)
     log(f"Installed {len(ids)} mod(s) into {profile.chrome}" if ids else "No mods selected")
+    for sheet, lines in variables.items():
+        write_text(profile.chrome / MANAGED / f"settings-{sheet}", settings_sheet(sheet, lines))
     for sheet, lines in sheets.items():
         set_block(profile.chrome / sheet, CSS_BEGIN, CSS_END, lines)
     uses_css = any(sheets.values())
-    set_block(profile.path / "user.js", PREF_BEGIN, PREF_END, [STYLESHEETS_PREF] if uses_css else [])
+    set_block(profile.path / "user.js", PREF_BEGIN, PREF_END, ([STYLESHEETS_PREF] if uses_css else []) + user_prefs)
 
     state.update({
         "mods": {i: ({"variant": variants.get(i) or catalog[i].default_variant} if catalog[i].variants else {}) for i in ids},
         "files": new_files,
+        "hashes": {f: h for _, dest in copies for f, h in fingerprints(profile.chrome, dest).items()},
+        "settings": settings,
         "firefox": str(install.location) if install else state.get("firefox"),
         "appliedAt": int(time.time()),
     })
@@ -413,13 +574,17 @@ def status(catalog, profile, install):
     needs_loader = any(catalog[i].needs_loader for i in applied)
     hook = hook_state(install) if install else {"installed": False, "file": None}
     variants = {i: v.get("variant") for i, v in state["mods"].items() if isinstance(v, dict) and v.get("variant")}
-    stale, loader_stale = outdated(catalog, profile, applied, variants)
+    stale, loader_stale = outdated(catalog, profile, applied, variants, state["hashes"])
     return {
         "mods": applied,
         "variants": variants,
         # Applied, but this copy of the repo has newer (or other) files: Apply updates them.
         "outdated": stale,
         "loaderOutdated": loader_stale,
+        # Applied, and changed by the user since: Apply moves their version to the backup folder.
+        "edited": edited(catalog, profile, applied, variants, state["hashes"]),
+        "settings": kept_settings(catalog, state["settings"]),
+        "prefs": about_config(catalog, profile),
         "found": [i for i in found if i not in applied],
         "unknown": unknown,
         "needsLoader": needs_loader,
@@ -462,6 +627,8 @@ def main(argv=None):
         p.add_argument("--firefox", help="the Firefox install folder (default: the one that uses this profile)")
         if name == "apply":
             p.add_argument("--select", default="", help="mod ids, comma-separated; id:file picks a style")
+            p.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
+                           help="change a setting from the mod's README (repeatable); the others stay as they are")
         if name == "remove":
             p.add_argument("--keep-loader", action="store_true", help="leave the loader's hook in Firefox's folder")
     hk = sub.add_parser("hook", help="install or remove the loader's hook in a Firefox folder")
@@ -500,7 +667,11 @@ def main(argv=None):
             return 0
         if args.cmd == "apply":
             ids, variants = parse_selection(args.select)
-            res = apply(catalog, profile, inst, ids, variants)
+            settings = kept_settings(catalog, profile.state()["settings"])
+            given = dict(item.partition("=")[::2] for item in args.set)
+            # A CSS setting's key starts with dashes; here it's written without them.
+            settings.update(check_settings(catalog, {k if "." in k else "--" + k.lstrip("-"): v for k, v in given.items()}))
+            res = apply(catalog, profile, inst, ids, variants, settings)
             say(f"Done: {', '.join(res['mods']) or 'no mods'}. Restart Firefox to see the change.")
             return 0
         if args.cmd == "remove":

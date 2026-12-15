@@ -22,11 +22,11 @@ curl -fsSL https://raw.githubusercontent.com/faisalbhuiyan3038/firefox-mods-know
 
 Then:
 
-1. Check **Your Firefox** and **Profile** at the top (the page picks the profile Firefox opens by default).
-2. Switch on what you like, press **Apply**, then restart Firefox. Firefox can stay open while you apply.
+1. Check the Firefox and the profile at the top right (the page picks the profile Firefox opens by default).
+2. Browse by category, tick what you like and change its settings. **Review** shows what you have now beside what you will have. Press **Apply**, then restart Firefox. Firefox can stay open while you apply.
 3. Change your mind any time: open **Firefox Mods** from your Start menu, Desktop or app menu (the installer offers to add it), or paste the line again.
 
-The first time you turn on a Feature or Kit, your computer asks for permission once: their loader needs a small hook in Firefox's program folder. Look tweaks (CSS) only change your profile and never ask. **Remove all mods from this profile** at the bottom gives your files back exactly as they were. If you don't have Python, the installer downloads a private copy and changes nothing else on your system. You can read [install.ps1](install.ps1) and [install.sh](install.sh) before you run them. The [step-by-step guide](docs/getting-started/install-mods.md) covers each system, the permission prompt, Firefox updates, and how to remove everything.
+The first time you turn on a script mod or a kit, your computer asks for permission once: their loader needs a small hook in Firefox's program folder. CSS mods only change your profile and never ask. **Options → Remove all mods** gives your files back exactly as they were. If you don't have Python, the installer downloads a private copy and changes nothing else on your system. You can read [install.ps1](install.ps1) and [install.sh](install.sh) before you run them. The [step-by-step guide](docs/getting-started/install-mods.md) covers each system, the permission prompt, Firefox updates, and how to remove everything.
 
 **Rather do it by hand?** Each mod's README has its install steps; start with [Find your profile and enable userChrome.css](docs/getting-started/userchrome-css.md).
 **Want to add something?** Read [CONTRIBUTING.md](CONTRIBUTING.md). Small tips are as welcome as big mods.

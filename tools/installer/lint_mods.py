@@ -10,6 +10,9 @@ Exit code 1 if anything is wrong.
 What it checks, for every folder under mods/css, mods/js and mods/kits:
   - a `# Title` line and a description paragraph right under it
   - a **Type** and a **Tested on** row
+  - a **Category** row with one of the page's categories
+  - a settings table under ## Options that the page can use: keys, types, defaults, and each key
+    used by the mod's own files
   - files to install (CSS, uc.js scripts, or a kit's chrome folders)
   - every link in **Requires** / **Needs** / **Optional** / **Conflicts** points to a real mod
     folder, and no dependency loops
@@ -59,7 +62,8 @@ def missing_rows(mod):
 
 
 def missing_images(mod):
-    out = []
+    out = [f"{mod.id}: the Compare row names {p.name}, which doesn't exist"
+           for p in (mod.compare or {}).values() if not p.is_file()]
     for m in IMAGE_RE.finditer(readme_text(mod)):
         src = m.group(2).split("#")[0]
         if src.startswith(("http:", "https:", "data:")):

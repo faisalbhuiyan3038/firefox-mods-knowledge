@@ -4,7 +4,7 @@
 
 
 :root {
-  --tab-min-height: 29px !important;
+  --tab-min-height: var(--uc-compact-tabs-height, 29px) !important;
 
   &[uidensity=compact] {
     --tab-min-height: unset !important;

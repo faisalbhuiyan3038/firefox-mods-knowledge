@@ -58,7 +58,13 @@
       return null;
     }
     
-    return { top: -1, right: 4, bottom: 4, left: 4 };
+    const px = (pref, fallback) => Services.prefs.getIntPref(pref, fallback);
+    return {
+      top: -px("uc.scroll-in-browser-margins.top", 1),
+      right: px("uc.scroll-in-browser-margins.right", 4),
+      bottom: px("uc.scroll-in-browser-margins.bottom", 4),
+      left: px("uc.scroll-in-browser-margins.left", 4)
+    };
   }
 
   // Check if cursor is in margin area

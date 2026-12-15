@@ -12,7 +12,11 @@ A mod is a folder `mods/css/<id>/`, `mods/js/<id>/` or `mods/kits/<id>/` with a 
   | **Optional** | ... |       -> optional mods
   | **Conflicts** | ... |      -> mods that can't be on at the same time (links may cross kinds:
                                   ../../kits/devtools-skins/README.md)
+  | **Category** | Tabs |      -> where the page lists it, one of CATEGORIES
+  | **Compare** | [before](before.png), [after](after.png) |  -> before/after pictures
   first ![](image) / screenshot.* -> screenshot
+  the table under ## Options   -> settings the page offers, when its columns are
+                                  Setting | Key | Type | Default | Meaning (see Setting)
 
 What gets installed:
   css   every .css directly in the folder. With a themes/ folder, its .css files are a choice
@@ -32,6 +36,9 @@ KINDS = ("css", "js", "kits")
 IMAGE_EXT = (".png", ".jpg", ".jpeg", ".gif", ".webp")
 SCRIPT_RE = re.compile(r"\.(uc\.js|uc\.mjs|sys\.mjs)$", re.I)
 SHEETS = ("userChrome.css", "userContent.css")
+# The page lists mods under these, in this order.
+CATEGORIES = ("Tabs", "Look", "Pages and media", "Bars and panels", "Kits", "Tools")
+SETTING_COLUMNS = ["setting", "key", "type", "default", "meaning"]
 
 ROW_RE = re.compile(r"^\|\s*\*\*(.+?)\*\*\s*\|\s*(.*?)\s*\|\s*$")
 LINK_RE = re.compile(r"\[([^\]]*)\]\(([^)\s]+)\)")
@@ -80,6 +87,79 @@ def sheet_lines(path):
     return [l.strip() for l in text.splitlines() if l.strip().startswith("@import")]
 
 
+def table_cells(line):
+    return [c.strip() for c in line.strip().strip("|").split("|")]
+
+
+class Setting:
+    """One row of a mod's settings table:
+
+      | Ring width | `uc.<mod>.width`   | number 1 to 10 px   | `6`     | What it does |
+      | Style      | `uc.<mod>.style`   | choice slide / fade | `slide` | ... |
+      | Code font  | `--uc-<mod>-font`  | text                | `Menlo` | ... |
+
+    A uc.js mod reads a `uc.<mod>.<name>` pref, a CSS mod a `--uc-<mod>-<name>` variable, each with
+    the default built in. Values end up in user.js and in a stylesheet, so clean() is strict."""
+
+    TEXT_RE = re.compile(r"[A-Za-z0-9][A-Za-z0-9 _-]{0,59}")
+
+    def __init__(self, mod, row):
+        self.name, key, kind, default, help_text = (strip_md(c) for c in row)
+        self.key = row[1].strip().strip("`")
+        self.help = help_text
+        self.min = self.max = None
+        self.unit = ""
+        self.options = []
+        prefix = f"--uc-{mod.id}-" if mod.kind == "css" else f"uc.{mod.id}."
+        if not re.fullmatch(re.escape(prefix) + r"[a-z0-9-]+", self.key):
+            raise ValueError(f"setting key {key!r} must start with {prefix} and use a-z, 0-9 and -")
+        number = re.fullmatch(r"number (-?\d+) to (-?\d+)(?: ([a-z%]+))?", kind)
+        if number:
+            self.type = "number"
+            self.min, self.max, self.unit = int(number.group(1)), int(number.group(2)), number.group(3) or ""
+        elif kind.startswith("choice "):
+            self.type = "choice"
+            self.options = [o.strip() for o in kind[len("choice "):].split("/")]
+            if not all(self.TEXT_RE.fullmatch(o) for o in self.options):
+                raise ValueError(f"{self.key}: choices may hold only letters, digits, spaces, - and _")
+        elif kind == "text":
+            self.type = "text"
+        else:
+            raise ValueError(f"{self.key}: unknown type {kind!r}; use 'number A to B unit', 'choice a / b' or 'text'")
+        try:
+            self.default = self.clean(default)
+        except ValueError as e:
+            raise ValueError(f"default of {e}")
+        self.files = mod.files_with(self.key)
+        if not self.files:
+            raise ValueError(f"{self.key} isn't in any of its files")
+
+    def clean(self, value):
+        """The value in its proper type, or ValueError. Nothing else may reach a file."""
+        if self.type == "number":
+            if not isinstance(value, bool) and re.fullmatch(r"-?\d{1,6}(\.0)?", str(value).strip()):
+                n = int(float(value))
+                if self.min <= n <= self.max:
+                    return n
+            raise ValueError(f"{self.key}: needs a whole number from {self.min} to {self.max}")
+        text = value.strip() if isinstance(value, str) else ""
+        if self.type == "choice":
+            if text in self.options:
+                return text
+            raise ValueError(f"{self.key}: needs one of {', '.join(self.options)}")
+        if self.TEXT_RE.fullmatch(text):
+            return text
+        raise ValueError(f"{self.key}: use up to 60 letters, digits, spaces, - and _")
+
+    def css(self, value):
+        return f"{value}{self.unit}" if self.type == "number" else f'"{value}"' if self.type == "text" else value
+
+    def to_json(self):
+        return {"key": self.key, "name": self.name, "type": self.type, "min": self.min, "max": self.max,
+                "unit": self.unit, "options": self.options, "default": self.default, "help": self.help,
+                "files": self.files}
+
+
 class Mod:
     def __init__(self, kind, folder):
         self.kind = KIND_NAMES[kind]     # css | js | kit
@@ -91,11 +171,15 @@ class Mod:
         self.tested = ""
         self.type = ""
         self.author = ""
+        self.author_url = ""
         self.needs_text = ""
         self.requires = []
         self.optional = []
         self.conflicts = []
+        self.category = "Tools"
         self.screenshot = None
+        self.compare = None        # {"before": path, "after": path}
+        self.settings = []         # what the page lets you set (Setting)
         self.sheet = None          # css: userChrome.css | userContent.css
         self.always = []           # css: files (relative to the folder) always imported
         self.variants = []         # css: files to pick one from
@@ -127,7 +211,7 @@ class Mod:
         if not self.description:
             self.problems.append("no description paragraph under the title")
 
-        needs = []
+        needs, category = [], ""
         for line in lines:
             m = ROW_RE.match(line)
             if not m:
@@ -139,6 +223,8 @@ class Mod:
                 self.type = strip_md(value)
             elif label == "author":
                 self.author = strip_md(value)
+                links = [m.group(2) for m in LINK_RE.finditer(value)]
+                self.author_url = links[0] if len(links) == 1 and links[0].startswith("https://") else ""
             elif label in ("requires", "needs", "optional"):
                 req, opt = parse_deps(value, all_optional=(label == "optional"))
                 self.requires += req
@@ -146,6 +232,16 @@ class Mod:
                 needs.append(strip_md(value) if label != "optional" else "Optional: " + strip_md(value))
             elif label == "conflicts":
                 self.conflicts += mod_links(value)
+            elif label == "category":
+                category = strip_md(value)
+            elif label == "compare":
+                self._read_compare(value)
+        known = next((c for c in CATEGORIES if c.lower() == category.lower()), None)
+        if known:
+            self.category = known
+        else:
+            what = f"'{category}' is not a category" if category else "no **Category** row"
+            self.problems.append(f"{what}; use one of: {', '.join(CATEGORIES)}")
         self.needs_text = " · ".join(needs)
         self.requires = list(dict.fromkeys(r for r in self.requires if r != self.id))
         self.optional = [o for o in dict.fromkeys(self.optional) if o != self.id and o not in self.requires]
@@ -153,8 +249,8 @@ class Mod:
 
         for m in IMAGE_RE.finditer(text):
             src = m.group(2)
-            if not src.startswith(("http:", "https:")) and (self.folder / src).is_file():
-                self.screenshot = (self.folder / src).resolve()
+            if not src.startswith(("http:", "https:", "data:")) and self._picture(src):
+                self.screenshot = self._picture(src)
                 break
         if self.screenshot is None:
             shots = sorted(p for p in self.folder.glob("screenshot.*") if p.suffix.lower() in IMAGE_EXT)
@@ -162,6 +258,50 @@ class Mod:
                 self.screenshot = shots[0].resolve()
 
         getattr(self, "_files_" + self.kind)(text)
+        self._read_settings(lines)
+
+    def _picture(self, src):
+        """A picture in the mod's folder. It may not be on disk: the installer's download leaves
+        pictures out and the page gets them from GitHub, so the README's word counts."""
+        path = (self.folder / src).resolve()
+        return path if path.suffix.lower() in IMAGE_EXT and self.folder.resolve() in path.parents else None
+
+    def _read_compare(self, value):
+        found = {}
+        for m in LINK_RE.finditer(value):
+            path = self._picture(m.group(2))
+            if path:
+                found[path.stem.lower()] = path
+        if "before" in found and "after" in found:
+            self.compare = {"before": found["before"], "after": found["after"]}
+        else:
+            self.problems.append("the **Compare** row needs links to before.png and after.png")
+
+    def _read_settings(self, lines):
+        section = in_table = False
+        for line in lines:
+            if line.startswith("## "):
+                section = line[3:].strip().lower() == "options"
+            if not section or not line.startswith("|"):
+                in_table = False
+                continue
+            cells = table_cells(line)
+            if [c.lower() for c in cells] == SETTING_COLUMNS:
+                in_table = True
+            elif in_table and not re.fullmatch(r"[|\s:-]+", line):
+                if len(cells) != len(SETTING_COLUMNS):
+                    self.problems.append(f"settings row needs {len(SETTING_COLUMNS)} cells: {line.strip()}")
+                    continue
+                try:
+                    self.settings.append(Setting(self, cells))
+                except ValueError as e:
+                    self.problems.append(str(e))
+
+    def files_with(self, key):
+        """The mod's own CSS or script files that use a setting."""
+        rx = re.compile(re.escape(key) + r"(?![a-z0-9-])")
+        return [f for f in self.always + self.variants + self.scripts
+                if rx.search((self.folder / f).read_text(encoding="utf-8", errors="replace"))]
 
     def _files_css(self, text):
         self.sheet = "userContent.css" if "usercontent.css" in self.type.lower() else "userChrome.css"
@@ -260,10 +400,12 @@ class Mod:
             return p.relative_to(repo).as_posix() if p else None
         return {
             "id": self.id, "kind": self.kind, "name": self.name, "description": self.description,
-            "tested": self.tested, "type": self.type, "author": self.author,
+            "tested": self.tested, "type": self.type, "author": self.author, "authorUrl": self.author_url,
+            "category": self.category, "settings": [s.to_json() for s in self.settings],
             "needs": self.needs_text, "needsLoader": self.needs_loader,
             "requires": self.requires, "optional": self.optional, "conflicts": self.conflicts,
             "screenshot": rel(self.screenshot), "readme": rel(self.readme),
+            "compare": {k: rel(p) for k, p in self.compare.items()} if self.compare else None,
             "sheet": self.sheet, "scripts": self.scripts, "kitDirs": self.kit_dirs,
             "variants": [{"file": v, "label": l} for v, l in self.variant_labels().items()] if self.variants else [],
             "defaultVariant": self.default_variant,
@@ -295,6 +437,10 @@ class Catalog:
 
     def __contains__(self, mod_id):
         return mod_id in self.mods
+
+    def settings(self):
+        """{key: Setting} of every mod."""
+        return {s.key: s for m in self.mods.values() for s in m.settings}
 
     def problems(self):
         """README pattern problems, as 'id: message' lines."""

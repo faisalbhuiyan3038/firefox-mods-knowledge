@@ -10,23 +10,43 @@ Thanks for helping! A one-line tip and a whole new kit are equally welcome.
    - `mods/kits/<kit-name>/` for multi-file setups with their own installer
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
-3. Add a screenshot or GIF (`screenshot.png`, under 1 MB, ideally 1280×720) for anything visual, and show it under the README's facts table. The installer page shows it on the mod's card. [dev/screenshots](dev/screenshots/README.md) can take it for you in a throwaway Firefox.
+3. Add a screenshot or GIF (`screenshot.png`, under 1 MB, ideally 1280×720) for anything visual, and show it under the README's facts table. The installer page shows it in the mod's details. If a before and after picture say more, add `before.png` and `after.png` of the same size and a **Compare** row. [dev/screenshots](dev/screenshots/README.md) can take it for you in a throwaway Firefox.
 4. Add a row to the catalog in the root [README](README.md).
 5. Run `python tools/installer/lint_mods.py`. It must say *All READMEs follow the pattern*.
 
 ### How the installer reads your README
 
-The [installer page](docs/getting-started/install-mods.md) has no list of mods to update: it reads every folder under `mods/css/`, `mods/js/` and `mods/kits/`. Write the README like `_template/` and your mod appears there with the right name, description, styles and conflicts:
+The [installer page](docs/getting-started/install-mods.md) has no list of mods to update: it reads every folder under `mods/css/`, `mods/js/` and `mods/kits/`. Write the README like `_template/` and your mod appears there in the right place, with the right name, description, styles, settings and conflicts:
 
 | Write | The installer uses it as |
 |---|---|
 | `# Tab Width` as the first heading | the mod's name |
-| One plain paragraph right under the title | the description on the card. Keep it to what changes for the user |
+| One plain paragraph right under the title | the description in the list and the details. Keep it to what changes for the user |
 | `\| **Type** \| CSS (\`userContent.css\`) \|` | for CSS mods, which sheet imports it (`userChrome.css` unless the row says `userContent.css`) |
+| `\| **Category** \| Tabs \|` | where the page lists it: Tabs, Look, Pages and media, Bars and panels, Kits or Tools. Lint fails without it |
 | `\| **Requires** \| [other](../other/README.md) \|` | mods switched on along with yours. Link them; a name without a link is ignored. Across kinds: `../../kits/<id>/README.md` |
 | `\| **Conflicts** \| [halo](../../kits/devtools-skins/README.md): … \|` | mods that can't be on with yours |
-| `\| **Tested on** \| Firefox 161.0, Windows 11 (…) \|` | shown on the card |
-| `![...](screenshot.png)` | the card picture (the first image in the README, else `screenshot.*`) |
+| `\| **Tested on** \| Firefox 161.0, Windows 11 (…) \|` | shown in the details |
+| `![...](screenshot.png)` | the picture (the first image in the README, else `screenshot.*`) |
+| `\| **Compare** \| [before](before.png), [after](after.png) \|` | a slider between the two, instead of the picture |
+| a settings table under `## Options` (below) | fields in the mod's details |
+
+### Settings
+
+Don't ask people to edit your file: their change is gone with the next update. Add a table with exactly these columns under `## Options`, and the page turns each row into a field:
+
+```md
+| Setting | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| Ring width | `uc.my-mod.ring-width` | number 1 to 20 px | `6` | Thickness of the ring |
+| Style | `uc.my-mod.style` | choice slide / fade | `slide` | How it moves |
+```
+
+- **uc.js mods** use a pref, `uc.<mod folder>.<name>`, and read it with the default built in: `Services.prefs.getIntPref("uc.my-mod.ring-width", 6)` for a number, `getStringPref` for the rest.
+- **CSS mods** use a variable, `--uc-<mod folder>-<name>`, also with the default: `height: var(--uc-my-mod-height, 29px)`. The page adds the unit from the Type column.
+- **Types:** `number A to B` (whole numbers, with an optional unit), `choice a / b / c`, and `text` (letters, digits, spaces, `-` and `_`).
+- Write the key out in full in the mod's file, because lint looks for it there. Add the setting to [test-settings.mjs](tools/installer/test-settings.mjs), which measures in a real Firefox that it does something.
+- **Kits** bring their own settings page.
 
 What gets copied into the profile:
 

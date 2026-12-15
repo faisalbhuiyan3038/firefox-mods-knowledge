@@ -5,6 +5,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 | | |
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
+| **Category** | Kits |
 | **Tested on** | Firefox 161.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 159.0.1 and Nightly 162.0a1. `nav.addressTitle` fix checked on Firefox 162.0 (live in the harness) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |

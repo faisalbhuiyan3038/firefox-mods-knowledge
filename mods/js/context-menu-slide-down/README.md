@@ -5,6 +5,7 @@ Context menus and their submenus slide into place instead of popping in. A page 
 | | |
 |---|---|
 | **Type** | uc.js |
+| **Category** | Look |
 | **Tested on** | Firefox 161.0, Windows 11 (live: menus get the slide; the upward variant applies near the bottom) |
 | **Author** | [Lockframe](https://github.com/Lockframe) & Gemini |
 

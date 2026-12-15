@@ -5,6 +5,7 @@ Pressing Back or Forward squeezes its arrow and bounces it back to size.
 | | |
 |---|---|
 | **Type** | uc.js |
+| **Category** | Look |
 | **Tested on** | Firefox 161.0, Windows 11 (live: the arrow animates on press, a disabled button doesn't) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
