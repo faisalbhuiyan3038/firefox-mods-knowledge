@@ -4,6 +4,7 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 - [Windows](#windows) · [macOS](#macos) · [Linux](#linux)
 - [Using the page](#using-the-page)
+- [Change a mod's settings](#change-a-mods-settings)
 - [The permission prompt](#the-permission-prompt)
 - [Update your mods](#update-your-mods)
 - [After a Firefox update](#after-a-firefox-update)
@@ -48,63 +49,73 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 3. It downloads the mods into `~/.local/share/firefox-mods`, uses your system's Python 3 (or downloads a private copy if there is none), and offers to add **Firefox Mods** to your applications menu.
 
-**Snap and Flatpak:** Firefox's program folder is read-only in those packages. **Look tweaks** (CSS) work, because they live in your profile. **Features** and **Kits** need the loader in the program folder, so the page switches them off there. For those, use the Firefox from [mozilla.org](https://www.mozilla.org/firefox/) or your distribution's regular package.
+**Snap and Flatpak:** Firefox's program folder is read-only in those packages. CSS mods work, because they live in your profile. Script mods and kits need the loader in the program folder, so the page doesn't let you switch them on there. For those, use the Firefox from [mozilla.org](https://www.mozilla.org/firefox/) or your distribution's regular package.
 
 ## Using the page
 
 ![The Firefox Mods page](../images/installer-page.png)
 
-- **Your Firefox** at the top shows the Firefox it found. If you have more than one (say, Firefox and Nightly), pick one from the list.
-- **Profile** is the Firefox profile the mods go into. The page picks the one that Firefox opens by default (marked *this Firefox's own*). Mods are per profile: another profile stays untouched.
-- **Features** are uc.js mods that add things to Firefox. **Kits** are bigger packages, such as Lumen and VivaldiFox. **Look tweaks** are small visual changes in CSS, the safest kind.
-- Flip a switch to turn a mod on. A mod with several styles (Tab Throbbers, DevTools Refined…) has a **Style** list on its card.
-- Two mods that change the same parts of Firefox (DevTools Refined and Halo DevTools) can't be on together. The page asks which one you want.
-- **Read more** opens the mod's full description, with its settings and known issues.
+- **At the top right** are the Firefox it found and the profile the mods go into. Press one to pick another, or to add a folder. The page starts with the profile Firefox opens by default (marked *This Firefox's own*). Mods are per profile: another profile stays untouched.
+- **On the left** are the categories. **Switched on** lists what you have, and the search box finds mods by name, description or setting. **Kits** are bigger packages, such as Lumen and VivaldiFox.
+- **Tick a mod** to turn it on. Click its name to see a picture, its settings, what it was checked on and its description. Where there's a slider under the picture, drag it to compare Firefox without and with the mod.
+- A mod with several looks (Tab Throbbers, DevTools Refined…) has a **Style** list.
+- Two mods that change the same parts of Firefox (DevTools Refined and Halo DevTools) can't be on together. Turning one on turns the other off, and the bar at the bottom says so.
+- **Nothing changes until you press Apply.** **Review** shows your mods now beside your mods after a restart. **Undo** puts your choices back.
 
-![A mod's details](../images/installer-details.png)
+![Review: now beside after a restart](../images/installer-review.png)
 
-- Press **Apply** in the bar at the bottom. When it says **Done!**, restart Firefox: close every Firefox window, then open it again. Firefox can stay open while you apply.
+- Press **Apply**. When it says **Your mods are in**, restart Firefox: close every Firefox window, then open it again. Firefox can stay open while you apply.
 
 ![Done](../images/installer-done.png)
 
-If you installed mods from this collection by hand before, the page finds them in the profile and shows them switched on. **Apply** takes them over and updates them.
+If you installed script mods or kits from this collection by hand before, the page finds them in the profile and shows them switched on. **Apply** takes them over and updates them. If you turn one off, its files go too. Either way, a copy of any file that differs goes into `chrome/firefox-mods-backup` in your profile.
 
 **Your own files stay yours.** The page writes its `@import` lines in a marked block at the top of `userChrome.css` and `userContent.css`, and remembers every file it adds. Your own rules, your other scripts in `chrome/JS`, and your settings are never touched, and removing mods gives your files back exactly as they were.
 
+## Change a mod's settings
+
+![A mod's settings](../images/installer-details.png)
+
+Some mods have a **Settings** section in their details: the tab height, the lockout time, the style of a transition. Change a value, press **Apply** and restart Firefox. Your values are kept when you apply again or a mod is updated. **Default** puts the original value back.
+
+- A value you set for a script mod is set again each time Firefox starts, so change it on this page from then on, not in `about:config`. Settings you never touch here stay free.
+- Kits have their own settings page or `about:config` switches. Their description says where.
+- You don't need to edit a mod's files any more. If you do, the mod shows **Edited by you**, and the next Apply moves your version into `chrome/firefox-mods-backup` in your profile before it puts the original back.
+
 ## The permission prompt
 
-Features and Kits run on this repo's [loader](../../loader/README.md), which needs a small hook in Firefox's program folder. Firefox usually lives in a folder that belongs to the system, so the **first** time you apply a Feature or Kit, your computer asks for permission:
+Script mods and kits run on this repo's [loader](../../loader/README.md), which needs a small hook in Firefox's program folder. Firefox usually lives in a folder that belongs to the system, so the **first** time you apply one of them, your computer asks for permission:
 
 - **Windows:** a **"Do you want to allow this app to make changes?"** prompt. Press **Yes**.
 - **macOS:** your password. If macOS says **"Terminal was prevented from modifying apps on your Mac"**, open **System Settings → Privacy & Security → App Management**, switch on **Terminal** (or the terminal app you use), then press **Apply** again.
 - **Linux:** a system password dialog. Without one, the page shows the exact `sudo` command to run instead.
 
-Look tweaks never ask: they only change your profile. Neither does a second Feature, as long as the hook is still in place.
+CSS mods never ask: they only change your profile. Neither does a second script mod or kit, as long as the hook is still in place.
 
 ## Update your mods
 
-Open **Firefox Mods** again (or paste the line again): it downloads the newest version of the mods. When a mod you have on has changed, the page says **"Updates are ready"**, names the mods, and the bar shows **N to update**. Press **Update** (or **Apply**), then restart Firefox. Your mods' settings are kept. You don't need to switch anything off and on again.
+Open **Firefox Mods** again (or paste the line again): it downloads the newest version of the mods. If nothing is new, it says so and skips the download. When a mod you have on has changed, a bar at the top names it. Press **Apply**, then restart Firefox. Your settings are kept. You don't need to switch anything off and on again.
 
 ## After a Firefox update
 
-Your look tweaks, features and kits live in your profile, so updates keep them. If an update or a reinstall replaces Firefox's program folder, the loader's hook can go with it, and Features and Kits stop. Then:
+Your mods live in your profile, so updates keep them. If an update or a reinstall replaces Firefox's program folder, the loader's hook can go with it, and script mods and kits stop. Then:
 
 1. Open **Firefox Mods** (Start menu, Desktop icon or apps menu), or paste the line again.
-2. The page says **"The loader that runs your Features and Kits is missing from this Firefox"**. Press **Re-apply**.
+2. The page says **"The loader that runs some of your mods is missing from this Firefox"**. Press **Re-apply**.
 3. Restart Firefox.
 
 Opening the page again also downloads the newest version of the mods, with any fixes.
 
 ## Portable Firefox, other profiles
 
-- **A Firefox somewhere unusual** (portable, or an extra copy): press **Not the right one? Add a Firefox folder** and paste the folder that holds `firefox.exe` (Windows), the app (macOS, e.g. `/Applications/Firefox Nightly.app`) or the folder with the `firefox` program (Linux, e.g. `/opt/firefox`).
-- **A profile the page didn't list:** in that Firefox, open `about:support`, copy the path under **Profile Folder**, then press **Add a profile folder** and paste it.
+- **A Firefox somewhere unusual** (portable, or an extra copy): press the Firefox at the top right, then **Add a Firefox folder**, and paste the folder that holds `firefox.exe` (Windows), the app (macOS, e.g. `/Applications/Firefox Nightly.app`) or the folder with the `firefox` program (Linux, e.g. `/opt/firefox`).
+- **A profile the page didn't list:** in that Firefox, open `about:support`, copy the path under **Profile Folder**, then press the profile at the top right, **Add a profile folder**, and paste it.
 
-The page remembers both next time.
+The page remembers both next time. The **✕** beside a folder you added takes it off the list; nothing in the folder changes.
 
 ## Remove everything
 
-1. On the page, press **Remove all mods from this profile** at the bottom (for each profile you modded). Your own CSS, scripts and settings are untouched. The loader's hook leaves Firefox's folder too, unless another profile still uses it.
+1. On the page, open **Options → Remove all mods** (for each profile you modded). Your own CSS, scripts and settings are untouched. The loader's hook leaves Firefox's folder too, unless another profile still uses it.
 2. Delete the Firefox Mods folder:
    - Windows: `%LOCALAPPDATA%\firefox-mods` (paste that into File Explorer's address bar)
    - macOS: `~/Library/Application Support/firefox-mods`
@@ -117,11 +128,11 @@ The page remembers both next time.
 |---|---|
 | The page didn't open | Copy the address printed in the terminal window into your browser. |
 | "The page lost its connection" | The terminal window was closed. Open Firefox Mods again. |
-| "We couldn't find Firefox" | Use **Add a Firefox folder** (see above). |
-| The wrong profile is picked | Pick it in the **Profile** list. `about:profiles` in Firefox shows which one it's using. |
+| "We couldn't find Firefox" | Paste its folder there (see above). |
+| The wrong profile is picked | Press the profile at the top right and pick another. `about:profiles` in Firefox shows which one it's using. |
 | A mod doesn't show up after Apply | Restart Firefox fully: close every window, and check no Firefox is left in the task manager. |
-| A mod breaks Firefox or looks wrong | Switch it off and Apply, or **Remove all mods**. To get in while it's broken, start Firefox in [troubleshoot mode](https://support.mozilla.org/kb/diagnose-firefox-issues-using-troubleshoot-mode): no mods run there. Then [open an issue](https://github.com/faisalbhuiyan3038/firefox-mods-knowledge/issues/new/choose) and paste what **Details** shows after Apply. |
-| "Admin permission was refused" | You pressed No on the permission prompt. Look tweaks are installed anyway; press Apply again and allow it for Features and Kits. On a Mac, see [the permission prompt](#the-permission-prompt). |
+| A mod breaks Firefox or looks wrong | Switch it off and Apply, or **Remove all mods**. To get in while it's broken, start Firefox in [troubleshoot mode](https://support.mozilla.org/kb/diagnose-firefox-issues-using-troubleshoot-mode): no mods run there. Then [open an issue](https://github.com/faisalbhuiyan3038/firefox-mods-knowledge/issues/new/choose) and paste what **Show details** shows after Apply. |
+| "Admin permission was refused" | You pressed No on the permission prompt. CSS mods are installed anyway; press **Re-apply** and allow it for script mods and kits. On a Mac, see [the permission prompt](#the-permission-prompt). |
 | Windows: "running scripts is disabled" | That happens only if you saved the script and ran it as a file. Use the one-line command as written; it doesn't need that setting. |
 
 The installer only downloads from GitHub (this project, and a standalone Python if needed) and python.org (Python on Windows). The page runs on your own computer at `127.0.0.1`, with a private key in its address so no website can control it.

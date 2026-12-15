@@ -5,7 +5,8 @@ WinUI 3 style tab switching: the page slides in from the side of the tab you pic
 | | |
 |---|---|
 | **Type** | uc.js |
-| **Tested on** | Firefox 161.0, Windows 11 (live: new tab, both directions, quick switches, closing the selected or the last tab, both styles, reduced motion, together with Page Transitions) |
+| **Category** | Tabs |
+| **Tested on** | Firefox 161.0, Windows 11 (live: new tab, both directions, quick switches, closing the selected or the last tab, both styles, reduced motion, together with Page Transitions). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
 ![Tab Switch Transition](screenshot.png)
@@ -22,7 +23,11 @@ The [installer](../../../docs/getting-started/install-mods.md) does all of this 
 
 ## Options
 
-`uc.tab-switch-transition.style` in `about:config` (String, applies live):
+| Setting | Key | Type | Default | Meaning |
+|---|---|---|---|---|
+| Style | `uc.tab-switch-transition.style` | choice slide / connected | `slide` | How the next tab arrives. See below |
+
+The [installer page](../../../docs/getting-started/install-mods.md#change-a-mods-settings) shows these as fields. By hand, create the pref in `about:config` (String); it applies live.
 
 | Value | Effect |
 |---|---|

@@ -14,6 +14,7 @@ import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,6 +50,15 @@ def request(url, token=None, body=None):
             return e.code, {}
 
 
+def page_type(url):
+    """The Content-Type of a page file, or '' when it isn't served."""
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            return r.headers.get("Content-Type", "") if r.read() else ""
+    except urllib.error.HTTPError:
+        return ""
+
+
 def make_profile():
     """A throwaway profile with some of 'your own' content that must survive untouched."""
     prof = Path(tempfile.mkdtemp(prefix="firefox-mods-smoke-profile-"))
@@ -81,9 +91,14 @@ def roundtrip(selection, firefox):
     prof = make_profile()
     before = snapshot(prof)
     base = [sys.executable, str(HERE / "firefox_mods.py")]
+
+    def run(args):
+        # Isolated like the page below: this computer's own profiles must not decide what happens to the test copy.
+        return subprocess.run(args, capture_output=True, text=True, env=dict(os.environ, FIREFOX_MODS_ISOLATED="1"))
+
     common = ["--profile", str(prof), "--firefox", str(inst.location)]
 
-    r = subprocess.run(base + ["apply", "--select", selection] + common, capture_output=True, text=True)
+    r = run(base + ["apply", "--select", selection] + common)
     print(r.stdout + r.stderr)
     check(r.returncode == 0, "apply exits 0")
     if r.returncode != 0:
@@ -109,32 +124,51 @@ def roundtrip(selection, firefox):
         check(fm.hook_state(inst)["installed"], "the loader's hook is in Firefox's folder")
     check("InvalidateCaches=1" in (prof / "compatibility.ini").read_text(encoding="utf-8"), "startup cache is invalidated")
 
-    r = subprocess.run(base + ["status"] + common, capture_output=True, text=True)
+    r = run(base + ["status"] + common)
     st = json.loads(r.stdout) if r.returncode == 0 else {}
     check(sorted(st.get("mods", [])) == sorted(ids), "status lists what was applied")
     check(not st.get("needsReapply"), "status: nothing to re-apply")
     check(st.get("outdated") == [] and not st.get("loaderOutdated"), "status: nothing to update right after apply")
 
-    # An older copy of a mod in the profile (here: one changed and one extra file) shows as outdated,
-    # and applying the same selection again brings it up to date.
+    # An older version of a mod in the profile (here: one different and one extra file, both on record
+    # as installed by us) shows as outdated, and applying the same selection again brings it up to date.
+    def older(path, data):
+        path.write_bytes(data)
+        state_file = chrome / "firefox-mods" / "installed.json"
+        state = json.loads(state_file.read_text(encoding="utf-8"))
+        state["hashes"][path.relative_to(chrome).as_posix()] = hashlib.sha256(data).hexdigest()
+        state_file.write_text(json.dumps(state), encoding="utf-8")
+
     target = ids[0]
     installed = sorted(p for _, d in fm.plan_files(catalog, [target], {})[0] if d != "fmk"
                        for p in ([chrome / d] if (chrome / d).is_file() else (chrome / d).rglob("*")) if p.is_file())
-    installed[0].write_bytes(installed[0].read_bytes() + b"\n/* old */\n")
+    older(installed[0], installed[0].read_bytes() + b"\n/* old */\n")
     extra = installed[0].with_name("dropped-in-a-newer-version.css")
-    extra.write_text("/* old */", encoding="utf-8")
-    st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+    older(extra, b"/* old */")
+    st = json.loads(run(base + ["status"] + common).stdout or "{}")
     check(st.get("outdated") == [target], f"status: a changed {target} is outdated ({st.get('outdated')})")
     if needs_loader:
-        (chrome / "fmk" / "boot.sys.mjs").write_text("// old", encoding="utf-8")
-        st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+        older(chrome / "fmk" / "boot.sys.mjs", b"// old")
+        st = json.loads(run(base + ["status"] + common).stdout or "{}")
         check(st.get("loaderOutdated"), "status: a changed loader is outdated")
-    r = subprocess.run(base + ["apply", "--select", selection] + common, capture_output=True, text=True)
-    st = json.loads(subprocess.run(base + ["status"] + common, capture_output=True, text=True).stdout or "{}")
+    r = run(base + ["apply", "--select", selection] + common)
+    st = json.loads(run(base + ["status"] + common).stdout or "{}")
     check(r.returncode == 0 and st.get("outdated") == [] and not st.get("loaderOutdated") and not extra.exists(),
           "applying the same mods again updates them")
+    backup = chrome / "firefox-mods-backup"
+    check(not backup.exists(), "an update leaves no backup behind")
 
-    r = subprocess.run(base + ["remove"] + common, capture_output=True, text=True)
+    # A file you edited is no update, and applying keeps your version.
+    edit = installed[0].read_bytes() + b"\n/* my edit */\n"
+    installed[0].write_bytes(edit)
+    st = json.loads(run(base + ["status"] + common).stdout or "{}")
+    check(st.get("edited") == [target] and st.get("outdated") == [], f"status: an edited {target} is edited, not outdated")
+    run(base + ["apply", "--select", selection] + common)
+    kept = [p for p in backup.rglob("*") if p.is_file()]
+    check(len(kept) == 1 and kept[0].read_bytes() == edit and installed[0].read_bytes() != edit, "applying moves your version to the backup")
+    shutil.rmtree(backup, ignore_errors=True)
+
+    r = run(base + ["remove"] + common)
     print(r.stdout + r.stderr)
     check(r.returncode == 0, "remove exits 0")
     after = snapshot(prof)
@@ -174,6 +208,11 @@ def main():
         status, mods = request(url + "/api/mods", token)
         check(status == 200 and len(mods.get("mods", [])) > 10, f"lists mods ({len(mods.get('mods', []))})")
         check(not mods.get("problems"), "no README problems: " + "; ".join(mods.get("problems", [])))
+        check(all(m.get("category") in mods.get("categories", []) for m in mods.get("mods", [])), "every mod has a category")
+        for name, kind in (("", "text/html"), ("app.js", "text/javascript"), ("rules.js", "text/javascript"),
+                           ("markdown.js", "text/javascript"), ("style.css", "text/css"),
+                           ("schibsted-grotesk.woff2", "font/woff2")):
+            check(page_type(f"{url}/{name}").startswith(kind), f"serves /{name}")
         status, state = request(url + "/api/state", token)
         check(status == 200 and state.get("installs") == [] and state.get("profiles") == [], "isolated: sees no real Firefox or profile")
 

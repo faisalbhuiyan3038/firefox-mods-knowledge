@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 // Pictures of the installer page for the README and docs/getting-started/install-mods.md:
-//   docs/images/installer-page.png, installer-details.png, installer-done.png
+//   docs/images/installer-page.png, installer-details.png, installer-review.png, installer-done.png
 //
 //   node dev/screenshots/installer.mjs [--firefox=<folder>]     (default: the private test copy)
 //
 // Runs the real page isolated, on a throwaway profile, shown in incognifox (hidden or headless).
-// The displayed paths are swapped for typical ones, so no real user or temp folder shows.
+// The profile's name is swapped for a typical one, so no temp folder shows.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -66,11 +66,10 @@ const clickWhere = async (code, label) => {
   await tool('click', { selector: `[data-t="${label}"]` });
   await sleep(400);
 };
-const cardOf = (name) => `return [...document.querySelectorAll('.card')].find(c => c.querySelector('h3')?.textContent === ${JSON.stringify(name)})`;
-// Typical paths instead of this machine's temp folder.
-const tidy = `const fx = document.querySelector('#install option'); if (fx) fx.textContent = fx.textContent.replace(/ — .*$/, ' — C:\\\\Program Files\\\\Mozilla Firefox');
-  const hint = document.querySelector('#profile-hint'); if (hint) hint.textContent = 'C:\\\\Users\\\\you\\\\AppData\\\\Roaming\\\\Mozilla\\\\Firefox\\\\Profiles\\\\abcd1234.default-release';
-  const p = document.querySelector('#profile option'); if (p) p.textContent = 'default-release (this Firefox\\'s own)'; return true;`;
+const row = (name) => `[...document.querySelectorAll('.item')].find(r => r.querySelector('b').textContent === ${JSON.stringify(name)})`;
+const tab = (name) => clickWhere(`return [...document.querySelectorAll('#nav button')].find(b => b.children[1].textContent === ${JSON.stringify(name)})`, 'tab ' + name);
+// A typical profile name instead of this machine's temp folder.
+const tidy = `document.querySelector('#profile-name').textContent = 'default-release'; return true;`;
 const shot = async (name) => {
   await js(tidy);
   await sleep(500);
@@ -82,23 +81,29 @@ const shot = async (name) => {
 try {
   await rpc('initialize', { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'shots', version: '0' } });
   await tool('navigate', { url: pageUrl });
-  await waitFor(`document.querySelectorAll('.card img.thumb').length > 3`, 'cards with pictures');
-  await sleep(1500); // thumbnails shrink in the background
-  // 1. The page: Look tweaks, one more switched on, the Apply bar showing.
-  await clickWhere(`return document.querySelector('[data-tab=css]')`, 'tab-css');
-  await clickWhere(`${cardOf('Tab Width')}?.querySelector('.switch')`, 'tw');
-  await sleep(1200);
+  await waitFor(`document.querySelectorAll('.item').length > 0 && !document.querySelector('.item .check').hidden`, 'the list');
+  // The same look on every machine: dark, and a window wide enough for the three panes.
+  await tool('eval_chrome', { code: `Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override', 0); window.resizeTo(1440, 1000); return true` });
+  // 1. The page: a mod's details, with one more switched on and waiting.
+  await tab('Tabs');
+  await clickWhere(`return ${row('Tab Width')}.querySelector('.check')`, 'tick');
+  await clickWhere(`return ${row('Compact Tabs')}.querySelector('.pick')`, 'details');
+  await waitFor(`!!document.querySelector('#pane .compare') && !!document.querySelector('#pane .md')`, 'details');
+  await sleep(1500);
   await shot('installer-page.png');
-  // 2. A mod's details.
-  await clickWhere(`${cardOf('Tab Throbbers')}?.querySelector('.card-foot .link')`, 'more');
-  await waitFor(`[...document.querySelectorAll('#drawer-body h3')].length > 1`, 'README');
-  await sleep(1200);
+  // 2. A mod's settings.
+  await js(`document.querySelector('.settings').scrollIntoView({ block: 'center' }); const f = document.querySelector('.settings input'); f.value = 33; f.dispatchEvent(new Event('input')); return true`);
+  await sleep(500);
   await shot('installer-details.png');
-  await js(`document.querySelector('#drawer').close(); return true`);
-  // 3. Done.
+  // 3. Review: now beside after a restart.
+  await clickWhere(`return document.querySelector('#review')`, 'review');
+  await waitFor(`!!document.querySelector('.also')`, 'review');
+  await sleep(1200);
+  await shot('installer-review.png');
+  // 4. Done.
   await clickWhere(`return document.querySelector('#apply')`, 'apply');
-  await waitFor(`document.querySelector('#result').open`, 'result');
-  await sleep(600);
+  await waitFor(`!!document.querySelector('.result')`, 'result');
+  await sleep(900);
   await shot('installer-done.png');
 } finally {
   await post('/api/quit', {}).catch(() => {});

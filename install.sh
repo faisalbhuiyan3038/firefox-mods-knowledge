@@ -80,8 +80,31 @@ latest_release() {
         sed -n 's/.*"tag_name"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1
 }
 
+remote_commit() { # ref -> the commit it points at now, or nothing if GitHub can't be asked
+    url="https://api.github.com/repos/$REPO/commits/$1"
+    if command -v curl >/dev/null 2>&1; then
+        curl -fsSL -H "Accept: application/vnd.github.sha" "$url" 2>/dev/null
+    else
+        wget -q -O - --header="Accept: application/vnd.github.sha" "$url" 2>/dev/null
+    fi | grep -E '^[0-9a-f]{40}$' | head -n 1
+}
+
 get_project() { # data dir
     data="$1"
+    commit=""
+    if [ -z "${FIREFOX_MODS_SOURCE:-}" ]; then
+        ref="${FIREFOX_MODS_REF:-}"
+        [ -n "$ref" ] || ref="$(latest_release)"
+        [ -n "$ref" ] || ref="main"
+        commit="$(remote_commit "$ref")"
+        if [ -n "$commit" ] && [ -f "$data/repo/tools/installer/firefox_mods.py" ] &&
+            [ "$(cat "$data/repo/.firefox-mods-commit" 2>/dev/null)" = "$commit" ]; then
+            say "Firefox Mods is up to date ($ref)."
+            printf '%s\n' "$ref" > "$data/repo/.firefox-mods-ref"
+            return 0
+        fi
+    fi
+
     tmp="$data/download.tmp"
     rm -rf "$tmp"
     mkdir -p "$tmp/x" || fail "can't write to $data"
@@ -96,10 +119,7 @@ get_project() { # data dir
             ref="custom"
             url="$FIREFOX_MODS_SOURCE"
         else
-            ref="${FIREFOX_MODS_REF:-}"
-            [ -n "$ref" ] || ref="$(latest_release)"
-            [ -n "$ref" ] || ref="main"
-            url="https://codeload.github.com/$REPO/tar.gz/$ref"
+            url="https://codeload.github.com/$REPO/tar.gz/${commit:-$ref}"
         fi
         say "Downloading Firefox Mods ($ref)..."
         if [ -f "$url" ]; then cp "$url" "$tmp/project.tar.gz"; else download "$url" "$tmp/project.tar.gz"; fi ||
@@ -113,6 +133,8 @@ get_project() { # data dir
         return 1
     fi
     printf '%s\n' "$ref" > "$src/.firefox-mods-ref"
+    # Lets the next run skip an unchanged download, and the page fetch left-out pictures from this commit.
+    [ -z "$commit" ] || printf '%s\n' "$commit" > "$src/.firefox-mods-commit"
     rm -rf "$data/repo.old"
     [ -d "$data/repo" ] && mv "$data/repo" "$data/repo.old"
     mv "$src" "$data/repo" || { [ -d "$data/repo.old" ] && mv "$data/repo.old" "$data/repo"; rm -rf "$tmp"; return 1; }

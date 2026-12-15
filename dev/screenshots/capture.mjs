@@ -4,7 +4,8 @@
 //   node dev/screenshots/capture.mjs [id,id,...]            -> dev/screenshots/out/<id>.png
 //   node dev/screenshots/capture.mjs [id,id,...] --install  -> also copies them to mods/<kind>/<id>/screenshot.png
 //
-// 1280x720 (16:9), like the cards. See README.md next to this file.
+// 1280x720 (16:9). Scenes that compare two pictures also give <id>-before.png and <id>-after.png,
+// for the installer page's slider. See README.md next to this file.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
@@ -165,6 +166,10 @@ async function compose(id, items, { title = catalog[id].name, layout = 'column',
     });
     return c.toDataURL('image/png');`, [items, title, layout, subtitle]);
   save(id, data);
+  if (items.length === 2) {
+    save(`${id}-before`, items[0].src);
+    save(`${id}-after`, items[1].src);
+  }
 }
 // A plain 16:9 crop of the window, saved 1280 px wide (re-rendered at that size, not scaled up).
 async function shot(id, r) {
@@ -196,8 +201,7 @@ const SCENES = {
     const before = await run(`return snap(A[0], 1.4);`, [region]);
     const h1 = await run(tabH);
     await run(`for (const u of A[0]) css(u); await sleep(500); return 1;`, [catalog[id].files.map((f) => fileUrl(id, f))]);
-    const r2 = await run(toolbox);
-    const after = await run(`return snap(A[0], 1.4);`, [{ ...region, h: r2.h }]);
+    const after = await run(`return snap(A[0], 1.4);`, [region]); // the same region, so the slider's halves line up
     const h2 = await run(tabH);
     await compose(id, [{ src: before, label: `Stock Firefox: tabs ${h1} px tall` }, { src: after, label: `With Compact Tabs: ${h2} px, tighter spacing`, accent: true }]);
   },
@@ -323,6 +327,10 @@ for (const id of wanted) {
     if (install) {
       const kindDir = { css: 'css', js: 'js', kit: 'kits' }[catalog[id].kind];
       fs.copyFileSync(file, path.join(REPO, 'mods', kindDir, id, 'screenshot.png'));
+      for (const half of ['before', 'after']) {
+        const f = path.join(OUT, `${id}-${half}.png`);
+        if (fs.existsSync(f)) fs.copyFileSync(f, path.join(REPO, 'mods', kindDir, id, `${half}.png`));
+      }
     }
   } catch (e) {
     failed++;

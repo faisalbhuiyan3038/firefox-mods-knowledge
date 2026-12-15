@@ -5,6 +5,7 @@ Swaps the tab loading animation for a classic throbber. Pick **one** file: `chro
 | | |
 |---|---|
 | **Type** | CSS (`userChrome.css`) |
+| **Category** | Tabs |
 | **Tested on** | Firefox 161.0, Windows 11 (every selector checked against a loading tab in the live browser UI) |
 | **Author** | [aris-t2/customcssforfx](https://github.com/aris-t2/customcssforfx) (throbber art, except `chrome_tab_throbber.css`) |
 

@@ -2,9 +2,9 @@ name: Installer
 
 on:
   push:
-    paths: [install.ps1, install.sh, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+    paths: [install.ps1, install.sh, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
   pull_request:
-    paths: [install.ps1, install.sh, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+    paths: [install.ps1, install.sh, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +27,10 @@ jobs:
         run: python tools/installer/lint_mods.py
       - name: Installer compiles on Python 3.8
         run: python -m py_compile tools/installer/*.py
+      - name: README reading, applying and the page server, on made-up mods and profiles
+        run: |
+          python tools/installer/test_catalog.py
+          python tools/installer/test_webui.py
       - name: Web page server (no Firefox)
         run: python tools/installer/smoke_test.py
       - name: shellcheck install.sh
@@ -36,6 +40,8 @@ jobs:
           node-version: '22'
       - name: Page scripts parse
         run: for f in tools/installer/ui/*.js; do node --check "$f"; done
+      - name: Page selection rules
+        run: node --test tools/installer/test_rules.mjs
 
   linux:
     name: Linux (Mozilla's Firefox build)
@@ -61,7 +67,9 @@ jobs:
       - name: Apply, check, remove on a throwaway profile; the page finds Firefox
         run: python3 "$RUNNER_TEMP/fm/repo/tools/installer/smoke_test.py" --firefox "$RUNNER_TEMP/firefox" --expect-install --roundtrip "$ROUNDTRIP"
       - name: The page in a real browser (headless)
-        run: node tools/installer/test-page.mjs --firefox "$RUNNER_TEMP/firefox"
+        run: node tools/installer/test-page.mjs --firefox="$RUNNER_TEMP/firefox"
+      - name: Every mod setting does what it says (headless)
+        run: node tools/installer/test-settings.mjs --firefox="$RUNNER_TEMP/firefox"
       - name: Private Python when none is installed
         env:
           FIREFOX_MODS_SOURCE: ${{ github.workspace }}

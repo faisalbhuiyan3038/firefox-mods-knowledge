@@ -5,6 +5,8 @@ The address bar shows only the site's name (`example.com`, without `www.`) until
 | | |
 |---|---|
 | **Type** | uc.js |
+| **Category** | Bars and panels |
+| **Compare** | [before](before.png), [after](after.png) |
 | **Tested on** | Firefox 161.0, Windows 11 (live: address bar shows the host of an https page) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
