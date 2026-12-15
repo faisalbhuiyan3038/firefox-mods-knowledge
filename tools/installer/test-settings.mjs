@@ -65,7 +65,8 @@ out.tabWidth = w.getComputedStyle(g.selectedTab).maxWidth;
 const r = g.selectedBrowser.getBoundingClientRect(), mx = r.left + r.width / 2, my = r.top + r.height / 2;
 const works = (x, y) => { const e = new w.WheelEvent('wheel', { clientX: x, clientY: y, deltaY: 1, bubbles: true, cancelable: true }); d.documentElement.dispatchEvent(e); return e.defaultPrevented; };
 const reach = at => { let n = 0; while (n < 60 && works(...at(n + 1))) n++; return n; };
-out.strips = [reach(n => [r.left - n, my]), reach(n => [r.right + n, my]), reach(n => [mx, r.bottom + n]), reach(n => [mx, r.top - n])];
+// From the first whole pixel outside: pointer positions are whole, the page's edges aren't at 125% or 150% display scale.
+out.strips = [reach(n => [Math.ceil(r.left) - n, my]), reach(n => [Math.floor(r.right) + n, my]), reach(n => [mx, Math.floor(r.bottom) + n]), reach(n => [mx, Math.ceil(r.top) - n])];
 // The ring: is there ink at these distances from the centre (in the canvas' own units)?
 const c = await until(() => d.getElementById('download-progress-canvas'), 'ring');
 const px = c.getContext('2d').getImageData(0, 0, 40, 40).data;
