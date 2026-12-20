@@ -79,6 +79,7 @@ _template/          copy this to start a new mod
 | [scroll-in-browser-margins](mods/js/scroll-in-browser-margins/README.md) | Scroll the page with the pointer just outside it, e.g. over the sidebar's edge |
 | [smooth-download-progress](mods/js/smooth-download-progress/README.md) | Download progress as a smoothly animated ring |
 | [status-panel-under-cursor](mods/js/status-panel-under-cursor/README.md) | The hovered link's address shows next to the pointer |
+| [extensions-on-extension-pages](mods/js/extensions-on-extension-pages/README.md) | Extensions also work on other extensions' pages, e.g. an audio effect on another extension's video player |
 | [agent-author-sheets](mods/js/agent-author-sheets/README.md) | Load `userChrome.ag.css` / `.au.css` as agent and author sheets |
 
 ### Config, forks, docs

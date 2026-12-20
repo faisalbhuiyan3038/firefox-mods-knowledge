@@ -1,6 +1,6 @@
 # Lumen
 
-A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every layout (tabs on top, vertical tabs on the left or right), with auto-hide for everything, motion throughout, and 13 features borrowed from other browsers or invented here.
+A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every layout (tabs on top, vertical tabs on the left or right), with auto-hide for everything, motion throughout, and 14 features borrowed from other browsers or invented here.
 
 | | |
 |---|---|
@@ -12,10 +12,10 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 
 ![Lumen](screenshot.png)
 
-- **18 independent modules.** Each has its own switch, and none needs another. All are off after installation.
+- **19 independent modules.** Each has its own switch, and none needs another. All are off after installation.
 - **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
 - **Failure-isolated.** A module that breaks on a future Firefox is switched off and reported in the settings page, while the rest carry on.
-- **Update-friendly.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched; everything listens to events Firefox already fires.
+- **Update-friendly.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched, except one method of its content-script code while Extensions on extension pages is on; everything else listens to events Firefox already fires.
 
 > **Security note.** Lumen runs privileged browser code through the repo's [shared autoconfig loader](../../../loader/README.md), like fx-autoconfig. Read it before you install it.
 
@@ -75,6 +75,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 | **Little things** | **Alt+Shift+C** copies the page link without tracking parameters, **Alt+Shift+M** copies it as Markdown. Copied links show up as an address bar suggestion. | Arc |
 | **Focus session** | A toolbar timer (25, 50 or 90 minutes). During a session, sites on your list are covered by a calm screen (Go back / Allow 5 minutes) and other tab groups collapse. | — |
 | **Lazy media** | Videos, audio and images below the fold wait until you scroll to them. It works on the page itself only: iframes, and probes a page parks off-screen on purpose, load normally, so captcha and login checks (hCaptcha on claude.ai, for example) still pass. A list of sites to leave alone is in the options. | — |
+| **Extensions on extension pages** | Extensions also work on other extensions' pages (`moz-extension://…`), such as an audio effect, dark mode or translator on a video player or reader that another extension opens. Firefox normally keeps every extension off those pages. Content scripts run in the page, its iframes and toolbar popups with their usual `browser.*` APIs, and `executeScript` and `insertCSS` work there too. Only extensions that can already run on every website get in (or ones you clicked on that tab, with `activeTab`). Background pages are left alone. A page tool can read the pages it runs on, so list password managers and wallets under *Extensions to leave out*. Same as the standalone [extensions-on-extension-pages](../../js/extensions-on-extension-pages/README.md) mod: use one of the two. | — |
 
 ## How it fits together
 
@@ -83,7 +84,7 @@ profile/chrome/lumen/
   boot.sys.mjs        lifecycle: prefs, live toggling, failure isolation (VivaldiFox's pattern)
   modules.sys.mjs     the registry: one entry per module, its options and native prefs
   core/               ui helpers (toasts, keys, store, content bridge), core.css
-  modules/<id>/       main.sys.mjs, style.css, content.js (frame script) as needed
+  modules/<id>/       main.sys.mjs, style.css, content.js (frame script), child.sys.mjs (process actor) as needed
   options/            the settings page
   fonts/, icons/      Geist, Geist Mono, Manrope (OFL); toolbar icons
 ```

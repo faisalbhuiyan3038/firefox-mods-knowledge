@@ -155,4 +155,12 @@ export const MODULES = [
       exclude: { type: "string", multiline: true, default: "claude.ai\naccounts.google.com\nlogin.microsoftonline.com", label: "Sites to leave alone", hint: "One site per line. Subdomains are included." },
     },
   },
+  {
+    id: "extension-pages", cat: "Everyday", title: "Extensions on extension pages",
+    desc: "Extensions also work on other extensions' pages, such as an audio effect on another extension's video player. Only extensions that can already run on every website get in.",
+    module: true,
+    options: {
+      exclude: { type: "string", multiline: true, default: "", label: "Extensions to leave out", hint: "One extension ID per line (see about:debugging). A listed extension's pages get no other extensions, and it runs on no other extension's page. Use it for password managers and wallets." },
+    },
+  },
 ];
