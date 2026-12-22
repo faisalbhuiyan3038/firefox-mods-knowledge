@@ -1,5 +1,7 @@
 # Find your profile and enable userChrome.css
 
+The [installer](install-mods.md) does all of this for you. Follow this page to install CSS mods by hand or to write your own CSS.
+
 1. **Find the profile folder:** open `about:support`, then *Profile Folder* → **Open Folder**.
 2. **Create `chrome/`** inside it if it doesn't exist.
 3. **Enable custom stylesheets:** in `about:config`, set `toolkit.legacyUserProfileCustomizations.stylesheets` to `true`.

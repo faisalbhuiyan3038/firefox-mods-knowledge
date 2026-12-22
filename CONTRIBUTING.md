@@ -2,6 +2,22 @@
 
 Thanks for helping! A one-line tip and a whole new kit are equally welcome.
 
+## Layout
+
+```
+mods/
+  css/<mod>/        userChrome.css / userContent.css mods. No loader needed.
+  js/<mod>/         uc.js scripts. Run on the shared loader (loader/).
+  kits/<kit>/       multi-file profile setups with their own installer and tests
+loader/             one shared loader for every kit and every uc.js script
+config/             user.js snippets for desktop and Android
+forks/<browser>/    things specific to Firefox forks (Floorp, …)
+docs/               getting started, tips, troubleshooting, reference
+tools/              the installer (tools/installer) and Incognifox (test mods with AI agents)
+dev/screenshots/    takes the mods' pictures
+_template/          copy this to start a new mod
+```
+
 ## Adding a mod
 
 1. Copy [`_template/`](_template/) to the right place:
@@ -11,7 +27,7 @@ Thanks for helping! A one-line tip and a whole new kit are equally welcome.
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
 3. Add a screenshot or GIF (`screenshot.png`, under 1 MB, ideally 1280×720) for anything visual, and show it under the README's facts table. The installer page shows it in the mod's details. If a before and after picture say more, add `before.png` and `after.png` of the same size and a **Compare** row. [dev/screenshots](dev/screenshots/README.md) can take it for you in a throwaway Firefox.
-4. Add a row to the catalog in the root [README](README.md).
+4. Add a row to the root [README](README.md), in the table for your mod's **Category**. Put the original author under **By** if you're bringing in someone else's mod.
 5. Run `python tools/installer/lint_mods.py`. It must say *All READMEs follow the pattern*.
 
 ### How the installer reads your README
@@ -82,4 +98,7 @@ Open an issue with the **Bug** template, or send a PR that fixes it and updates 
 
 ## Testing
 
-Test in a fresh profile (`about:profiles` → Create a New Profile) so other mods don't interfere. The [installer](tools/installer/README.md) can put your mod in and take it out quickly: `python tools/installer/firefox_mods.py apply --profile <path> --select <your-mod>`, check, then `remove`. Kits come with their own test suites, see their READMEs. To let an AI agent drive a real Firefox, see [tools/incognifox](tools/incognifox/README.md).
+- **Use a fresh profile** (`about:profiles` → Create a New Profile) so other mods don't interfere.
+- **Put your mod in and take it out** with the [installer](tools/installer/README.md): `python tools/installer/firefox_mods.py apply --profile <path> --select <your-mod>`, check, then `remove`.
+- **Kits** come with their own test suites; see their READMEs.
+- **AI agents** can drive a real Firefox through [tools/incognifox](tools/incognifox/README.md).

@@ -41,6 +41,7 @@ Synthetic shortcuts hide real bugs. Use these when a feature depends on how inpu
 
 - **Held keys:** `press_key` with `hold_ms` holds a key and sends Windows-style auto-repeat keydowns (`repeat: true`, first after 500 ms, then every 33 ms). Use it for "hold Ctrl" features.
 - **Modifier clicks and long-press:** `click` with `modifiers: ["Alt"]` or `hold_ms: 600`.
+
 The next three take over the user's screen, keyboard or mouse, so they only work in **visible** mode. Ask the user before switching to it (`browser_restart` with `mode: "visible"`), and switch back afterwards:
 
 - **OS input:** `press_key` with `os: true` sends real Windows input to the Firefox window, which catches shortcuts that Windows or other apps take first (for example Ctrl+Shift or Ctrl+Space switching keyboard layouts). It brings Firefox to the front and moves real keyboard state. Injected OS keys don't auto-repeat.
@@ -120,6 +121,8 @@ node tools/incognifox/test-incognifox.mjs --mode=hidden        # from a terminal
 node tools/incognifox/test-incognifox.mjs --cloudflare=https://nowsecure.nl/
 ```
 
-It drives the server over MCP the way an agent does: launch without a window on your desktop or a change of focus, the detection probe, trusted clicks and typing, screenshots, the visible-only guard, idle shutdown and the reaper. It uses a throwaway profile and, when it exists, the private Firefox copy of the kit tests (`mods/kits/vivaldifox/.test/fx-stable`), so your Firefox and incognifox profile are never touched. Hidden mode needs your logged-in desktop session: run it from a terminal there, not over SSH.
+- **What it checks:** it drives the server over MCP the way an agent does: launch without a window on your desktop or a change of focus, the detection probe, trusted clicks and typing, screenshots, the visible-only guard, idle shutdown and the reaper.
+- **Isolated:** it uses a throwaway profile and, when it exists, the private Firefox copy of the kit tests (`mods/kits/vivaldifox/.test/fx-stable`), so your Firefox and incognifox profile are never touched.
+- **Hidden mode** needs your logged-in desktop session: run it from a terminal there, not over SSH.
 
 `desktop.ps1` and `launch.mjs` hold the launcher, shared with the kit test harnesses (`mods/kits/*/test/fx.mjs`, which take `FX_MODE` and `FX_IDLE_MIN`).

@@ -12,10 +12,17 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 
 ![VivaldiFox: two-level tab stacks, side panel with notes, accent colour, status bar](docs/screenshot.png)
 
-- **Independent.** Every feature has its own switch and none needs another. All are off after installation.
-- **Live.** Toggling a feature takes effect immediately, with no restart, and turning it off removes everything it added.
-- **Failure-isolated.** A feature that breaks on a future Firefox is switched off and reported in the settings page; the other features and the browser carry on.
+Vivaldi has things Firefox doesn't: workspaces, tab stacks, a real status bar, Quick Commands, mouse gestures, web panels, notes. If you like Firefox but miss those, VivaldiFox adds them, one switch per feature, so you take the five you want and leave the other 55 off.
+
+What's different:
+
+- **Take only what you want.** Every feature has its own switch and none needs another. All are off after installation.
+- **No restarts.** Toggling a feature takes effect immediately, and turning it off removes everything it added.
+- **Firefox first.** Where Firefox already has the feature (Split View, tab groups, vertical tabs), VivaldiFox adds the Vivaldi-style controls on top instead of rebuilding it, so it survives updates. The [trade-offs](#trade-offs-stability-versus-fidelity) table says what that costs.
+- **One broken feature doesn't break the rest.** A feature that fails on a future Firefox is switched off and reported in the settings page; the other features and the browser carry on.
 - **Tested.** 78 automated cases run inside a real Firefox, each feature alone and all together. See [Testing](#testing) and [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
+
+The goal is Vivaldi's power-user features in Firefox, without turning Firefox into a Vivaldi clone.
 
 > **Security note.** Most features need privileged browser code, loaded through Firefox's autoconfig mechanism (the same one used by fx-autoconfig and enterprise deployments). That code runs with full browser privileges. Read it before you install it, as you would any userChrome script. A [CSS-only mode](#css-only-mode) with no privileged code is included for a small subset.
 
@@ -97,7 +104,11 @@ None that you must set yourself. The hook sets `general.config.filename`, `gener
 install/install.sh --firefox <dir> --profile <dir> --uninstall
 ```
 
-This removes the mod. The shared loader stays, because other kits may use it; on its own it does nothing. To remove it too, run [`loader/install.ps1`](../../../loader/README.md#remove) with `-Uninstall`, which takes its block out of `config.js` and keeps any other loader's code. Your notes, sessions and workspaces stay in `<profile>/vivaldifox-data/`; delete that folder and reset the `vivaldifox.*` prefs in `about:config` for a complete removal. Speed Dial and Reading List items are ordinary bookmarks and stay too.
+This removes the mod. What stays:
+
+- **The shared loader**, because other kits may use it; on its own it does nothing. To remove it too, run [`loader/install.ps1`](../../../loader/README.md#remove) with `-Uninstall`, which takes its block out of `config.js` and keeps any other loader's code.
+- **Your data** (notes, sessions, workspaces) in `<profile>/vivaldifox-data/`. For a complete removal, delete that folder and reset the `vivaldifox.*` prefs in `about:config`.
+- **Speed Dial and Reading List items**, which are ordinary bookmarks.
 
 ## CSS-only mode
 
@@ -388,9 +399,14 @@ node test/run.mjs tabs.workspaces    # selected cases
 node test/fx.mjs stop
 ```
 
-`setup` copies an installed Firefox into `.test/fx-<channel>` (git-ignored, about 0.5 GB); the copy receives the autoconfig hook, so the harness never touches your real installation or profile. Cases can drive real pointer input (`mouseAt`, `hover`, which go through the same EventUtils code as WebDriver actions, without moving your cursor), and load files from `test/fixtures/` (e.g. a probe extension for popup sizing). For each case the runner enables only that feature, checks it reports running, drives it inside the browser, disables it, and then asserts that no `vfx-*` node, root attribute, CSS variable or window property remains and that the mod logged no console error.
+- **Isolated.** `setup` copies an installed Firefox into `.test/fx-<channel>` (git-ignored, about 0.5 GB). The copy receives the autoconfig hook, so the harness never touches your real installation or profile.
+- **Real input.** Cases can drive the pointer (`mouseAt`, `hover`, through the same EventUtils code as WebDriver actions, without moving your cursor) and load files from `test/fixtures/` (e.g. a probe extension for popup sizing).
+- **Per case,** the runner enables only that feature, checks it reports running, drives it inside the browser and disables it. Then it asserts that no `vfx-*` node, root attribute, CSS variable or window property remains, and that the mod logged no console error.
 
-**Latest run:** 77/78 on Firefox 161.0, each feature alone, headless (`MOZ_HEADLESS=1`). The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off: it needs a real switch of window focus, which a headless browser can't make. Every step of the feature itself passed. Run that case in a desktop session to see it pass.
+**Latest run:** 77/78 on Firefox 161.0, each feature alone, headless (`MOZ_HEADLESS=1`).
+
+- The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off. It needs a real switch of window focus, which a headless browser can't make.
+- Every step of the feature itself passed. Run that case in a desktop session to see it pass.
 
 ## Changes
 

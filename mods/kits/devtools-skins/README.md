@@ -51,9 +51,9 @@ The JS module runs through the repo's [shared loader](../../../loader/README.md)
 .\install.ps1 -ProfilePath "$env:APPDATA\Mozilla\Firefox\Profiles\<your-profile>" -FirefoxDir "C:\Program Files\Mozilla Firefox"
 ```
 
-The loader finds `chrome/halo/boot.sys.mjs` next to `chrome/halo/chrome.manifest`, boots it as `chrome://halo/content/boot.sys.mjs`, and that imports `js/halo.sys.mjs`. The same loader serves every other kit. It also removes the older Halo-only `config.js` block, which no longer finds the module (it moved to `js/`).
-
-With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
+- The loader finds `chrome/halo/boot.sys.mjs` next to `chrome/halo/chrome.manifest` and boots it as `chrome://halo/content/boot.sys.mjs`, which imports `js/halo.sys.mjs`. The same loader serves every other kit.
+- It removes the older Halo-only `config.js` block, which no longer finds the module (it moved to `js/`).
+- With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
 
 ## Settings page
 
@@ -63,9 +63,9 @@ With the JS module loaded through the shared loader, every switch below also has
 - <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> with DevTools focused,
 - or open `chrome://halo/content/js/options/options.html`.
 
-It has a preset picker, accent swatches with a custom colour field, font sizes and families, and a toggle for every module and JS mod. There's also a filter, a per-setting Reset, "Reset all to defaults", and a list of any errors from this session. The page is only a view over the prefs: changes apply live, and edits made in about:config show up on it straight away. Invalid input (an unknown colour, an unsafe font name) is never saved.
-
-The page is served from `chrome/halo/js/options/` through `chrome/halo/chrome.manifest`. The "copy `halo.sys.mjs` into `chrome/JS/`" fx-autoconfig route doesn't register that manifest, so it has no settings page.
+- **On it:** a preset picker, accent swatches with a custom colour field, font sizes and families, a toggle for every module and JS mod, a filter, a per-setting Reset, "Reset all to defaults", and a list of any errors from this session.
+- **Live:** the page is only a view over the prefs. Changes apply live, and edits made in about:config show up on it straight away. Invalid input (an unknown colour, an unsafe font name) is never saved.
+- **Needs the shared loader:** the page is served from `chrome/halo/js/options/` through `chrome/halo/chrome.manifest`. The "copy `halo.sys.mjs` into `chrome/JS/`" fx-autoconfig route doesn't register that manifest, so it has no settings page.
 
 ## about:config switches
 
@@ -133,13 +133,21 @@ Chrome-DevTools-style extras, each behind its own pref (above) and a switch on t
 
 ### Live expressions
 
-A **Live expressions** bar sits above the console input. Click **+**, type an expression, and press <kbd>Enter</kbd>. Each expression is re-evaluated in the page every 250 ms while the console (or the split console) is visible, and paused otherwise. Objects are shown as JSON, elements as `tag#id.class`, errors in red. Clear an expression or click **×** to remove it. The list is shared by every toolbox and saved in `live-expressions.json`.
+A **Live expressions** bar sits above the console input. Click **+**, type an expression, and press <kbd>Enter</kbd>.
 
-Expressions run with side effects allowed, like typed console input, so avoid ones that change the page.
+- Each expression is re-evaluated in the page every 250 ms while the console (or the split console) is visible, and paused otherwise.
+- Objects are shown as JSON, elements as `tag#id.class`, errors in red.
+- Clear an expression or click **×** to remove it. The list is shared by every toolbox and saved in `live-expressions.json`.
+- Expressions run with side effects allowed, like typed console input, so avoid ones that change the page.
 
 ### Snippets
 
-The **Snippets** button in the console toolbar opens a picker: click a name or **Run** to run it as console input (so `$0` and the console helpers work, and the result is shown), **Edit** to change it, **Delete** twice to remove it, **New snippet** to add one. They are saved in `snippets.json`. Until you change the list, it holds the built-in pack:
+The **Snippets** button in the console toolbar opens a picker, saved in `snippets.json`:
+
+- Click a name or **Run** to run it as console input, so `$0` and the console helpers work and the result is shown.
+- **Edit** changes it, **Delete** twice removes it, **New snippet** adds one.
+
+Until you change the list, it holds the built-in pack:
 
 - `monitorEvents(el)`: defines `monitorEvents(el, types?)` and `unmonitorEvents(el)`, Chrome-style event logging (`"mouse"`, `"key"`, `"pointer"`, `"touch"`, `"focus"`, `"input"`, `"form"` or event names),
 - find horizontally overflowing elements,
@@ -165,7 +173,10 @@ Right-click a node in the Inspector › **Copy**:
 - **Capture screenshot** and **Capture full-page screenshot** (saved like the toolbox screenshot button),
 - **Clear site data**: cookies, storage and caches for the page's origin,
 - **CSS overview** (`js.css-overview`): prints the page's text and background colours, font families, font sizes and media queries to the console as tables,
-- **Geolocation: override…** (`js.geo-override`): enter `latitude, longitude`. It points `geo.provider.network.url` at a `data:` URL and switches to the network provider, backing up every `geo.*` pref it touches in `halo.devtools.geo.saved`. They are restored by **Geolocation: stop overriding**, when that toolbox closes, when the pref is turned off, or at the next start after a crash. Firefox picks its geolocation provider the first time a page asks for a location, so the override only works if no page used geolocation earlier in the session; otherwise restart Firefox first.
+- **Geolocation: override…** (`js.geo-override`): enter `latitude, longitude`.
+  - It points `geo.provider.network.url` at a `data:` URL and switches to the network provider, backing up every `geo.*` pref it touches in `halo.devtools.geo.saved`.
+  - They are restored by **Geolocation: stop overriding**, when that toolbox closes, when the pref is turned off, or at the next start after a crash.
+  - Firefox picks its geolocation provider the first time a page asks for a location, so the override only works if no page used geolocation earlier in the session; otherwise restart Firefox first.
 - **Run snippet: …** for every snippet,
 - **Halo DevTools settings**.
 
@@ -205,7 +216,7 @@ python -I test/harness.py --geckodriver C:\path\to\geckodriver.exe            # 
 python -I test/harness.py --preset glass --skip-shared --geckodriver ...      # one preset
 ```
 
-The harness builds a throwaway profile from this repo. It starts the real Firefox through geckodriver with chrome-context access (`MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`) and runs two kinds of checks against the live DevTools DOM.
+The harness builds a throwaway profile from this repo, starts the real Firefox through geckodriver with chrome-context access (`MOZ_REMOTE_ALLOW_SYSTEM_ACCESS=1`), and runs two kinds of checks against the live DevTools DOM.
 
 **For each preset:**
 - opens Console, Inspector, Debugger, Network and Style Editor under both DevTools themes, and screenshots each into `test/screenshots/<preset>/`,

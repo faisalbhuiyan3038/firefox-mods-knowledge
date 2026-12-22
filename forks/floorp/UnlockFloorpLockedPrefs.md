@@ -1,43 +1,44 @@
-The reset happens because you are running **Portapps** (`floorp-portable.exe`). 
+# Unlock Floorp's locked Nova prefs
 
-On every launch, the Portapps executable regenerates and overwrites `app/portapps.cfg` and `app/defaults/pref/autoconfig.js` from its internal Go template.
+**Symptom:** in Floorp Portable, `browser.nova.enabled` goes back to `false` on every start.
 
-Here are the **two persistent solutions** that Portapps will never overwrite:
+**Cause:** Floorp locks the Nova prefs at startup, and the Portapps launcher (`floorp-portable.exe`) regenerates `app/portapps.cfg` and `app/defaults/pref/autoconfig.js` from its template on every launch, so edits to those files don't last.
 
----
+Portapps leaves every other file alone, so either fix below survives restarts.
 
-### Solution 1: Add a separate pref file in `defaults/pref/` (Quickest & No unpack needed)
+| Fix | Effort | Result |
+|---|---|---|
+| [1. Extra pref file](#fix-1-extra-pref-file) | No unpacking | Nova stays on, locked |
+| [2. Patch `omni.ja`](#fix-2-patch-omnija) | Edit an archive (or run [patch_floorp_nova.py](patch_floorp_nova.py)) | Lock removed; toggle the pref freely |
 
-Portapps only overwrites `autoconfig.js` and `portapps.cfg`—it does **not** touch other `.js` files in `app/defaults/pref/`. 
+## Fix 1: extra pref file
 
-Gecko loads all `.js` files in `app/defaults/pref/` alphabetically at startup. By locking the preference to `true` in a custom file loaded after the defaults, Floorp's internal module cannot overwrite it:
+Firefox loads every `.js` file in `app/defaults/pref/` alphabetically, and Portapps only rewrites `autoconfig.js`. A file that loads last and locks the prefs to `true` wins over Floorp's own lock.
 
 1. Close Floorp.
-2. In `app/defaults/pref/`, create a new file named **`zzz-nova.js`** (the `zzz` ensures it loads last).
-3. Add the following lines to `zzz-nova.js`:
+2. In `app/defaults/pref/`, create `zzz-nova.js` (`zzz` makes it load last) with:
+
    ```javascript
    // Force Nova UI enabled
    lockPref("browser.nova.enabled", true);
    lockPref("browser.newtabpage.activity-stream.nova.enabled", true);
    ```
-4. Start Floorp via `floorp-portable.exe`. Check `about:config`—both preferences will now be active (`true`).
 
----
+3. Start Floorp with `floorp-portable.exe`. Both prefs show `true` in `about:config`.
 
-### Solution 2: Patch `app/omni.ja` directly (Permanent & Allows normal toggling)
+## Fix 2: patch `omni.ja`
 
-Portapps never touches `app/omni.ja`. If you want to completely remove Floorp's lock so you can toggle `browser.nova.enabled` freely via `about:config` or `user.js`:
+Portapps never touches `app/omni.ja`. Removing the lock there lets you set `browser.nova.enabled` in `about:config` or `user.js`. Floorp updates replace `omni.ja`, so redo this after each update.
 
 1. Close Floorp.
-2. Open `m:\floorp-windows-x86_64.portable\app\omni.ja` using 7-Zip or WinRAR (treat it as a `.zip` archive).
-3. Navigate inside to:
-   `chrome/noraneko/nora-resource/modules/NoranekoStartup.sys.mjs`
-4. Open the file and comment out lines 31–34:
+2. Open `<Floorp folder>\app\omni.ja` in 7-Zip or WinRAR (it's a `.zip` archive).
+3. Open `chrome/noraneko/nora-resource/modules/NoranekoStartup.sys.mjs` and comment out lines 31–34:
+
    ```javascript
    // for (const pref of ["browser.nova.enabled", "browser.newtabpage.activity-stream.nova.enabled"]) {
    // 	Services.prefs.getDefaultBranch("").setBoolPref(pref, false);
    // 	Services.prefs.lockPref(pref);
    // }
    ```
-5. Save the file back into `omni.ja`.
-6. Start Floorp. The lock is removed permanently, and you can change the pref in `about:config` or your `user.js`.
+
+4. Save the file back into `omni.ja`, then start Floorp.

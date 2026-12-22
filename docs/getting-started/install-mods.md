@@ -4,6 +4,7 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 - [Windows](#windows) · [macOS](#macos) · [Linux](#linux)
 - [Using the page](#using-the-page)
+- [Switch on a kit's features](#switch-on-a-kits-features)
 - [Change a mod's settings](#change-a-mods-settings)
 - [The permission prompt](#the-permission-prompt)
 - [Update your mods](#update-your-mods)
@@ -11,6 +12,7 @@ You paste one line into a terminal once. A page opens in your web browser; there
 - [Portable Firefox, other profiles](#portable-firefox-other-profiles)
 - [Remove everything](#remove-everything)
 - [If something goes wrong](#if-something-goes-wrong)
+- [What the installer connects to](#what-the-installer-connects-to)
 
 ## Windows
 
@@ -68,9 +70,18 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 ![Done](../images/installer-done.png)
 
-If you installed script mods or kits from this collection by hand before, the page finds them in the profile and shows them switched on. **Apply** takes them over and updates them. If you turn one off, its files go too. Either way, a copy of any file that differs goes into `chrome/firefox-mods-backup` in your profile.
+- **Mods you installed by hand** from this collection show up switched on. **Apply** takes them over and updates them; turning one off removes its files. Either way, a copy of any file that differs goes into `chrome/firefox-mods-backup` in your profile.
+- **Your own files stay yours.** The page writes its `@import` lines in a marked block at the top of `userChrome.css` and `userContent.css`, and remembers every file it adds. Your own rules, your other scripts in `chrome/JS` and your settings are never touched, and removing mods gives your files back exactly as they were.
 
-**Your own files stay yours.** The page writes its `@import` lines in a marked block at the top of `userChrome.css` and `userContent.css`, and remembers every file it adds. Your own rules, your other scripts in `chrome/JS`, and your settings are never touched, and removing mods gives your files back exactly as they were.
+## Switch on a kit's features
+
+Lumen and VivaldiFox install with every feature off, so Firefox looks the same at first. After the restart:
+
+1. In Firefox, press **Alt** to show the menu bar.
+2. Open **Tools → Lumen Settings** or **Tools → VivaldiFox Settings**.
+3. Switch on what you want. Changes take effect right away.
+
+PiP Plus and Halo DevTools are on as soon as Firefox restarts.
 
 ## Change a mod's settings
 
@@ -94,7 +105,10 @@ CSS mods never ask: they only change your profile. Neither does a second script 
 
 ## Update your mods
 
-Open **Firefox Mods** again (or paste the line again): it downloads the newest version of the mods. If nothing is new, it says so and skips the download. When a mod you have on has changed, a bar at the top names it. Press **Apply**, then restart Firefox. Your settings are kept. You don't need to switch anything off and on again.
+1. Open **Firefox Mods** again (or paste the line again). It downloads the newest version of the mods, or says nothing is new and skips the download.
+2. When a mod you have on has changed, a bar at the top names it. Press **Apply**, then restart Firefox.
+
+Your settings are kept, and you don't need to switch anything off and on again.
 
 ## After a Firefox update
 
@@ -131,8 +145,12 @@ The page remembers both next time. The **✕** beside a folder you added takes i
 | "We couldn't find Firefox" | Paste its folder there (see above). |
 | The wrong profile is picked | Press the profile at the top right and pick another. `about:profiles` in Firefox shows which one it's using. |
 | A mod doesn't show up after Apply | Restart Firefox fully: close every window, and check no Firefox is left in the task manager. |
+| You installed Lumen or VivaldiFox and nothing changed | Their features start switched off. See [Switch on a kit's features](#switch-on-a-kits-features). |
 | A mod breaks Firefox or looks wrong | Switch it off and Apply, or **Remove all mods**. To get in while it's broken, start Firefox in [troubleshoot mode](https://support.mozilla.org/kb/diagnose-firefox-issues-using-troubleshoot-mode): no mods run there. Then [open an issue](https://github.com/faisalbhuiyan3038/firefox-mods-knowledge/issues/new/choose) and paste what **Show details** shows after Apply. |
 | "Admin permission was refused" | You pressed No on the permission prompt. CSS mods are installed anyway; press **Re-apply** and allow it for script mods and kits. On a Mac, see [the permission prompt](#the-permission-prompt). |
 | Windows: "running scripts is disabled" | That happens only if you saved the script and ran it as a file. Use the one-line command as written; it doesn't need that setting. |
 
-The installer only downloads from GitHub (this project, and a standalone Python if needed) and python.org (Python on Windows). The page runs on your own computer at `127.0.0.1`, with a private key in its address so no website can control it.
+## What the installer connects to
+
+- **Downloads** come only from GitHub (this project, and a standalone Python if needed) and python.org (Python on Windows).
+- **The page** runs on your own computer at `127.0.0.1`, with a private key in its address so no website can control it.

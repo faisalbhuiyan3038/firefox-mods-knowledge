@@ -12,10 +12,17 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 
 ![Lumen](screenshot.png)
 
-- **19 independent modules.** Each has its own switch, and none needs another. All are off after installation.
-- **Live.** Toggling a module or changing an option takes effect immediately, with no restart. Switching a module off removes everything it added.
-- **Failure-isolated.** A module that breaks on a future Firefox is switched off and reported in the settings page, while the rest carry on.
-- **Update-friendly.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched, except one method of its content-script code while Extensions on extension pages is on; everything else listens to events Firefox already fires.
+Arc, Zen, Opera and Safari each have a few ideas that make browsing nicer: links that open in a floating peek, a tab overview, toolbars that get out of the way. Firefox has none of them built in. Lumen brings them over as one kit, with a look designed around them, and builds on what Firefox already does so they keep working through updates.
+
+What you get:
+
+- **A new look, or none.** Two complete themes, Islands and Prism, for tabs on top or vertical tabs on either side. Or skip the theme and take only the features.
+- **19 modules, all optional.** Each has its own switch, none needs another, and all are off after installation.
+- **No restarts.** Toggling a module or changing an option takes effect immediately. Switching a module off removes everything it added.
+- **One broken module doesn't break the rest.** A module that fails on a future Firefox is switched off and reported in the settings page, while the rest carry on.
+- **Built to last.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched, except one method of its content-script code while Extensions on extension pages is on; everything else listens to events Firefox already fires.
+
+The goal is a Firefox whose new parts look and behave like one browser, on the day you install them and after the next update.
 
 > **Security note.** Lumen runs privileged browser code through the repo's [shared autoconfig loader](../../../loader/README.md), like fx-autoconfig. Read it before you install it.
 
@@ -75,7 +82,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 | **Little things** | **Alt+Shift+C** copies the page link without tracking parameters, **Alt+Shift+M** copies it as Markdown. Copied links show up as an address bar suggestion. | Arc |
 | **Focus session** | A toolbar timer (25, 50 or 90 minutes). During a session, sites on your list are covered by a calm screen (Go back / Allow 5 minutes) and other tab groups collapse. | — |
 | **Lazy media** | Videos, audio and images below the fold wait until you scroll to them. It works on the page itself only: iframes, and probes a page parks off-screen on purpose, load normally, so captcha and login checks (hCaptcha on claude.ai, for example) still pass. A list of sites to leave alone is in the options. | — |
-| **Extensions on extension pages** | Extensions also work on other extensions' pages (`moz-extension://…`), such as an audio effect, dark mode or translator on a video player or reader that another extension opens. Firefox normally keeps every extension off those pages. Content scripts run in the page, its iframes and toolbar popups with their usual `browser.*` APIs, and `executeScript` and `insertCSS` work there too. Only extensions that can already run on every website get in (or ones you clicked on that tab, with `activeTab`). Background pages are left alone. A page tool can read the pages it runs on, so list password managers and wallets under *Extensions to leave out*. Same as the standalone [extensions-on-extension-pages](../../js/extensions-on-extension-pages/README.md) mod: use one of the two. | — |
+| **Extensions on extension pages** | Extensions also work on other extensions' pages (`moz-extension://…`), such as an audio effect, dark mode or translator on a video player or reader that another extension opens. Firefox normally keeps every extension off those pages. Content scripts run in the page, its iframes and toolbar popups with their usual `browser.*` APIs, and `executeScript` and `insertCSS` work there too. Only extensions that can already run on every website get in (or ones you clicked on that tab, with `activeTab`). Background pages are left alone. A page tool can read the pages it runs on, so list password managers and wallets under *Extensions to leave out*. Scripts made for specific sites (say, only YouTube) don't run there. | — |
 
 ## How it fits together
 
@@ -98,6 +105,7 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 - **Peek while it is open.** The peek is a real tab, selected but hidden from the strip, so the address bar shows its address. The page behind is a snapshot until you close the peek.
 - **Fonts on content-process pages.** New Tab and other about: pages that run in a content process can't load `chrome://` fonts, so they use the system font. Settings and Add-ons get the concept's font.
 - **Auto-archive after a restart.** Restored tabs keep their last-used time, so after a long break the first sweep (one minute after start) can archive many tabs at once. A toast tells you how many, and the archive keeps them.
+- **Extensions on extension pages** helps only extensions that work through content scripts or `executeScript`, as page tools do. Firefox has no setting for this and [blocks it on purpose](https://developer.mozilla.org/en-US/docs/Mozilla/Add-ons/WebExtensions/content_scripts), so the module relies on internals that a Firefox update can break. It replaces the separate *Extensions on Extension Pages* script mod: the installer removes that one at your next **Apply**, and a copy you installed by hand has to be deleted from `chrome/JS/`. Enter any extensions you had left out again in Lumen's settings.
 - **Frame scripts.** Peek, Reading ring and the site colour use frame scripts (runtime JSWindowActors are refused since Fx 159; see VivaldiFox's `core/content.sys.mjs`). They don't see cross-site iframes.
 
 ## Testing

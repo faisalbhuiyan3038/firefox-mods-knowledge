@@ -44,7 +44,12 @@ The kit installers (`mods/kits/*/install*`) run this for you. The installer:
 
 Running it again is safe and only refreshes things.
 
-**By hand:** copy `fmk/` to `<profile>/chrome/fmk/`, `config.js` next to `firefox.exe` (on macOS `Firefox.app/Contents/Resources/`), and `config-prefs.js` into `<install folder>/defaults/pref/`. If you already have a `config.js`, append everything from the `fmk-loader-begin` line through `fmk-loader-end` instead of replacing it. Save as UTF-8 without a BOM, because the file must start with `//`. Then delete the profile's `startupCache` folder.
+**By hand:**
+
+1. Copy `fmk/` to `<profile>/chrome/fmk/`.
+2. Copy `config.js` next to `firefox.exe` (on macOS `Firefox.app/Contents/Resources/`). If you already have a `config.js`, append everything from the `fmk-loader-begin` line through `fmk-loader-end` instead of replacing it. Save as UTF-8 without a BOM, because the file must start with `//`.
+3. Copy `config-prefs.js` into `<install folder>/defaults/pref/`.
+4. Delete the profile's `startupCache` folder.
 
 ## Remove
 
@@ -76,9 +81,9 @@ Header lines read from the `// ==UserScript==` block:
 | `@ignorecache` | bypass the startup cache for this script |
 | `@backgroundmodule` | for `.uc.mjs`: run once at startup, not per window |
 
-A script that throws is marked failed and the next one still runs. To switch scripts off, use fx-autoconfig's prefs: `userChromeJS.enabled = false` stops them all, and `userChromeJS.scriptsDisabled` takes a comma-separated list of file names. Both apply after a restart.
-
-Not supported: `@startup`, `@shutdown`, `@stylemode`, `.uc.css` files, `@WindowActor`, and fx-autoconfig's "User Scripts" menu. Scripts that need these still work by installing real fx-autoconfig's `utils/` folder; the loader then hands `chrome/JS/` to it.
+- **Errors:** a script that throws is marked failed, and the next one still runs.
+- **Switching scripts off** uses fx-autoconfig's prefs, after a restart: `userChromeJS.enabled = false` stops them all, and `userChromeJS.scriptsDisabled` takes a comma-separated list of file names.
+- **Not supported:** `@startup`, `@shutdown`, `@stylemode`, `.uc.css` files, `@WindowActor`, and fx-autoconfig's "User Scripts" menu. Scripts that need these still work once you install real fx-autoconfig's `utils/` folder; the loader then hands `chrome/JS/` to it.
 
 ### UC_API
 

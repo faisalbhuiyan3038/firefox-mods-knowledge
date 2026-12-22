@@ -29,7 +29,7 @@ If the checkout also has a machine-specific instruction file (for example an unt
 - Anything a user may want to change is a **setting** (`uc.<mod>.<name>` pref or `--uc-<mod>-<name>` variable, default built in, declared in the README), never a constant to edit: Apply replaces the files. Rules: CONTRIBUTING.md, "Settings". Then add it to `tools/installer/test-settings.mjs`.
 - `.gitattributes` leaves pictures *about* mods out of the installer's download. Never exclude a file that a mod installs.
 - READMEs follow `_template/README.md`: `# Name`, one plain description paragraph, the facts table, then Install / Options / Known issues / Changes. Link mods in **Requires** and **Conflicts** rows (`../<id>/README.md`). When you fix a bug, add a dated **Changes** entry saying what was broken and what it does now.
-- Add a catalog row to the root `README.md` for a new mod; link new docs pages from `docs/README.md`.
+- Add a catalog row to the root `README.md` for a new mod, in the table for its **Category**; link new docs pages from `docs/README.md`.
 - Keep mods self-contained: assets and helpers live in the mod folder and are referenced by relative path.
 - No binaries (zips, exes, minified bundles not built from source here), no absolute paths from your machine, no tokens. Use placeholders like `<profile>`.
 - Credit adapted work: name the author, link the source, check the licence allows sharing. Mods by the repo owner are credited as `[faisalbhuiyan3038](https://github.com/faisalbhuiyan3038)` in Author rows. Do not edit the copyright line in `LICENSE`.

@@ -38,11 +38,10 @@ python firefox_mods.py hook install|remove --firefox F
 | `--keep-loader` | With `remove`: leave the loader's hook in Firefox's folder |
 | `--no-browser` | With `ui`: print the page's address instead of opening it |
 
-`apply` and `remove` work while Firefox is open; the change shows after a restart.
-
-`apply` copies every selected mod again, so running it with the same `--select` updates them to this copy of the repo. `status` lists in `outdated` the installed mods that have other files in this copy (and `loaderOutdated` for `chrome/fmk`); the page offers those as updates. Files you changed yourself are told apart by the fingerprints in `installed.json`: they are listed in `edited`, and `apply` moves them to `chrome/firefox-mods-backup/<time>/` before it puts the originals back. Installs from before fingerprints were kept have none, so there every file that differs counts as outdated and is backed up too.
-
-If Firefox's folder belongs to the system (Program Files, `/usr/lib/firefox`, a root-owned `Firefox.app`), `apply` with a uc.js mod or kit stops with exit code 2 after the profile part: run it from an Administrator terminal or with `sudo`, or run `hook install` that way. The `ui` page asks for permission by itself (UAC, the macOS password prompt or pkexec) and never runs as admin itself.
+- **Firefox can stay open.** `apply` and `remove` work while it runs; the change shows after a restart.
+- **Updating:** `apply` copies every selected mod again, so running it with the same `--select` updates them to this copy of the repo. `status` lists in `outdated` the installed mods that have other files in this copy (and `loaderOutdated` for `chrome/fmk`); the page offers those as updates.
+- **Your edits:** files you changed yourself are told apart by the fingerprints in `installed.json`. They are listed in `edited`, and `apply` moves them to `chrome/firefox-mods-backup/<time>/` before it puts the originals back. Installs from before fingerprints were kept have none, so there every file that differs counts as outdated and is backed up too.
+- **Admin rights:** if Firefox's folder belongs to the system (Program Files, `/usr/lib/firefox`, a root-owned `Firefox.app`), `apply` with a uc.js mod or kit stops with exit code 2 after the profile part. Run it from an Administrator terminal or with `sudo`, or run `hook install` that way. The `ui` page asks for permission by itself (UAC, the macOS password prompt or pkexec) and never runs as admin itself.
 
 ## What it changes
 
@@ -60,13 +59,14 @@ In the profile (only what it adds, recorded in `chrome/firefox-mods/installed.js
 | `chrome/firefox-mods-backup/<time>/` | files of yours that applying would have replaced. Never removed |
 | `compatibility.ini` | `InvalidateCaches=1`, so Firefox drops its startup cache at the next start |
 
-Only settings changed on the page (or with `--set`) are written; the others can still be changed in `about:config`. Going back to a default writes the default, because Firefox keeps the old pref in `prefs.js` otherwise. Values are checked against the README's table first: `user.js` controls the whole browser, so nothing else may get in.
+- **Settings:** only those changed on the page (or with `--set`) are written; the others can still be changed in `about:config`. Going back to a default writes the default, because Firefox keeps the old pref in `prefs.js` otherwise. Values are checked against the README's table first: `user.js` controls the whole browser, so nothing else may get in.
+- **Removal** gives the profile back byte for byte (`smoke_test.py --roundtrip` checks this).
 
-Removing everything gives the profile back byte for byte (`smoke_test.py --roundtrip` checks this).
+In Firefox's program folder (only for uc.js mods and kits):
 
-In Firefox's program folder (only for uc.js mods and kits): the loader's hook, exactly as [`loader/install.ps1`](../../loader/install.ps1) writes it. `config.js` and `defaults/pref/config-prefs.js`; merged into another autoconfig's `config.js` between `fmk-loader` markers, with a `.fmk-backup`. `remove` takes it out again, unless another profile still has the loader.
-
-Snap and Flatpak Firefox can't take the hook: there, only CSS mods are offered.
+- **The loader's hook**, exactly as [`loader/install.ps1`](../../loader/install.ps1) writes it: `config.js` and `defaults/pref/config-prefs.js`. Another autoconfig's `config.js` gets it merged in between `fmk-loader` markers, with a `.fmk-backup`.
+- `remove` takes it out again, unless another profile still has the loader.
+- Snap and Flatpak Firefox can't take the hook: there, only CSS mods are offered.
 
 ## How mods are found
 
@@ -86,7 +86,11 @@ There's no manifest. `catalog.py` reads each folder under `mods/css/`, `mods/js/
 | `\| **Compare** \|` row | links to `before.png` and `after.png`, shown as a slider instead of the picture |
 | the table under `## Options` with the columns Setting, Key, Type, Default, Meaning | the settings ([format](../../CONTRIBUTING.md#settings)) |
 
-The one-line installers download GitHub's archive of the repo, which leaves out pictures, kit docs and tests ([.gitattributes](../../.gitattributes)). So pictures are taken from the README's links without checking the disk, and `/file/` redirects a picture that isn't there to its copy on raw.githubusercontent.com, at the commit the installer recorded in `.firefox-mods-commit` (else `main`). Anything a mod installs must stay in the archive: don't add its files to `.gitattributes` (`test_catalog.py` checks). The installers ask GitHub for the ref's commit first and skip the download when it matches that file.
+The one-line installers download GitHub's archive of the repo, which leaves out pictures, kit docs and tests ([.gitattributes](../../.gitattributes)):
+
+- **Pictures** are taken from the README's links without checking the disk. `/file/` redirects a picture that isn't there to its copy on raw.githubusercontent.com, at the commit the installer recorded in `.firefox-mods-commit` (else `main`).
+- **Anything a mod installs** must stay in the archive: don't add its files to `.gitattributes` (`test_catalog.py` checks).
+- **Downloads are skipped** when GitHub's commit for the ref matches that file.
 
 What gets installed:
 
@@ -117,4 +121,6 @@ node tools/installer/test-settings.mjs [--firefox=<test copy>]
 node tools/installer/test-page.mjs [--firefox=<test copy>] [--shots=<folder>]
 ```
 
-All of them run isolated (`FIREFOX_MODS_ISOLATED=1`: only folders added explicitly, never this computer's own installs or profiles) with throwaway profiles. The round trip and `test-settings.mjs` write the loader's hook into the Firefox folder they're given and remove it again: give them a test copy such as `mods/kits/vivaldifox/.test/fx-stable`, never your everyday Firefox. CI (`.github/workflows/test-installer.yml`) runs the lint and unit tests on Linux, the smoke test with a round trip on Windows, macOS and Linux, and the settings and browser tests on Linux.
+- **Isolated:** all of them use throwaway profiles and `FIREFOX_MODS_ISOLATED=1` (only folders added explicitly, never this computer's own installs or profiles).
+- **Use a test copy of Firefox:** the round trip and `test-settings.mjs` write the loader's hook into the Firefox folder they're given and remove it again. Give them a copy such as `mods/kits/vivaldifox/.test/fx-stable`, never your everyday Firefox.
+- **CI** (`.github/workflows/test-installer.yml`) runs the lint and unit tests on Linux, the smoke test with a round trip on Windows, macOS and Linux, and the settings and browser tests on Linux.

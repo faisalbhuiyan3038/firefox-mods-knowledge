@@ -32,7 +32,12 @@ It loads through the repo's [shared loader](../../../loader/README.md), the same
 
 Firefox PiP only shows WebVTT tracks in "showing" mode, plus captions on a few sites Mozilla wrote wrappers for. Most streaming sites draw captions as HTML over the video, so PiP never sees them.
 
-PiP Plus loads a frame script into the PiP window's own `<browser>`. That browser always runs in the same process as the original video, so the script reaches the video through Firefox's built-in `PictureInPicture` actor. Runtime JSWindowActors are refused in web content processes on Firefox 159+, which is why it uses a frame script instead. The script runs `content/subtitle-core.js` in a content-script-style sandbox and feeds each line to PiP's own caption renderer. The core finds the subtitle text in one of three ways:
+PiP Plus loads a frame script into the PiP window's own `<browser>`:
+
+- That browser always runs in the same process as the original video, so the script reaches the video through Firefox's built-in `PictureInPicture` actor. (Firefox 159+ refuses runtime JSWindowActors in web content processes, hence the frame script.)
+- The script runs `content/subtitle-core.js` in a content-script-style sandbox and feeds each line to PiP's own caption renderer.
+
+The core finds the subtitle text in one of three ways:
 
 1. **track:** a `<track>` the player keeps in "hidden" mode and renders itself (Video.js, Plyr, Shaka…).
 2. **dom:** the element the player draws captions into. It is found either by a known selector (JW Player's `.jw-captions` on goplay.su) or by watching which element near the video keeps changing its text while the video plays. The second method covers Playerjs's unnamed `<pjsdiv>`s. It works in cross-site player iframes too.
@@ -124,13 +129,17 @@ It then runs 38 feature checks: seeking, skip step, speed, A-B loop, wheel volum
 
 Current result: **51/51 on Firefox 160 (Release) and 51/51 on Firefox 162 (Nightly).**
 
-Latest run: **49/51 on Firefox 161.0, headless** (`MOZ_HEADLESS=1`). The subtitle reached PiP on all four pages, and all 38 feature checks passed. The two misses are on the Playerjs and cross-site iframe pages: the subtitle was timed from the downloaded `.vtt` file (`file` source) instead of read from the caption element (`dom`). PiP Plus falls back to the file when it hasn't found a caption element after 4 s of playback, so this looks like headless timing, but it hasn't been confirmed in a desktop session yet.
+Latest run: **49/51 on Firefox 161.0, headless** (`MOZ_HEADLESS=1`).
+
+- The subtitle reached PiP on all four pages, and all 38 feature checks passed.
+- The two misses are on the Playerjs and cross-site iframe pages: the subtitle was timed from the downloaded `.vtt` file (`file` source) instead of read from the caption element (`dom`).
+- PiP Plus falls back to the file when it hasn't found a caption element after 4 s of playback, so this looks like headless timing. It hasn't been confirmed in a desktop session yet.
 
 Note: on Windows, Hyper-V often reserves TCP 2753–2852, so the harness uses Marionette port 7830.
 
 ## Roadmap (from the design concepts)
 
-Ideas from the [five scenario concepts](https://claude.ai/artifact/9FnU4HoJUETrH5s3eNZ7vi) that are not built yet:
+Ideas from five scenario concepts that are not built yet:
 - Cinema: ambient glow sampled from the frame; a next-episode card.
 - Study: chapter ticks on the timeline; `N` to save a timestamped note.
 - Live: a "seconds behind live" readout; 1.1× catch-up mode.
@@ -142,4 +151,4 @@ Ideas from the [five scenario concepts](https://claude.ai/artifact/9FnU4HoJUETrH
 - DRM video (Netflix-style EME) can't be snapshotted, and its frames can't be read.
 - Subtitles drawn on a `<canvas>` work only when the subtitle file is downloadable (file mode).
 - goplay.su's `subs.vtt` endpoint doesn't return plain WebVTT, so the sync offset has nothing to act on there. Its DOM captions work.
-- macOS and Linux need the hook placed by hand. There is no `install.sh` yet; the steps match `install.ps1`.
+- This kit's own install script is for Windows only. On macOS and Linux, use the [installer](../../../docs/getting-started/install-mods.md).
