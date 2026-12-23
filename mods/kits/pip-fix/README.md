@@ -26,7 +26,7 @@ It loads through the repo's [shared loader](../../../loader/README.md), the same
 | **Window** | Snap to corners (buttons or Ctrl+Arrows), size presets S/M/L/XL |
 | **Video** | Fit / Fill (crop) / Stretch, zoom up to 200% |
 | **Subtitles** | Page subtitles in PiP; size, background, raise, font, color; sync offset when the subtitle file can be read; `C` toggles; Shift+↑/↓ raises |
-| **Settings** | Gear button in the PiP window; everything also lives under `pipplus.*` in about:config |
+| **Settings** | Gear button in the PiP window, or **PiP Plus** in the sidebar of Firefox's Settings; everything also lives under `pipplus.*` in about:config |
 
 ## How the subtitle fix works
 
@@ -103,7 +103,7 @@ install/            install.ps1 (installs the repo's shared ../../../loader/)
 fallback/           userChrome.css (CSS-only restyle)
 profile/chrome/pipplus/
   boot.sys.mjs      prefs, native PiP prefs, attaches to every player.xhtml
-  core/             prefs.sys.mjs (the undo-stack Scope comes from the shared loader)
+  core/             prefs.sys.mjs, pane.sys.mjs (the pane in Firefox Settings); the undo-stack Scope comes from the shared loader
   player/           controller.sys.mjs, settings.sys.mjs, pip.css, expose.js
   content/          player-frame.js (frame script), subtitle-core.js (shared)
   icons/
@@ -136,6 +136,12 @@ Latest run: **49/51 on Firefox 161.0, headless** (`MOZ_HEADLESS=1`).
 - PiP Plus falls back to the file when it hasn't found a caption element after 4 s of playback, so this looks like headless timing. It hasn't been confirmed in a desktop session yet.
 
 Note: on Windows, Hyper-V often reserves TCP 2753–2852, so the harness uses Marionette port 7830.
+
+On Firefox 162.0 the 38 feature checks passed on the Playerjs page, but Firefox itself quit at varying points of the full run, so there is no complete result for 162 yet.
+
+## Changes
+
+- **2026-12-23:** PiP Plus has a pane in Firefox Settings with the same options as the panel in the PiP window.
 
 ## Roadmap (from the design concepts)
 

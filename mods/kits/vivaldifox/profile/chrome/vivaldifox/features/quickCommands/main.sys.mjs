@@ -13,7 +13,6 @@ import { Fx } from "../../core/fx.sys.mjs";
 import { toast } from "../../core/toast.sys.mjs";
 import { FEATURES } from "../../features.sys.mjs";
 
-const OPTIONS_URL = "chrome://vivaldifox/content/options/options.html";
 const SYS = () => Services.scriptSecurityManager.getSystemPrincipal();
 
 /** Subsequence fuzzy score; higher is better, 0 = no match. */
@@ -190,7 +189,7 @@ function staticResults(win, ctx, query) {
     if (s) out.push({ kind: "Settings", label: `Settings: ${label}`, sub: pane, score: s, run: () => win.openPreferences(pane) });
   }
   const vs = fuzzy(query, "VivaldiFox settings");
-  if (vs) out.push({ kind: "Settings", label: "VivaldiFox settings", sub: OPTIONS_URL, score: vs + 40, run: () => win.switchToTabHavingURI(OPTIONS_URL, true, { triggeringPrincipal: SYS() }) });
+  if (vs) out.push({ kind: "Settings", label: "VivaldiFox settings", sub: "about:preferences#vivaldifox", score: vs + 40, run: () => ctx.Commands.run("vfx.options", win) });
   // Feature toggles, e.g. "gestures" -> "Turn off: Mouse gestures".
   for (const def of FEATURES) {
     const s = Math.max(fuzzy(query, def.title), fuzzy(query, def.id) * 0.9);

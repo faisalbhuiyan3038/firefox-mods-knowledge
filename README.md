@@ -32,7 +32,7 @@ A page opens in your web browser:
 
 To change something later, open **Firefox Mods** from your Start menu, Desktop or app menu (the installer offers to add it), or paste the line again. The [step-by-step guide](docs/getting-started/install-mods.md) covers each system in detail.
 
-**Installed Lumen or VivaldiFox?** Their features start switched off. In Firefox, press <kbd>Alt</kbd> to show the menu bar, open **Tools → Lumen Settings** or **Tools → VivaldiFox Settings**, and switch on what you want.
+**Installed Lumen or VivaldiFox?** Their features start switched off. In Firefox, open **Settings**, click **Lumen** or **VivaldiFox** at the bottom of the sidebar, and switch on what you want.
 
 ## Mods
 

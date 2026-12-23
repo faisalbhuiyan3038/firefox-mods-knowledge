@@ -9,6 +9,9 @@
 // 2. real mods: every mods/js script loads without an injection failure.
 // 3. hand-off: with an fx-autoconfig utils/ folder present, the loader runs it
 //    and leaves chrome/JS alone.
+// 4. settings: kit panes in Firefox Settings (settings.js), then all four kits
+//    side by side (settings-kits.js).
+//   node loader/test/run.mjs stable settings    runs one suite
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -18,6 +21,7 @@ import { fileURLToPath } from "node:url";
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repo = path.resolve(here, "..", "..");
 const channel = process.argv[2] || "stable";
+const only = process.argv[3];
 const fx = path.join(repo, "mods", "kits", "vivaldifox", "test", "fx.mjs");
 
 const run = (env, ...args) => execFileSync(process.execPath, [fx, ...args], { encoding: "utf8", env: { ...process.env, FX_TIMEOUT: "60000", ...env } });
@@ -95,6 +99,7 @@ resolve(out.join("\\n"));
 `;
 
 function suite(name, env, body, startArgs = []) {
+  if (only && only !== name) return true;
   const file = path.join(os.tmpdir(), `fmk-loader-${name}.js`);
   fs.writeFileSync(file, `${PRELUDE}\n(async () => {\n${body}\n})().catch(e => resolve("FAIL harness — " + e + "\\n" + e.stack));`);
   try {
@@ -125,5 +130,13 @@ let ok = true;
 ok = suite("fixtures", { FX_CHROME: fixtures }, FIXTURES, ["--pref=userChromeJS.scriptsDisabled=\"disabled.uc.js\""]) && ok;
 ok = suite("real-mods", { FX_CHROME: realChrome }, REAL) && ok;
 ok = suite("handoff", { FX_CHROME: fixtures, FX_KIT: path.join(here, "fake-fxac") }, HANDOFF) && ok;
+ok = suite("settings", {}, fs.readFileSync(path.join(here, "settings.js"), "utf8")) && ok;
+// VivaldiFox comes from fx.mjs; the other kits are merged into the same profile.
+const allKits = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-kits-"));
+for (const dir of ["lumen/profile/chrome/lumen", "pip-fix/profile/chrome/pipplus", "devtools-skins/chrome/halo"]) {
+  fs.cpSync(path.join(repo, "mods", "kits", dir), path.join(allKits, path.basename(dir)), { recursive: true });
+}
+ok = suite("settings-kits", { FX_CHROME: allKits }, fs.readFileSync(path.join(here, "settings-kits.js"), "utf8")) && ok;
+fs.rmSync(allKits, { recursive: true, force: true });
 fs.rmSync(realChrome, { recursive: true, force: true });
 process.exitCode = ok ? 0 : 1;

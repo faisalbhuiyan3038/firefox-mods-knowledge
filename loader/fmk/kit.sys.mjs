@@ -12,7 +12,8 @@
  *   - failure isolation: a feature that throws is rolled back and marked failed;
  *     it never takes another feature (or the browser) down with it
  *   - per-window attach for every browser window, existing and future
- *   - a "<menuLabel>" item in the Tools menu that opens the kit's options page
+ *   - a pane in Firefox Settings built from the definitions below (settings.sys.mjs)
+ *   - a "<menuLabel>" item in the Tools menu that opens it
  *
  * Feature definition (one entry of `defs`):
  *   id       pref root and folder name: <base><dir>/<id>/
@@ -22,6 +23,10 @@
  *   options  { key: { type: bool|int|string|enum|json, default, values?, live? } }
  *            `live: true` means the feature reads the option on demand, so
  *            changing it doesn't restart the feature.
+ *            For the Settings pane an option also takes label, description, form,
+ *            valueLabels, min, max, unit... (settings/controls.sys.mjs), plus
+ *              when: { key: value | [values] }  shown only while another option has that value
+ *              internal: true                   never shown (the feature manages it)
  *
  * Feature module (default export, every member optional):
  *   start(scope, ctx)        once, when the feature turns on (may be async)
@@ -30,16 +35,10 @@
  */
 import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { Health } from "chrome://fmk/content/health.sys.mjs";
+import { setDefaultPref, readPref, writePref } from "chrome://fmk/content/prefs.sys.mjs";
+import { Settings, resetItem } from "chrome://fmk/content/settings.sys.mjs";
 
-const defaults = Services.prefs.getDefaultBranch("");
-
-export function setDefaultPref(name, type, value) {
-  try {
-    if (type === "bool") defaults.setBoolPref(name, !!value);
-    else if (type === "int") defaults.setIntPref(name, value | 0);
-    else defaults.setStringPref(name, type === "json" ? JSON.stringify(value) : String(value));
-  } catch (e) { console.error("[fmk] default pref", name, e); }
-}
+export { setDefaultPref };
 
 export function loadSheet(win, url, tag = "fmk") {
   const u = win.windowUtils;
@@ -59,6 +58,13 @@ export function browserWindows() {
  * @param {string} kit.base         e.g. "chrome://vivaldifox/content/"
  * @param {string} kit.dir          feature folder under base, e.g. "features"
  * @param {object[]} kit.defs       feature definitions (see above)
+ * @param {string} [kit.title]      name in Firefox Settings (default: tag)
+ * @param {string} [kit.icon]       icon there: a chrome:// SVG using context-fill
+ * @param {object[]} [kit.extraGroups]  more groups for the Settings pane (settings/controls.sys.mjs)
+ * @param {object} [kit.forms]      list forms used by the options (settings/forms.sys.mjs)
+ * @param {Function} [kit.commands] (win) => [{ id, label }] for options that pick a command
+ * @param {Function} [kit.comboOf]  (keydown event) => shortcut name, for options that are shortcuts
+ * @param {Function} [kit.normalizeCombo] (typed shortcut) => shortcut name
  * @param {string} [kit.menuLabel]  Tools menu item label ("" = no item)
  * @param {string} [kit.menuId]
  * @param {string} [kit.widgetClass] class on the kit's toolbar widgets (default <tag>-widget)
@@ -72,7 +78,10 @@ export function browserWindows() {
 export function createKit(kit) {
   const { tag, prefRoot: PREF, base: BASE, dir, defs } = kit;
   const MASTER = PREF + "enabled";
+  /** The kit's own page: used when Firefox Settings can't show the pane. */
   const optionsURL = BASE + "options/options.html";
+  const title = kit.title || tag;
+  const paneId = tag.toLowerCase().replace(/[^a-z0-9]/g, "");
   /** id -> { def, scope, wins: Map<win, Scope>, error, running, ready, mod, ctx } */
   const state = new Map();
   const widgetClass = kit.widgetClass || `${tag}-widget`;
@@ -81,26 +90,11 @@ export function createKit(kit) {
   function readOpt(def, key) {
     const o = def.options?.[key];
     if (!o) throw new Error(`${def.id}: unknown option ${key}`);
-    const name = `${PREF}${def.id}.${key}`;
-    try {
-      if (o.type === "bool") return Services.prefs.getBoolPref(name);
-      if (o.type === "int") return Services.prefs.getIntPref(name);
-      const s = Services.prefs.getStringPref(name);
-      if (o.type === "json") return JSON.parse(s);
-      // An enum value typed wrongly into about:config falls back to the default.
-      return o.type === "enum" && !o.values.includes(s) ? o.default : s;
-    } catch {
-      // Corrupt user value (e.g. invalid JSON typed into about:config).
-      return o.default;
-    }
+    return readPref(`${PREF}${def.id}.${key}`, o);
   }
 
   function writeOpt(def, key, value) {
-    const o = def.options[key];
-    const name = `${PREF}${def.id}.${key}`;
-    if (o.type === "bool") Services.prefs.setBoolPref(name, !!value);
-    else if (o.type === "int") Services.prefs.setIntPref(name, value | 0);
-    else Services.prefs.setStringPref(name, o.type === "json" ? JSON.stringify(value) : String(value));
+    writePref(`${PREF}${def.id}.${key}`, def.options[key], value);
   }
 
   function makeCtx(st) {
@@ -249,9 +243,54 @@ export function createKit(kit) {
     setOpt: (id, key, v) => writeOpt(state.get(id).def, key, v),
     isRunning: id => !!state.get(id)?.running,
     openOptions(win) {
-      win.switchToTabHavingURI(optionsURL, true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
+      Settings.open(win, paneId);
     },
   };
+
+  /** The kit's Settings pane: a master switch, one group per category, extras, reset. */
+  function settingsGroups() {
+    const kitOff = () => !Services.prefs.getBoolPref(MASTER, true);
+    const shown = [];
+    const optionItem = (def, key, o) => {
+      const enabled = `${PREF}${def.id}.enabled`;
+      const conditions = Object.entries(o.when || {});
+      const pref = `${PREF}${def.id}.${key}`;
+      shown.push(pref);
+      return {
+        ...o, pref, label: o.label || key,
+        watch: [enabled, ...conditions.map(([k]) => `${PREF}${def.id}.${k}`)],
+        visible: () => Services.prefs.getBoolPref(enabled, false) && conditions.every(([k, v]) => [v].flat().includes(readOpt(def, k))),
+      };
+    };
+    const categories = new Map();
+    for (const def of defs) {
+      const cat = def.cat || "Features";
+      if (!categories.has(cat)) categories.set(cat, { id: `cat-${categories.size}`, label: cat, items: [] });
+      categories.get(cat).items.push({
+        type: "bool", toggle: true, default: false, pref: `${PREF}${def.id}.enabled`,
+        label: def.title || def.id, description: def.desc, watch: [MASTER], disabled: kitOff,
+        error: () => state.get(def.id).error && `This feature was switched off for this session after an error: ${state.get(def.id).error.split("\n")[0]}`,
+        items: Object.entries(def.options || {}).filter(([, o]) => !o.internal).map(([key, o]) => optionItem(def, key, o)),
+      });
+    }
+    const extra = kit.extraGroups || [];
+    for (const g of extra) shown.push(...g.items.map(i => i.pref).filter(Boolean));
+    return [
+      { id: "master", items: [{ type: "bool", toggle: true, default: true, pref: MASTER, label: `Use ${title}`, description: "Changes apply right away." }] },
+      ...categories.values(),
+      ...extra,
+      {
+        id: "reset", label: "Reset", items: [
+          {
+            action: "all-off", label: "Turn off every feature", description: "Your options are kept for when you turn a feature back on.", button: "Turn off…",
+            confirm: { title: `Turn off every ${title} feature?`, text: "You can turn them back on one by one." },
+            run: () => { for (const def of defs) Services.prefs.clearUserPref(`${PREF}${def.id}.enabled`); },
+          },
+          resetItem(title, shown, "Features that are on stay on."),
+        ],
+      },
+    ];
+  }
 
   function addToolsMenuItem(win) {
     const doc = win.document;
@@ -314,6 +353,10 @@ export function createKit(kit) {
     try { onWindow(win); } catch (e) { Health.report(tag, e); }
   };
   Health.kits.set(tag, api);
+  Settings.register({
+    id: paneId, title, icon: kit.icon, prefRoot: PREF, groups: settingsGroups, fallbackURL: optionsURL,
+    forms: kit.forms, commands: kit.commands, comboOf: kit.comboOf, normalizeCombo: kit.normalizeCombo,
+  });
   Services.obs.addObserver({ observe: ready }, "browser-delayed-startup-finished");
   // Imported late (by hand, or after the first window): windows already exist.
   for (const win of browserWindows()) ready(win);

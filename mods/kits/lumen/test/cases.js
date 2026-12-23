@@ -386,4 +386,19 @@ check("focus-session: sites option is multiline", Lumen.MODULES.find(m => m.id =
   Services.prefs.setBoolPref("lumen.auto-archive.enabled", false);
 }
 
+// Settings: the kit's pane in Firefox Settings lists every module and starts one live.
+{
+  Lumen.openOptions(window);
+  const pane = () => [...(gBrowser.selectedBrowser.contentDocument?.querySelectorAll("setting-pane") || [])].find(p => p.name === "paneLumen" && p.checkVisibility());
+  const toggles = () => [...(pane()?.querySelectorAll("moz-toggle") || [])];
+  const listed = await until(() => Lumen.status().every(s => toggles().some(t => t.id.includes(`-lumen-${s.id}-enabled-`))), 10000);
+  check("settings: pane lists every module", listed, gBrowser.currentURI.spec);
+  Services.prefs.setBoolPref("lumen.now-playing.enabled", false);
+  await sleep(300);
+  toggles().find(t => t.id.includes("-lumen-now-playing-enabled-"))?.click();
+  check("settings: a switch starts its module", await until(() => Lumen.status().find(s => s.id === "now-playing").running));
+  Services.prefs.clearUserPref("lumen.now-playing.enabled");
+  gBrowser.removeCurrentTab();
+}
+
 resolve(results.join("\n"));

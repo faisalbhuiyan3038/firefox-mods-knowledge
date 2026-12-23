@@ -10,7 +10,7 @@ import { pref, setPref, DEFAULTS } from "chrome://pipplus/content/core/prefs.sys
 
 const ACCENTS = ["#8b7cff", "#3fb6ff", "#2ed3a0", "#ffb020", "#ff5c7a", "#ffffff"];
 const SUB_COLORS = ["#ffffff", "#ffe45c", "#7df9ff", "#b8ff7a"];
-const FONTS = [
+export const FONTS = [
   ["system-ui", "System"],
   ["Georgia, serif", "Serif"],
   ["'Segoe UI Rounded', 'Arial Rounded MT Bold', system-ui", "Rounded"],

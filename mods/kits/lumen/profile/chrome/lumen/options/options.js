@@ -16,6 +16,7 @@ const el = (tag, props = {}, kids = []) => {
 };
 
 function control(def, key, o) {
+  const label = o.label + (o.unit ? ` (${o.unit})` : "");
   const name = `${PREF}${def.id}.${key}`, id = `opt-${def.id}-${key}`, val = Lumen.opt(def.id, key);
   let input;
   if (o.type === "bool") {
@@ -38,12 +39,12 @@ function control(def, key, o) {
     input = el("textarea", { id, rows: "8", spellcheck: "false" });
     input.value = val;
     input.addEventListener("change", () => P.setStringPref(name, input.value));
-    return el("label", { class: "opt wide", for: id }, [el("span", { text: o.label }), input, o.hint ? el("small", { text: o.hint }) : null]);
+    return el("label", { class: "opt wide", for: id }, [el("span", { text: o.label }), input, o.description ? el("small", { text: o.description }) : null]);
   } else {
     input = el("input", { type: "text", id, value: val });
     input.addEventListener("change", () => P.setStringPref(name, input.value));
   }
-  return el("label", { class: "opt", for: id }, [el("span", { text: o.label }), input]);
+  return el("label", { class: "opt", for: id }, [el("span", { text: label }), input]);
 }
 
 function render() {

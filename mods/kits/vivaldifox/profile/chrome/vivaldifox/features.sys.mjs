@@ -12,6 +12,9 @@
  *   options  per-feature settings -> vivaldifox.<id>.<key>
  *            type: bool | int | string | enum | json ; `live: true` means the
  *            feature reads the option on demand and need not be restarted.
+ *            label, description, form, valueLabels, min, max, unit, when, internal:
+ *            how Firefox Settings shows it (loader/fmk/settings/controls.sys.mjs,
+ *            and core/settingsForms.sys.mjs for the forms "chains" and "webPanels").
  */
 export const FEATURES = [
   // ───────────────────────────── Tabs ─────────────────────────────
@@ -40,7 +43,7 @@ export const FEATURES = [
     id: "tabs.trash", cat: "Tabs", title: "Closed-tabs trash can",
     desc: "Toolbar button listing recently closed tabs and windows.",
     module: true,
-    options: { maxItems: { type: "int", default: 25, label: "Maximum tabs listed", live: true } },
+    options: { maxItems: { type: "int", default: 25, label: "Tabs to keep", min: 1, max: 500, live: true } },
   },
   {
     id: "tabs.clickBehaviors", cat: "Tabs", title: "Tab click and wheel behaviours",
@@ -68,13 +71,13 @@ export const FEATURES = [
     desc: "Close-button placement, unread indicator, minimum tab width, and an Arc-style look for vertical tabs.",
     module: true, css: true,
     options: {
-      closeButton: { type: "enum", values: ["default", "hover", "left", "hidden"], default: "hover", label: "Close button" },
+      closeButton: { type: "enum", values: ["default", "hover", "left", "hidden"], default: "hover", label: "Close button", valueLabels: { default: "Firefox default", hover: "Show on hover", left: "On the left", hidden: "Never show" } },
       unreadIndicator: { type: "bool", default: true, label: "Mark unread background tabs" },
       activeBold: { type: "bool", default: false, label: "Bold title on the active tab" },
-      minWidth: { type: "int", default: 0, label: "Minimum tab width in px (0 = Firefox default)" },
-      verticalStyle: { type: "enum", values: ["arc", "compact", "default"], default: "arc", label: "Vertical tabs style (arc = roomy rounded rows, compact = denser rows, default = Firefox's own)" },
-      floatingPage: { type: "bool", default: true, label: "With vertical tabs: show the page as a rounded card inset from the window edge" },
-      favoritesGrid: { type: "bool", default: true, label: "With vertical tabs: show pinned tabs as a grid of large tiles" },
+      minWidth: { type: "int", default: 0, label: "Minimum tab width", unit: "px", min: 0, max: 1000, description: "0 uses Firefox’s own width." },
+      verticalStyle: { type: "enum", values: ["arc", "compact", "default"], default: "arc", label: "Vertical tabs style", valueLabels: { arc: "Roomy, rounded", compact: "Compact", default: "Firefox default" } },
+      floatingPage: { type: "bool", default: true, label: "Show the page as a rounded card", description: "Only with vertical tabs." },
+      favoritesGrid: { type: "bool", default: true, label: "Show pinned tabs as large tiles", description: "Only with vertical tabs." },
     },
   },
   {
@@ -88,11 +91,11 @@ export const FEATURES = [
     desc: "Arc-style auto-hide for Firefox's vertical tabs: the sidebar slides in from the window edge as a floating card (or keeps a strip of icons and expands over the page on hover). Ctrl+Alt+S or the sidebar button pins / unpins it. Replaces Firefox's own expand-on-hover while on.",
     module: true,
     options: {
-      mode: { type: "enum", values: ["hidden", "strip"], default: "hidden", label: "When unpinned (hidden = fully hidden, strip = icons stay visible)", live: true },
-      pinned: { type: "bool", default: false, label: "Pinned (always shown)", live: true },
-      key: { type: "string", default: "Ctrl+Alt+S", label: "Pin / unpin shortcut" },
-      revealDelay: { type: "int", default: -1, label: "Reveal delay in ms (-1 = automatic: 0 for hidden, 120 for strip)", live: true },
-      hideDelay: { type: "int", default: 300, label: "Hide delay after the pointer leaves, in ms", live: true },
+      mode: { type: "enum", values: ["hidden", "strip"], default: "hidden", label: "When not pinned", valueLabels: { hidden: "Hide completely", strip: "Keep icons visible" }, live: true },
+      pinned: { type: "bool", default: false, label: "Pin the sidebar so it always shows", live: true },
+      key: { type: "string", default: "Ctrl+Alt+S", label: "Shortcut to pin or unpin", form: "shortcut" },
+      revealDelay: { type: "int", default: -1, label: "Wait before showing", unit: "ms", min: -1, max: 10000, description: "-1 chooses a delay that suits the mode.", live: true },
+      hideDelay: { type: "int", default: 300, label: "Wait before hiding", unit: "ms", min: 0, max: 10000, live: true },
       peekOnSwitch: { type: "bool", default: true, label: "Briefly show the sidebar when switching tabs with the keyboard", live: true },
     },
   },
@@ -109,8 +112,8 @@ export const FEATURES = [
       wheelSwitch: { type: "bool", default: true, label: "Scroll over the workspace button to switch workspaces", live: true },
       swipeSwitch: { type: "bool", default: true, label: "Horizontal scroll (touchpad swipe) over vertical tabs switches workspaces", live: true },
       titleName: { type: "bool", default: true, label: "Show the workspace name in the window title" },
-      lastKey: { type: "string", default: "Alt+`", label: "Shortcut to the last workspace (empty = none)" },
-      sleepAfterHours: { type: "int", default: 4, label: "Unload the tabs of workspaces not opened for this many hours (0 = never)", live: true },
+      lastKey: { type: "string", default: "Alt+`", label: "Shortcut to the last workspace", form: "shortcut" },
+      sleepAfterHours: { type: "int", default: 4, label: "Unload tabs of unused workspaces after", unit: "hours", min: 0, max: 8760, description: "0 never unloads them.", live: true },
     },
   },
   {
@@ -118,8 +121,8 @@ export const FEATURES = [
     desc: "With vertical tabs, a tab opened from another tab is indented under it. Hover a parent and click its arrow to collapse the branch. Survives restarts.",
     module: true, css: true,
     options: {
-      indent: { type: "int", default: 14, label: "Indent per level in px" },
-      maxDepth: { type: "int", default: 6, label: "Deepest level shown (deeper tabs stay at this level)", live: true },
+      indent: { type: "int", default: 14, label: "Indent per level", unit: "px", min: 0, max: 100 },
+      maxDepth: { type: "int", default: 6, label: "Deepest level shown", min: 1, max: 50, description: "Deeper tabs stay at this level.", live: true },
     },
   },
   {
@@ -167,7 +170,7 @@ export const FEATURES = [
     id: "nav.addressTitle", cat: "Navigation", title: "Domain and title in the address bar",
     desc: "While you aren't editing it, the address bar shows the site's domain as a button (click: go to the front page) and the page title in the middle. Click anywhere else in it for the full address.",
     module: true, css: true,
-    options: { showTitle: { type: "bool", default: true, label: "Show the page title (off: the domain button alone)" } },
+    options: { showTitle: { type: "bool", default: true, label: "Show the page title", description: "When off, only the domain is shown." } },
   },
   {
     id: "nav.qr", cat: "Navigation", title: "QR code for the current page",
@@ -179,10 +182,10 @@ export const FEATURES = [
     desc: "Paints page-load progress behind the address text, or as a thin line under it.",
     module: true, css: true,
     options: {
-      style: { type: "enum", values: ["fill", "line"], default: "fill", label: "Style (fill behind the text, or a line at the bottom of the field)" },
-      color: { type: "enum", values: ["accent", "custom", "rainbow", "page"], default: "accent", label: "Colour (accent = system accent, page = the page's theme colour or favicon)" },
-      customColor: { type: "string", default: "#3b82f6", label: "Custom colour (any CSS colour)" },
-      opacity: { type: "int", default: 35, label: "Fill opacity (10-100 %)" },
+      style: { type: "enum", values: ["fill", "line"], default: "fill", label: "Style", valueLabels: { fill: "Fill behind the text", line: "Line at the bottom" } },
+      color: { type: "enum", values: ["accent", "custom", "rainbow", "page"], default: "accent", label: "Colour", valueLabels: { accent: "System accent", page: "From the page" } },
+      customColor: { type: "string", default: "#3b82f6", label: "Custom colour", form: "color", when: { color: "custom" } },
+      opacity: { type: "int", default: 35, label: "Fill opacity", unit: "%", min: 10, max: 100 },
     },
   },
   {
@@ -221,8 +224,8 @@ export const FEATURES = [
     desc: "Capture the full page or visible area to a file or the clipboard; area selection via Firefox Screenshots.",
     module: true,
     options: {
-      format: { type: "enum", values: ["png", "jpg"], default: "png", label: "File format", live: true },
-      folder: { type: "string", default: "", label: "Save folder (empty = Downloads)", live: true },
+      format: { type: "enum", values: ["png", "jpg"], default: "png", label: "File format", valueLabels: { png: "PNG", jpg: "JPG" }, live: true },
+      folder: { type: "string", default: "", label: "Save folder", form: "folder", placeholder: "Downloads", live: true },
     },
   },
   {
@@ -230,8 +233,8 @@ export const FEATURES = [
     desc: "Toolbar button to disable or restore all extensions, a chosen group, or any single one. Applies to the whole browser.",
     module: true,
     options: {
-      selected: { type: "json", default: [], label: "Selected extensions (add-on ids; easier to pick from the button's menu)", live: true },
-      paused: { type: "json", default: [], label: "Extensions the button has turned off (managed automatically)", live: true },
+      selected: { type: "json", default: [], label: "Extensions the button controls", form: "extensions", live: true },
+      paused: { type: "json", default: [], label: "Extensions the button has turned off", internal: true, live: true },
     },
   },
   {
@@ -283,7 +286,7 @@ export const FEATURES = [
     module: true, css: true,
     options: {
       map: {
-        type: "json", label: "Gesture map (stroke of U/D/L/R -> command id)",
+        type: "json", label: "Gestures", form: "gestures",
         default: { L: "back", R: "forward", D: "newTab", DR: "closeTab", UL: "reopenTab", UD: "reload", DU: "scrollTop", U: "scrollTop", RD: "scrollBottom", RL: "prevTab", LR: "nextTab", UR: "fullscreen" },
       },
       trail: { type: "bool", default: true, label: "Draw the gesture trail" },
@@ -294,8 +297,8 @@ export const FEATURES = [
     desc: "Hold the right button and click left to go back; hold left and click right to go forward.",
     module: true,
     options: {
-      rightThenLeft: { type: "string", default: "back", label: "Command for right-hold + left-click", live: true },
-      leftThenRight: { type: "string", default: "forward", label: "Command for left-hold + right-click", live: true },
+      rightThenLeft: { type: "string", default: "back", label: "Hold right, click left", form: "command", live: true },
+      leftThenRight: { type: "string", default: "forward", label: "Hold left, click right", form: "command", live: true },
     },
   },
   {
@@ -303,21 +306,21 @@ export const FEATURES = [
     desc: "Keyboard palette (F2) to search commands, open tabs, bookmarks and history.",
     module: true, css: true,
     options: {
-      key: { type: "string", default: "F2", label: "Shortcut" },
-      maxResults: { type: "int", default: 12, label: "Maximum command/tab results", live: true },
+      key: { type: "string", default: "F2", label: "Shortcut", form: "shortcut" },
+      maxResults: { type: "int", default: 12, label: "Results to show", min: 1, max: 100, live: true },
     },
   },
   {
     id: "input.shortcuts", cat: "Input", title: "Custom keyboard shortcuts",
     desc: "Bind any key combination to any command. Map a combination to \"none\" to disable it.",
     module: true,
-    options: { map: { type: "json", default: { "Alt+P": "vfx.options" }, label: "Shortcut map (\"Ctrl+Shift+Y\" -> command id)" } },
+    options: { map: { type: "json", default: { "Alt+P": "vfx.options" }, label: "Your shortcuts", form: "shortcuts" } },
   },
   {
     id: "input.singleKey", cat: "Input", title: "Single-key shortcuts",
     desc: "One-key shortcuts that are active only when you are not typing in a text field.",
     module: true,
-    options: { map: { type: "json", default: { 1: "prevTab", 2: "nextTab", Z: "back", X: "forward" }, label: "Key map (key -> command id)" } },
+    options: { map: { type: "json", default: { 1: "prevTab", 2: "nextTab", Z: "back", X: "forward" }, label: "Your keys", form: "keys" } },
   },
   {
     id: "input.chains", cat: "Input", title: "Command chains",
@@ -325,7 +328,7 @@ export const FEATURES = [
     module: true,
     options: {
       chains: {
-        type: "json", label: "Chains: [{ id, label, steps: [commandId | {wait: ms} | {open: url}] }]",
+        type: "json", label: "Your chains", form: "chains",
         default: [{ id: "example", label: "Example: new tab, then focus the address bar", steps: ["newTab", { wait: 200 }, "focusUrlbar"] }],
       },
     },
@@ -361,7 +364,7 @@ export const FEATURES = [
     id: "panels.web", cat: "Panels", title: "Web Panels",
     desc: "Pin websites in the side panel (mobile layout by default). Right-click a panel icon to remove it.",
     module: true, css: true,
-    options: { sites: { type: "json", default: [{ url: "https://en.m.wikipedia.org/", title: "Wikipedia", mobile: true }], label: "Sites: [{ url, title?, mobile? }]" } },
+    options: { sites: { type: "json", default: [{ url: "https://en.m.wikipedia.org/", title: "Wikipedia", mobile: true }], label: "Your web panels", form: "webPanels" } },
   },
   {
     id: "panels.floating", cat: "Panels", title: "Floating panel",
@@ -376,11 +379,11 @@ export const FEATURES = [
     module: true,
     options: {
       setHome: { type: "bool", default: true, label: "Also use it as the home page" },
-      columns: { type: "int", default: 5, label: "Speed Dial columns", live: true },
+      columns: { type: "int", default: 5, label: "Speed Dial columns", min: 1, max: 20, live: true },
       thumbnails: { type: "bool", default: true, label: "Show page thumbnails on tiles", live: true },
-      background: { type: "string", default: "", label: "Background image (URL or file path)", live: true },
-      backgroundDim: { type: "int", default: 35, label: "Background dimming (0-90 %)", live: true },
-      historyItems: { type: "int", default: 150, label: "History entries shown", live: true },
+      background: { type: "string", default: "", label: "Background image", form: "image", live: true },
+      backgroundDim: { type: "int", default: 35, label: "Background dimming", unit: "%", min: 0, max: 90, live: true },
+      historyItems: { type: "int", default: 150, label: "History entries shown", min: 0, max: 5000, live: true },
     },
   },
 
@@ -392,7 +395,7 @@ export const FEATURES = [
     options: {
       themeColor: { type: "bool", default: true, label: "Use the page's theme-color when it has one" },
       favicon: { type: "bool", default: true, label: "Fall back to the favicon's dominant colour" },
-      strength: { type: "int", default: 85, label: "Colour strength (10-100 %)" },
+      strength: { type: "int", default: 85, label: "Colour strength", unit: "%", min: 10, max: 100 },
     },
   },
   {
@@ -400,33 +403,33 @@ export const FEATURES = [
     desc: "Switch between a light and a dark Firefox theme at set times of day.",
     module: true,
     options: {
-      lightTheme: { type: "string", default: "firefox-compact-light@mozilla.org", label: "Light theme (add-on id)" },
-      darkTheme: { type: "string", default: "firefox-compact-dark@mozilla.org", label: "Dark theme (add-on id)" },
-      lightStart: { type: "string", default: "07:00", label: "Light theme from (HH:MM)" },
-      darkStart: { type: "string", default: "19:00", label: "Dark theme from (HH:MM)" },
+      lightTheme: { type: "string", default: "firefox-compact-light@mozilla.org", label: "Light theme", form: "theme" },
+      darkTheme: { type: "string", default: "firefox-compact-dark@mozilla.org", label: "Dark theme", form: "theme" },
+      lightStart: { type: "string", default: "07:00", label: "Light theme starts at", form: "time" },
+      darkStart: { type: "string", default: "19:00", label: "Dark theme starts at", form: "time" },
     },
   },
   {
     id: "look.rounding", cat: "Look & feel", title: "Corner rounding",
     desc: "One corner radius for tabs, the address field, buttons and popups.",
     module: true, css: true,
-    options: { radius: { type: "int", default: 10, label: "Radius in px (0-24)" } },
+    options: { radius: { type: "int", default: 10, label: "Radius", unit: "px", min: 0, max: 24 } },
   },
   {
     id: "look.uiZoom", cat: "Look & feel", title: "User interface zoom",
     desc: "Scale the browser interface without scaling web pages.",
     module: true,
-    options: { percent: { type: "int", default: 110, label: "Interface zoom in % (50-200)" } },
+    options: { percent: { type: "int", default: 110, label: "Interface zoom", unit: "%", min: 50, max: 200 } },
   },
   {
     id: "look.background", cat: "Look & feel", title: "Window background image",
     desc: "Show an image behind the tab bar and toolbars.",
     module: true, css: true,
     options: {
-      image: { type: "string", default: "", label: "Image (URL or file path)" },
-      toolbarOpacity: { type: "int", default: 60, label: "Toolbar opacity over the image (0-100 %)" },
-      tabbarOpacity: { type: "int", default: 30, label: "Tab bar / vertical tabs opacity over the image (0-100 %)" },
-      fieldOpacity: { type: "int", default: 85, label: "Address field opacity over the image (0-100 %)" },
+      image: { type: "string", default: "", label: "Image", form: "image" },
+      toolbarOpacity: { type: "int", default: 60, label: "Toolbar opacity", unit: "%", min: 0, max: 100 },
+      tabbarOpacity: { type: "int", default: 30, label: "Tab bar and vertical tabs opacity", unit: "%", min: 0, max: 100 },
+      fieldOpacity: { type: "int", default: 85, label: "Address field opacity", unit: "%", min: 0, max: 100 },
     },
   },
   {
@@ -434,7 +437,7 @@ export const FEATURES = [
     desc: "Shortcut and command to hide all toolbars, optionally revealing them on hover at the top edge.",
     module: true, css: true,
     options: {
-      key: { type: "string", default: "Ctrl+F11", label: "Shortcut" },
+      key: { type: "string", default: "Ctrl+F11", label: "Shortcut", form: "shortcut" },
       revealOnHover: { type: "bool", default: true, label: "Reveal toolbars when the pointer is at the top edge" },
       startHidden: { type: "bool", default: false, label: "Start with the interface hidden" },
     },

@@ -14,9 +14,9 @@ const text = () => note()?.messageText?.textContent || note()?.label || "";
 const press = async label => {
   const n = await waitFor(() => {
     const cur = note();
-    return cur && [...cur.buttonContainer.querySelectorAll("button")].some(b => b.label === label) && cur;
+    return cur && [...cur.buttonContainer.querySelectorAll(".notification-button")].some(b => b.label === label) && cur;
   }, "button " + label);
-  [...n.buttonContainer.querySelectorAll("button")].find(b => b.label === label).click();
+  [...n.buttonContainer.querySelectorAll(".notification-button")].find(b => b.label === label).click();
   await waitFor(() => note() !== n, "next step");
   await sleep(150);
 };
@@ -29,7 +29,7 @@ const runFinder = async () => {
   for (let i = 0; i < 8; i++) {
     await waitFor(() => note(), "finder question");
     await sleep(500);
-    const labels = [...note().buttonContainer.querySelectorAll("button")].map(b => b.label);
+    const labels = [...note().buttonContainer.querySelectorAll(".notification-button")].map(b => b.label);
     if (!labels.includes("Works Now")) return labels;
     await press((await blockedNow()) === null ? "Works Now" : "Still Broken");
   }

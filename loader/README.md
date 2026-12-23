@@ -115,20 +115,41 @@ export const MyKit = createKit({
   base: "chrome://mykit/content/",
   dir: "features",                    // features/<id>/main.sys.mjs and style.css
   defs: [{ id: "hello", module: true, css: true, options: { name: { type: "string", default: "world" } } }],
-  menuLabel: "MyKit Settings",        // Tools menu item opening options/options.html
+  title: "My Kit",                    // its entry in the sidebar of Firefox Settings
+  icon: "chrome://mykit/content/icon.svg",   // an SVG drawn with context-fill
+  menuLabel: "MyKit Settings",        // Tools menu item that opens the same settings
 });
 ```
 
 `createKit` registers default prefs (nothing is written to `prefs.js`), starts and stops each feature live when its pref changes, attaches features to every browser window, and rolls back a feature that throws without affecting the others. A feature module's default export may have `start(scope, ctx)` and `window(win, scope, ctx)`; everything registered on `scope` is undone when the feature turns off. [`fmk/kit.sys.mjs`](fmk/kit.sys.mjs) documents every option, and [`fmk/scope.sys.mjs`](fmk/scope.sys.mjs) the `Scope` helpers. VivaldiFox and Lumen are built this way.
+
+### Settings in Firefox
+
+Every kit made with `createKit` gets a pane in Firefox Settings (`about:preferences#<tag>`), with Firefox's own controls: one card per `cat`, one switch per feature, and the feature's options below it while it is on. Settings search finds them. If a Firefox update changes the Settings page so that a pane can't be added, the kit's own `options/options.html` opens instead, so keep one.
+
+The control comes from the option's `type`. These optional fields refine it:
+
+| Field | Meaning |
+|---|---|
+| `label`, `description` | what the setting is called, and a line of small print |
+| `valueLabels` | `{ value: "Words" }` for an `enum` |
+| `min`, `max`, `unit` | for an `int`; a number outside the range is explained and not saved |
+| `check` | for a `string`: `text => "What is wrong"`, or `""` |
+| `when` | `{ otherOption: value }` or `[values]`: show it only then |
+| `internal` | `true`: the feature manages it, never show it |
+| `form` | how to edit it: `color`, `time`, `shortcut`, `command`, `theme`, `image`, `folder`, `cards`, or a list: `sites`, `extensions`, `gestures`, `shortcuts`, `keys` |
+
+A `json` option must have a `form` or be `internal`; nobody should have to type JSON. `shortcut` needs the kit's `comboOf`, `command` needs `commands`, and a kit can add list forms of its own with `forms`. [`fmk/settings/controls.sys.mjs`](fmk/settings/controls.sys.mjs) and [`fmk/settings/forms.sys.mjs`](fmk/settings/forms.sys.mjs) document the details. A kit that doesn't use `createKit` can call `Settings.register` from [`fmk/settings.sys.mjs`](fmk/settings.sys.mjs) itself, as PiP Plus and Halo do.
 
 ## Tests
 
 ```sh
 node mods/kits/vivaldifox/test/fx.mjs setup stable   # once per channel
 node loader/test/run.mjs stable
+node loader/test/run.mjs stable settings             # one suite
 ```
 
-The run installs the loader into a private Firefox copy and checks the header rules, load order, failure isolation, UC_API, every script in `mods/js/`, and the hand-off to fx-autoconfig.
+The run installs the loader into a private Firefox copy and checks the header rules, load order, failure isolation, UC_API, every script in `mods/js/`, the hand-off to fx-autoconfig, and the panes in Firefox Settings: every kind of control and form, keyboard use, a pane that fails, and all four kits side by side.
 
 ## Editing `config.js`
 

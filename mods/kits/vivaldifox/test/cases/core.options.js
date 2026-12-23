@@ -1,6 +1,13 @@
 if (VivaldiFox.status().some(s => s.running)) return "skipped in all-on mode";
+// The pane in Firefox Settings (its controls and forms: loader/test/settings.js).
 VivaldiFox.openOptions(win);
-const t = await waitFor(() => gBrowser.tabs.find(x => x.linkedBrowser.currentURI.spec === VivaldiFox.optionsURL), "options tab");
+const s = await waitFor(() => gBrowser.tabs.find(x => x.linkedBrowser.currentURI.spec === "about:preferences#vivaldifox"), "settings pane tab");
+const pane = await waitFor(() => [...s.linkedBrowser.contentDocument.querySelectorAll("setting-pane")].find(p => p.name === "paneVivaldifox" && p.checkVisibility()), "settings pane");
+await waitFor(() => { const labels = new Set([...pane.querySelectorAll("moz-toggle")].map(t => t.label)); return VivaldiFox.FEATURES.every(f => labels.has(f.title)); }, "every feature in the pane");
+// The kit's own page, used when the pane can't be added.
+const t = await openTab(VivaldiFox.optionsURL);
+// Closed only now: Settings may have taken over the window's only tab.
+gBrowser.removeTab(s, { animate: false });
 const d = () => t.linkedBrowser.contentDocument;
 await waitFor(() => d()?.querySelectorAll(".feature").length === VivaldiFox.FEATURES.length, "every feature listed");
 assert($("#vfx-menu-options"), "Tools menu entry present");

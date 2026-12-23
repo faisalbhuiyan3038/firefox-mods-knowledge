@@ -19,6 +19,8 @@ import { Store } from "./core/store.sys.mjs";
 import { Panels } from "./core/panels.sys.mjs";
 import { captureLayout } from "./core/relocate.sys.mjs";
 import { Fx } from "./core/fx.sys.mjs";
+import { comboOf, normalizeCombo } from "./core/keys.sys.mjs";
+import { SETTINGS_FORMS, PANEL_GROUP } from "./core/settingsForms.sys.mjs";
 
 export const BASE = "chrome://vivaldifox/content/";
 export const PREF = "vivaldifox.";
@@ -36,6 +38,12 @@ function boot() {
     base: BASE,
     dir: "features",
     defs: FEATURES,
+    title: "VivaldiFox",
+    icon: BASE + "icons/settings.svg",
+    comboOf, normalizeCombo,
+    commands: win => Commands.list(win),
+    forms: SETTINGS_FORMS,
+    extraGroups: [PANEL_GROUP],
     menuLabel: "VivaldiFox Settings",
     menuId: "vfx-menu-options",
     widgetClass: "vfx-widget",

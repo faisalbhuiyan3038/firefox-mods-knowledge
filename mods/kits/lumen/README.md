@@ -6,7 +6,7 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
-| **Tested on** | Firefox 161.0, Windows 11 (all 44 regression checks, headless); earlier Firefox 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
+| **Tested on** | Firefox 162.0, Windows 11 (all 46 regression checks, headless); earlier Firefox 161.0, 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
@@ -19,7 +19,7 @@ What you get:
 - **A new look, or none.** Two complete themes, Islands and Prism, for tabs on top or vertical tabs on either side. Or skip the theme and take only the features.
 - **19 modules, all optional.** Each has its own switch, none needs another, and all are off after installation.
 - **No restarts.** Toggling a module or changing an option takes effect immediately. Switching a module off removes everything it added.
-- **One broken module doesn't break the rest.** A module that fails on a future Firefox is switched off and reported in the settings page, while the rest carry on.
+- **One broken module doesn't break the rest.** A module that fails on a future Firefox is switched off and reported in its settings, while the rest carry on.
 - **Built to last.** The theme overrides Firefox's design tokens and uses ids and attributes that are identical in 160 and 163. Nothing in Firefox is patched, except one method of its content-script code while Extensions on extension pages is on; everything else listens to events Firefox already fires.
 
 The goal is a Firefox whose new parts look and behave like one browser, on the day you install them and after the next update.
@@ -44,7 +44,7 @@ install/install.sh --firefox /usr/lib/firefox --profile ~/.mozilla/firefox/xxxx.
 
 Run elevated (or with `sudo`) if Firefox lives in a protected folder. If VivaldiFox or PiP Plus is installed already, the loader is shared and only refreshed.
 
-Then open **Tools → Lumen Settings** (press Alt to show the menu bar), or `chrome://lumen/content/options/options.html`.
+Then open Firefox's **Settings** and click **Lumen** near the bottom of the sidebar. **Tools → Lumen Settings** (press Alt to show the menu bar) opens the same place. Shortcuts are recorded by pressing them, and sites and extensions are added from a list.
 
 To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.sh --profile <path> --uninstall`.
 
@@ -92,7 +92,7 @@ profile/chrome/lumen/
   modules.sys.mjs     the registry: one entry per module, its options and native prefs
   core/               ui helpers (toasts, keys, store, content bridge), core.css
   modules/<id>/       main.sys.mjs, style.css, content.js (frame script), child.sys.mjs (process actor) as needed
-  options/            the settings page
+  options/            the kit's own settings page, used when Firefox Settings can't show the pane
   fonts/, icons/      Geist, Geist Mono, Manrope (OFL); toolbar icons
 ```
 
@@ -113,7 +113,11 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 - `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
 - `node mods/kits/lumen/test/run.mjs stable|nightly` runs the regression cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, minimizing to its pill and auto-opening from a pinned tab, Lazy media leaving off-page captcha frames alone, the bookmarks-bar spacing, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
 - Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
-- Latest run: all 44 checks pass on Firefox 161.0, headless (`MOZ_HEADLESS=1`), and the unit tests pass.
+- Latest run: all 46 checks pass on Firefox 162.0, headless (`MOZ_HEADLESS=1`), and the unit tests pass.
+
+## Changes
+
+- **2026-12-23:** Lumen's settings moved into Firefox Settings, with Firefox's own controls. Your existing settings stay as they are.
 
 ## Credits and licences
 

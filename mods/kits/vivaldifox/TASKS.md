@@ -14,7 +14,7 @@ Legend: `[x]` done and tested in real Firefox · `[!]` done, with a limitation r
 - [x] Scope-based teardown, failure isolation, live toggling, async feature start
 - [x] Shared infrastructure: command registry, key engine, pointer helpers, JSON store, panel host, toolbar relocation, module resolver
 - [x] Content bridge (frame scripts; runtime JSWindowActors are refused by Firefox 159)
-- [x] Settings page (`chrome://vivaldifox/content/options/options.html`, Tools menu entry)
+- [x] Settings: a pane in Firefox Settings (`about:preferences#vivaldifox`, Tools menu entry), with the kit's own page (`chrome://vivaldifox/content/options/options.html`) as the fallback
 - [x] CSS-only fallback (`fallback/userChrome.css`, `fallback/user.js`)
 - [x] Installers: `install.ps1`, `install.sh`; merge with an existing autoconfig loader; uninstall
 - [x] README

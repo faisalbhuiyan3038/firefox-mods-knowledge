@@ -13,6 +13,7 @@
  */
 import { createKit } from "chrome://fmk/content/kit.sys.mjs";
 import { MODULES } from "./modules.sys.mjs";
+import { comboOf, normalizeCombo } from "./core/ui.sys.mjs";
 
 export const BASE = "chrome://lumen/content/";
 export const PREF = "lumen.";
@@ -29,6 +30,9 @@ try {
     base: BASE,
     dir: "modules",
     defs: MODULES,
+    title: "Lumen",
+    icon: BASE + "icons/lumen.svg",
+    comboOf, normalizeCombo,
     menuLabel: "Lumen Settings",
     sheets: ["core/core.css"],
     // CSS keys off <html lumen-<id>="on"> while a module runs.

@@ -1596,14 +1596,35 @@ const prefObserver = {
   },
 };
 
-/* -------------------------------------------------------- settings page */
+/* -------------------------------------------------------- settings page
+ * A pane in Firefox Settings when the shared loader is there, else the kit's
+ * own page. */
+
+let Settings = null;
+
+function addSettingsPane() {
+  // Run by fx-autoconfig, this script has no chrome://fmk/ to build a pane with.
+  if (!hasChrome("chrome://fmk/content/settings.sys.mjs") || !hasChrome("chrome://halo/content/js/pane.sys.mjs")) return;
+  try {
+    Settings = ChromeUtils.importESModule("chrome://halo/content/js/pane.sys.mjs").registerPane(Halo, "chrome://halo/content/icon.svg");
+  } catch (e) {
+    report("settings pane", e);
+  }
+}
+
+function hasChrome(url) {
+  try {
+    return !!Cc["@mozilla.org/chrome/chrome-registry;1"].getService(Ci.nsIChromeRegistry).convertChromeURL(Services.io.newURI(url));
+  } catch (e) {
+    return false;
+  }
+}
 
 function openSettings(win) {
   win = win?.gBrowser ? win : Services.wm.getMostRecentWindow("navigator:browser");
   if (!win) return;
-  win.switchToTabHavingURI(SETTINGS_URL, true, {
-    triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal(),
-  });
+  if (Settings) Settings.open(win, "halo");
+  else win.switchToTabHavingURI(SETTINGS_URL, true, { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() });
   win.focus();
 }
 
@@ -1637,8 +1658,6 @@ function init() {
   scanExisting();
 }
 
-init();
-
 export const Halo = {
   version: "1.3.0",
   PREFIX,
@@ -1654,3 +1673,6 @@ export const Halo = {
   openSettings,
   rescan: scanExisting,
 };
+
+init();
+addSettingsPane();

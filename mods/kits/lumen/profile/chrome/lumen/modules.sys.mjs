@@ -8,7 +8,8 @@
  *   module  modules/<id>/main.sys.mjs exists
  *   css     modules/<id>/style.css exists
  *   native  Firefox prefs overridden on the default branch while on
- *   options lumen.<id>.<key>; type bool | int | string | enum; live = read on demand
+ *   options lumen.<id>.<key>; type bool | int | string | enum; live = read on demand;
+ *           label, description, form, valueLabels, min, max, unit: the Settings pane (loader/fmk/settings)
  */
 export const MODULES = [
   // ─────────────────────────── Look ───────────────────────────
@@ -17,14 +18,14 @@ export const MODULES = [
     desc: "Islands or Prism, for any layout: tabs on top, vertical tabs on the left or on the right.",
     module: true, css: true,
     options: {
-      concept: { type: "enum", values: ["islands", "prism"], default: "islands", label: "Concept" },
-      layout: { type: "enum", values: ["top", "left", "right"], default: "top", label: "Tabs" },
-      scheme: { type: "enum", values: ["auto", "dark", "light"], default: "auto", label: "Colour scheme" },
-      accent: { type: "string", default: "#8b7bff", label: "Accent colour" },
-      tint: { type: "enum", values: ["auto", "accent", "site"], default: "auto", label: "Frame tint (auto: Islands accent, Prism site)" },
+      concept: { type: "enum", values: ["islands", "prism"], default: "islands", label: "Style" },
+      layout: { type: "enum", values: ["top", "left", "right"], default: "top", label: "Tab position" },
+      scheme: { type: "enum", values: ["auto", "dark", "light"], default: "auto", label: "Colour scheme", valueLabels: { auto: "Automatic" } },
+      accent: { type: "string", default: "#8b7bff", label: "Accent colour", form: "color" },
+      tint: { type: "enum", values: ["auto", "accent", "site"], default: "auto", label: "Frame colour", description: "Automatic uses the accent colour with Islands and the site’s colour with Prism.", valueLabels: { auto: "Automatic", accent: "Accent", site: "Site" } },
       density: { type: "enum", values: ["compact", "normal", "roomy"], default: "normal", label: "Density" },
-      gap: { type: "int", default: 10, label: "Island gap (px)" },
-      radius: { type: "int", default: 14, label: "Corner radius (px)" },
+      gap: { type: "int", default: 10, label: "Space between islands", unit: "px", min: 0, max: 40 },
+      radius: { type: "int", default: 14, label: "Corner radius", unit: "px", min: 0, max: 40 },
       glass: { type: "bool", default: true, label: "Translucent menus and panels" },
     },
   },
@@ -33,8 +34,8 @@ export const MODULES = [
     desc: "Interface and monospace fonts for the browser and Firefox's own pages. Websites keep theirs.",
     module: true, css: true,
     options: {
-      ui: { type: "enum", values: ["concept", "system", "geist", "instrument-sans", "manrope", "sora", "figtree"], default: "concept", label: "Interface font (concept: follows the theme)" },
-      mono: { type: "enum", values: ["concept", "system", "geist-mono", "ibm-plex-mono", "jetbrains-mono", "dm-mono", "fragment-mono"], default: "concept", label: "Monospace font (URLs, shortcuts)" },
+      ui: { type: "enum", values: ["concept", "system", "geist", "instrument-sans", "manrope", "sora", "figtree"], default: "concept", label: "Interface font", valueLabels: { concept: "Match the theme", system: "System font", "instrument-sans": "Instrument Sans" } },
+      mono: { type: "enum", values: ["concept", "system", "geist-mono", "ibm-plex-mono", "jetbrains-mono", "dm-mono", "fragment-mono"], default: "concept", label: "Monospace font", description: "Used for addresses and shortcuts.", valueLabels: { concept: "Match the theme", system: "System font", "geist-mono": "Geist Mono", "ibm-plex-mono": "IBM Plex Mono", "jetbrains-mono": "JetBrains Mono", "dm-mono": "DM Mono", "fragment-mono": "Fragment Mono" } },
     },
   },
   {
@@ -42,11 +43,11 @@ export const MODULES = [
     desc: "Toolbars, tabs and the sidebar hide; touch an edge, focus the address bar or open a menu and they slide back. Works with every layout.",
     module: true, css: true,
     options: {
-      toolbars: { type: "bool", default: true, label: "Hide the toolbars (and top tabs)" },
-      sidebar: { type: "bool", default: true, label: "Hide vertical tabs / sidebar" },
+      toolbars: { type: "bool", default: true, label: "Hide the toolbars and top tabs" },
+      sidebar: { type: "bool", default: true, label: "Hide the sidebar and vertical tabs" },
       peekOnSwitch: { type: "bool", default: false, label: "Show briefly when switching tabs" },
-      delay: { type: "int", default: 350, label: "Hide delay (ms)" },
-      key: { type: "string", default: "Ctrl+Alt+H", label: "Pin / unpin the interface" },
+      delay: { type: "int", default: 350, label: "Wait before hiding", unit: "ms", min: 0, max: 10000 },
+      key: { type: "string", default: "Ctrl+Alt+H", label: "Shortcut to pin or unpin the interface", form: "shortcut" },
     },
   },
   {
@@ -54,7 +55,7 @@ export const MODULES = [
     desc: "Animated tab switching, opening and closing, menus and panels, and feedback on toolbar actions. Respects reduced motion.",
     module: true, css: true,
     options: {
-      tabSwitch: { type: "enum", values: ["slide", "fade", "none"], default: "slide", label: "Tab switch" },
+      tabSwitch: { type: "enum", values: ["slide", "fade", "none"], default: "slide", label: "When switching tabs" },
       speed: { type: "enum", values: ["fast", "normal", "slow"], default: "normal", label: "Speed" },
     },
   },
@@ -70,10 +71,10 @@ export const MODULES = [
     desc: "Alt-click (or hold the left or middle button on) a link to open it in a floating card. Scroll outside it to shrink it to a pill; Esc closes; the side buttons open it as a tab, here, in the background or in a split view.",
     module: true, css: true,
     options: {
-      modifier: { type: "enum", values: ["alt", "shift", "ctrl+alt"], default: "alt", label: "Modifier" },
-      longPress: { type: "bool", default: true, label: "Hold a link to peek" },
-      longPressButton: { type: "enum", values: ["both", "left", "middle"], default: "both", label: "Button to hold" },
-      autoOpen: { type: "string", multiline: true, default: "pin", label: "Open in peek automatically", hint: "One rule per line: \"pin\" peeks links to other sites from pinned tabs; a site (google.com) peeks links to other sites from its pages. Subdomains are included." },
+      modifier: { type: "enum", values: ["alt", "shift", "ctrl+alt"], default: "alt", label: "Key to hold while clicking", valueLabels: { "ctrl+alt": "Ctrl+Alt" } },
+      longPress: { type: "bool", default: true, label: "Press and hold a link to peek" },
+      longPressButton: { type: "enum", values: ["both", "left", "middle"], default: "both", label: "Mouse button to hold", when: { longPress: true }, valueLabels: { both: "Either" } },
+      autoOpen: { type: "string", multiline: true, default: "pin", label: "Peek automatically from these sites", description: "Links that leave one of these sites open in peek.", form: "sites", token: { value: "pin", label: "Peek links that leave a pinned tab’s site" } },
       scaleBackground: { type: "bool", default: true, label: "Shrink the page behind" },
     },
   },
@@ -81,7 +82,7 @@ export const MODULES = [
     id: "overview", cat: "Tabs", title: "Tab overview",
     desc: "Ctrl+Shift+Space (or the toolbar button) shows every tab as a thumbnail grid. Type to filter, arrows and Enter to jump, Delete to close.",
     module: true, css: true,
-    options: { key: { type: "string", default: "Ctrl+Shift+Space", label: "Shortcut" } },
+    options: { key: { type: "string", default: "Ctrl+Shift+Space", label: "Shortcut", form: "shortcut" } },
   },
   {
     id: "tab-islands", cat: "Tabs", title: "Tab islands",
@@ -94,8 +95,8 @@ export const MODULES = [
     desc: "Tabs you haven't looked at for a while close into a searchable archive (toolbar button). Pinned, playing and grouped tabs stay. Snooze ▸ in the tab menu closes a tab until later today, tomorrow, next week or (with VivaldiFox workspaces) the next time you open a workspace.",
     module: true, css: true,
     options: {
-      autoArchive: { type: "bool", default: true, label: "Archive idle tabs (off: only snoozing)", live: true },
-      hours: { type: "int", default: 12, label: "Archive after (hours)", live: true },
+      autoArchive: { type: "bool", default: true, label: "Archive tabs you haven’t used for a while", description: "When off, tabs are only archived when you snooze them.", live: true },
+      hours: { type: "int", default: 12, label: "Archive after", unit: "hours", min: 1, max: 8760, when: { autoArchive: true }, live: true },
     },
   },
   {
@@ -107,7 +108,7 @@ export const MODULES = [
     id: "undo-toast", cat: "Tabs", title: "Undo close",
     desc: "Closing a tab, a whole tab group or a window shows a toast with Undo and a countdown for a few seconds.",
     module: true,
-    options: { seconds: { type: "int", default: 5, label: "Show for (seconds)", live: true } },
+    options: { seconds: { type: "int", default: 5, label: "Show for", unit: "seconds", min: 1, max: 60, live: true } },
   },
   {
     id: "reading-ring", cat: "Tabs", title: "Reading ring",
@@ -143,7 +144,7 @@ export const MODULES = [
     desc: "A toolbar timer. During a session, distracting sites are covered by a calm screen and other tab groups collapse.",
     module: true, css: true,
     options: {
-      sites: { type: "string", multiline: true, default: "youtube.com\nreddit.com\nx.com\ntwitter.com\nfacebook.com\ninstagram.com\ntiktok.com", label: "Sites to hold back", hint: "One site per line. Subdomains are included (youtube.com covers m.youtube.com).", live: true },
+      sites: { type: "string", multiline: true, default: "youtube.com\nreddit.com\nx.com\ntwitter.com\nfacebook.com\ninstagram.com\ntiktok.com", label: "Sites to hold back", description: "Covered by a calm screen during a session.", form: "sites", live: true },
       collapseGroups: { type: "bool", default: true, label: "Collapse other tab groups", live: true },
     },
   },
@@ -152,7 +153,7 @@ export const MODULES = [
     desc: "Videos, audio and images below the fold wait until you scroll to them. Iframes and things a page hides on purpose (captcha and login checks) are left alone.",
     module: true,
     options: {
-      exclude: { type: "string", multiline: true, default: "claude.ai\naccounts.google.com\nlogin.microsoftonline.com", label: "Sites to leave alone", hint: "One site per line. Subdomains are included." },
+      exclude: { type: "string", multiline: true, default: "claude.ai\naccounts.google.com\nlogin.microsoftonline.com", label: "Sites to leave alone", description: "Media on these sites loads as usual.", form: "sites" },
     },
   },
   {
@@ -160,7 +161,7 @@ export const MODULES = [
     desc: "Extensions also work on other extensions' pages, such as an audio effect on another extension's video player. Only extensions that can already run on every website get in.",
     module: true,
     options: {
-      exclude: { type: "string", multiline: true, default: "", label: "Extensions to leave out", hint: "One extension ID per line (see about:debugging). A listed extension's pages get no other extensions, and it runs on no other extension's page. Use it for password managers and wallets." },
+      exclude: { type: "string", multiline: true, default: "", label: "Extensions to leave out", description: "Their pages get no other extensions, and they don’t run on other extensions’ pages. Use this for password managers and wallets.", form: "extensions" },
     },
   },
 ];

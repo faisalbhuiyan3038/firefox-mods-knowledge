@@ -10,10 +10,12 @@
  * - Watches every parent-process document and attaches a PlayerController to
  *   each Picture-in-Picture player window (chrome://global/content/
  *   pictureinpicture/player.xhtml), including windows already open.
+ * - Adds a PiP Plus pane to Firefox Settings.
  */
 import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { PREFIX, DEFAULTS, pref } from "chrome://pipplus/content/core/prefs.sys.mjs";
 import { PlayerController } from "chrome://pipplus/content/player/controller.sys.mjs";
+import { registerPane } from "chrome://pipplus/content/core/pane.sys.mjs";
 
 const PLAYER_URL = "chrome://global/content/pictureinpicture/player.xhtml";
 
@@ -110,6 +112,11 @@ const reportBoot = (tag, e) => {
 };
 try {
   init();
+} catch (e) {
+  reportBoot("pipplus", e);
+}
+try {
+  registerPane();
 } catch (e) {
   reportBoot("pipplus", e);
 }

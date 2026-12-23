@@ -1,0 +1,16 @@
+<?xml version="1.0"?>
+<!-- This Source Code Form is subject to the terms of the Mozilla Public
+   - License, v. 2.0. The form dialog of the kits' settings panes (see dialog.js). -->
+<?csp default-src chrome:; img-src chrome:; style-src chrome: 'unsafe-inline'; ?>
+<window xmlns="http://www.mozilla.org/keymaster/gatekeeper/there.is.only.xul"
+        xmlns:html="http://www.w3.org/1999/xhtml">
+  <dialog id="fmk-dialog" buttons="accept,cancel" buttonlabelaccept="Save">
+    <linkset>
+      <html:link rel="stylesheet" href="chrome://global/skin/global.css"/>
+      <html:link rel="stylesheet" href="chrome://fmk/content/settings/dialog.css"/>
+    </linkset>
+    <script src="chrome://fmk/content/settings/dialog.js"/>
+    <html:div id="form"/>
+    <html:div id="error" role="alert"/>
+  </dialog>
+</window>

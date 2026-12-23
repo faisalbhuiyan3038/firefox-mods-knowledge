@@ -1,0 +1,16 @@
+/* MPL-2.0. Form dialog of the kits' settings panes. */
+#fmk-dialog { min-width: min(560px, 90vw); }
+#form { display: flex; flex-direction: column; gap: 16px; }
+.field-label { font-weight: 600; margin-bottom: 4px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.grow { flex: 1 1 0; min-width: 0; }
+.kind { flex: 0 0 180px; width: 180px; }
+.stroke {
+  flex: 1; min-height: 32px; box-sizing: border-box; padding: 4px 12px; font-size: 1.2em;
+  border: 1px solid var(--border-color-interactive, ThreeDShadow); border-radius: 4px;
+}
+.stroke:empty::before { content: attr(data-empty); font-size: .85rem; opacity: .7; }
+.steps { display: flex; flex-direction: column; gap: 8px; margin: 0 0 8px; padding: 0; list-style: none; }
+#error { color: var(--text-color-error, #c50042); margin-top: 12px; }
+#error:empty { display: none; }
+@media (prefers-color-scheme: dark) { #error { color: var(--text-color-error, #ff9aa2); } }

@@ -13,7 +13,7 @@ function mobileUA() {
   return `Mozilla/5.0 (Android 14; Mobile; rv:${v}) Gecko/${v} Firefox/${v}`;
 }
 
-function normalizeUrl(input) {
+export function normalizeUrl(input) {
   try {
     const fixed = Services.uriFixup.getFixupURIInfo(input.trim(), Ci.nsIURIFixup.FIXUP_FLAG_FIX_SCHEME_TYPOS).preferredURI;
     return /^https?$/.test(fixed.scheme) ? fixed.spec : null;

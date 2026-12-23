@@ -94,7 +94,8 @@ if (cmd === "setup") {
   const channel = rest.find(a => !a.startsWith("--")) || "stable";
   const appDir = path.join(T, `fx-${channel}`);
   const profile = path.join(T, `profile-${channel}`);
-  if (!rest.includes("--keep")) fs.rmSync(profile, { recursive: true, force: true });
+  // A Firefox that just quit may hold its files a moment longer.
+  if (!rest.includes("--keep")) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 300 });
   fs.mkdirSync(profile, { recursive: true });
   fs.writeFileSync(path.join(profile, "user.js"), [
     `user_pref("marionette.port", ${PORT});`,

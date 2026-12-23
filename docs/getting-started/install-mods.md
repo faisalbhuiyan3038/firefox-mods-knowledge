@@ -77,11 +77,11 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 Lumen and VivaldiFox install with every feature off, so Firefox looks the same at first. After the restart:
 
-1. In Firefox, press **Alt** to show the menu bar.
-2. Open **Tools → Lumen Settings** or **Tools → VivaldiFox Settings**.
+1. In Firefox, open the menu (☰) and choose **Settings**.
+2. Click **Lumen** or **VivaldiFox** near the bottom of the sidebar.
 3. Switch on what you want. Changes take effect right away.
 
-PiP Plus and Halo DevTools are on as soon as Firefox restarts.
+PiP Plus and Halo DevTools are on as soon as Firefox restarts. They have their own entries in the same sidebar.
 
 ## Change a mod's settings
 
@@ -90,7 +90,7 @@ PiP Plus and Halo DevTools are on as soon as Firefox restarts.
 Some mods have a **Settings** section in their details: the tab height, the lockout time, the style of a transition. Change a value, press **Apply** and restart Firefox. Your values are kept when you apply again or a mod is updated. **Default** puts the original value back.
 
 - A value you set for a script mod is set again each time Firefox starts, so change it on this page from then on, not in `about:config`. Settings you never touch here stay free.
-- Kits have their own settings page or `about:config` switches. Their description says where.
+- Kits are set up in Firefox itself: open **Settings** and click the kit's name in the sidebar.
 - You don't need to edit a mod's files any more. If you do, the mod shows **Edited by you**, and the next Apply moves your version into `chrome/firefox-mods-backup` in your profile before it puts the original back.
 
 ## The permission prompt

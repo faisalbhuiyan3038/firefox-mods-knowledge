@@ -60,7 +60,7 @@ function optionControl(def, key, o) {
   const reset = el("button", { type: "button", class: "reset", text: "Reset", title: `Reset ${name} to its default`, onclick: () => { P.clearUserPref(name); render(); } });
   const wide = o.type === "json";
   return el("div", { class: "opt" + (wide ? " wide" : "") }, [
-    el("label", { for: id, text: o.label || key, title: name }),
+    el("label", { for: id, text: [o.label || key, o.unit && `(${o.unit})`, o.description && `– ${o.description}`].filter(Boolean).join(" "), title: name }),
     wide ? el("div", {}, [input, msg, P.prefHasUserValue(name) ? reset : null]) : el("div", { style: "display: flex; gap: 8px; align-items: center" }, [input, P.prefHasUserValue(name) ? reset : null]),
   ]);
 }

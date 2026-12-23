@@ -3,89 +3,13 @@
  * halo.devtools.* pref; the module and the CSS react to the pref change.
  * The page keeps no state of its own, so it, about:config and user.js agree. */
 const { Halo } = ChromeUtils.importESModule("chrome://halo/content/js/halo.sys.mjs");
+const { SECTIONS: BASE_SECTIONS, NEEDS_JS, PRESET_NOTES, FAMILY_OK } = ChromeUtils.importESModule("chrome://halo/content/js/pane.sys.mjs");
 const P = Services.prefs;
 const X = Halo.PREFIX;
 const $ = s => document.querySelector(s);
 
-/* Layout + help text. Labels, defaults and types come from Halo.PREFS. */
-const SECTIONS = [
-  {
-    title: "Theme",
-    items: {
-      "preset": "The overall look. Glass, Ember and Terminal are dark-only; Halo and Daylight follow the DevTools light/dark setting.",
-      "accent": "Highlight colour. “Preset” uses the preset’s own.",
-      "compact": "Denser layout with a shorter tab strip.",
-      "terminal.scanlines": "Terminal preset only: the scanline and vignette overlay.",
-    },
-  },
-  {
-    title: "Modules",
-    sub: "These apply to every preset. Turning one off returns that area to stock Firefox styling.",
-    items: {
-      "palette": "Recolours Firefox’s own colour variables, so unstyled panels follow the preset too.",
-      "font": "Use the preset’s bundled interface font.",
-      "mono-font": "Use the preset’s bundled code font.",
-      "tabs": "Toolbox and sidebar tab styling.",
-      "toolbars": "Inputs, buttons, splitters, popups, notification bars.",
-      "console": "Console panel styling.",
-      "inspector": "Inspector panel styling.",
-      "debugger": "Debugger and editor styling.",
-      "netmonitor": "Network panel styling.",
-      "scrollbars": "Thin scrollbars.",
-      "motion": "Transitions, panel fade-in, popup scale-in. Respects reduced motion.",
-      "glow": "Accent glow (and the text glow in Terminal).",
-    },
-  },
-  {
-    title: "Typography",
-    sub: "Applied by the JS module.",
-    items: {
-      "ui-font-size": "Interface text size (8–28 px).",
-      "code-font-size": "Code and console text size (8–28 px).",
-      "ui-font-family": "Overrides the preset’s interface font, e.g. Inter. Empty = preset font.",
-      "mono-font-family": "Overrides the preset’s code font, e.g. \"JetBrains Mono\". Empty = preset font.",
-    },
-  },
-  {
-    title: "JS mods",
-    items: {
-      "js.enabled": "Master switch for every JS mod. The CSS theme keeps working without them.",
-      "js.tab-indicator": "The selected-tab shape slides between tabs.",
-      "js.ripple": "Accent ripple on clicks.",
-      "js.tab-scrollbar": "3px draggable scrollbar on sidebar tab strips; the wheel scrolls them sideways.",
-      "js.console-copy": "Hover a console message to get a Copy button.",
-      "js.toasts": "A small toast in DevTools confirms each setting change.",
-      "js.hotkeys": "The Ctrl+Alt+Shift hotkeys listed at the bottom of this page.",
-    },
-  },
-  {
-    title: "DevTools tools",
-    sub: "Chrome-style extras. Snippets and live expressions are saved in <profile>/halo/.",
-    items: {
-      "js.live-expressions": "Pinned expressions above the console input, re-evaluated every 250 ms while the console is visible.",
-      "js.snippets": "A Snippets button in the console toolbar: run, edit, delete or add named JS snippets.",
-      "js.inspector-copy": "Inspector context menu › Copy › Copy JS Path and Copy Styles.",
-      "js.command-palette": "Ctrl+Shift+P in DevTools: panels, cache/JS toggles, responsive mode, colour-scheme emulation, screenshots, clear site data, snippets.",
-      "js.css-overview": "Palette command that prints the page’s colours, fonts, font sizes and media queries to the console.",
-      "js.geo-override": "Palette command that fakes the geolocation until the toolbox closes.",
-      "js.auto-open-popups": "Open DevTools in popups opened from a tab whose toolbox is open.",
-      "js.relative-timestamps": "With the console’s Show Timestamps on, show time since navigation instead of the clock.",
-    },
-  },
-];
-
-/** Keys applied by the JS module (greyed out while js.enabled is off). */
-const NEEDS_JS = new Set(["accent", "ui-font-size", "code-font-size", "ui-font-family", "mono-font-family"]);
-const PRESET_NOTES = {
-  halo: "Graphite, violet · light & dark",
-  glass: "Aurora, frosted panes · dark",
-  ember: "Warm IDE, copper · dark",
-  terminal: "Phosphor on black · dark",
-  daylight: "Floating panes, cobalt · light & dark",
-};
-const FAMILY_OK = /^[\w\s"',-]+$/;
-
 // Any key missing from SECTIONS still gets a control.
+const SECTIONS = [...BASE_SECTIONS];
 {
   const listed = new Set(SECTIONS.flatMap(s => Object.keys(s.items)));
   const rest = Object.keys(Halo.PREFS).filter(k => k !== "enabled" && !listed.has(k));

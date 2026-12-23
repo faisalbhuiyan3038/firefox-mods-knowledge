@@ -6,7 +6,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
-| **Tested on** | Firefox 161.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 159.0.1 and Nightly 162.0a1. `nav.addressTitle` fix checked on Firefox 162.0 (live in the harness) |
+| **Tested on** | Firefox 162.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 161.0, 159.0.1 and Nightly 162.0a1 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
@@ -19,7 +19,7 @@ What's different:
 - **Take only what you want.** Every feature has its own switch and none needs another. All are off after installation.
 - **No restarts.** Toggling a feature takes effect immediately, and turning it off removes everything it added.
 - **Firefox first.** Where Firefox already has the feature (Split View, tab groups, vertical tabs), VivaldiFox adds the Vivaldi-style controls on top instead of rebuilding it, so it survives updates. The [trade-offs](#trade-offs-stability-versus-fidelity) table says what that costs.
-- **One broken feature doesn't break the rest.** A feature that fails on a future Firefox is switched off and reported in the settings page; the other features and the browser carry on.
+- **One broken feature doesn't break the rest.** A feature that fails on a future Firefox is switched off and reported in its settings; the other features and the browser carry on.
 - **Tested.** 78 automated cases run inside a real Firefox, each feature alone and all together. See [Testing](#testing) and [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
 
 The goal is Vivaldi's power-user features in Firefox, without turning Firefox into a Vivaldi clone.
@@ -84,7 +84,7 @@ install/install.sh --firefox /Applications/Firefox.app/Contents/Resources --prof
 
 ### First run
 
-Open **Tools → VivaldiFox Settings** (press Alt to show the menu bar), or load `chrome://vivaldifox/content/options/options.html`. Switch on what you want.
+Open Firefox's **Settings** and click **VivaldiFox** near the bottom of the sidebar. **Tools → VivaldiFox Settings** (press Alt to show the menu bar) opens the same place. Switch on what you want.
 
 ### Required prefs
 
@@ -132,7 +132,8 @@ These still toggle live and independently. `fallback/user.js` also lists the pla
 
 | Where | What |
 |---|---|
-| **Tools → VivaldiFox Settings** | every toggle and option, live status, error messages, command reference |
+| **Settings → VivaldiFox** (`about:preferences#vivaldifox`) | every toggle and option, and error messages |
+| `chrome://vivaldifox/content/options/options.html` | the kit's own page: the same, plus live status and the command reference. Opens by itself if Firefox Settings can't show the pane |
 | `about:config` | the same prefs, under `vivaldifox.` |
 | `user.js` | the same prefs, for scripted setups |
 
@@ -142,7 +143,7 @@ These still toggle live and independently. `fallback/user.js` also lists the pla
 - **Side panel (shared by all panel features):** `vivaldifox.panels.side` (`left`/`right`), `vivaldifox.panels.width`, `vivaldifox.panels.autohide` (bar slides in at the window edge), `vivaldifox.panels.hidden` (bar switched off; commands `panels.toggleBar` and `panels.toggleAutohide`).
 - Firefox **safe mode** (Troubleshoot Mode) disables the whole mod.
 
-Options that hold maps or lists are JSON. The settings page validates them and refuses to save invalid JSON; a broken value typed into `about:config` is ignored in favour of the default.
+Gestures, shortcuts, chains and web panels are edited as lists in Settings: draw a gesture with arrow buttons, press the keys of a shortcut, pick a command by name. In `about:config` and `user.js` they are JSON; a broken value typed there is ignored in favour of the default.
 
 ## Features
 
@@ -288,7 +289,7 @@ Mail, calendar and feed reader; sync; VPN; ad blocker; translate panel; dashboar
 
 ## Commands and maps
 
-Gestures, shortcuts, single-key shortcuts, chains and Quick Commands all use one command registry. It always contains about 90 Firefox commands (`back`, `newTab`, `reopenTab`, `zoomIn`, `fullscreen` …). Each running feature adds its own (`tabs.hibernateBackground`, `capture.fullFile`, `panels.notes`, `workspaces.next`, `look.toggleUI` …). The settings page lists every command currently available.
+Gestures, shortcuts, single-key shortcuts, chains and Quick Commands all use one command registry. It always contains about 90 Firefox commands (`back`, `newTab`, `reopenTab`, `zoomIn`, `fullscreen` …). Each running feature adds its own (`tabs.hibernateBackground`, `capture.fullFile`, `panels.notes`, `workspaces.next`, `look.toggleUI` …). Settings offers every command currently available by name; the kit's own page lists their ids.
 
 A map that names a command whose feature is off is not an error: that entry is skipped and the key or gesture keeps its normal Firefox behaviour.
 
@@ -313,7 +314,7 @@ Design rules followed throughout:
 - **Own elements over patched elements.** The status bar, panel host, quick-command palette and stack row are the mod's own nodes attached to one durable container each. Only two selectors are structural: `#browser` and `#navigator-toolbox`.
 - **No key or menu rewriting.** Shortcuts are a capturing listener, not edits to Firefox's `<key>` elements. Menu items are appended, and a missing menu is a silent no-op.
 - **Everything undoable.** Each feature registers its changes on a scope; disabling runs the undo stack. Tests assert that nothing is left behind.
-- **Fail closed, per feature.** Any exception while starting a feature rolls that feature back and shows the error in the settings page.
+- **Fail closed, per feature.** Any exception while starting a feature rolls that feature back and shows the error in Settings.
 
 Known weak points, most fragile first:
 
@@ -360,10 +361,11 @@ profile/chrome/vivaldifox/
     panels.sys.mjs/.css    side-panel host
     sidebarPeek.sys.mjs/.css  auto-hide engine for the vertical-tabs sidebar (transform / clip-path, no reflow)
     relocate.sys.mjs       order-independent toolbar relocation
+    settingsForms.sys.mjs  the chain and web panel forms, and the side panel card, for Firefox Settings
     store.sys.mjs          JSON files in <profile>/vivaldifox-data/
     ui.sys.mjs, toast.sys.mjs
   features/<id>/         main.sys.mjs, style.css, content.js — whichever the feature needs
-  options/               the settings page
+  options/               the kit's own settings page, used when Firefox Settings can't show the pane
   vendor/qrcode.js       third-party (MIT)
 test/                    Marionette harness, runner, one case file per feature
 docs/                    test report, raw results, screenshot
@@ -403,13 +405,14 @@ node test/fx.mjs stop
 - **Real input.** Cases can drive the pointer (`mouseAt`, `hover`, through the same EventUtils code as WebDriver actions, without moving your cursor) and load files from `test/fixtures/` (e.g. a probe extension for popup sizing).
 - **Per case,** the runner enables only that feature, checks it reports running, drives it inside the browser and disables it. Then it asserts that no `vfx-*` node, root attribute, CSS variable or window property remains, and that the mod logged no console error.
 
-**Latest run:** 77/78 on Firefox 161.0, each feature alone, headless (`MOZ_HEADLESS=1`).
+**Latest run:** 77/78 on Firefox 162.0, each feature alone, headless (`MOZ_HEADLESS=1`).
 
 - The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off. It needs a real switch of window focus, which a headless browser can't make.
-- Every step of the feature itself passed. Run that case in a desktop session to see it pass.
+- Every step of the sticky popups feature itself passed. Run that case in a desktop session to see it pass.
 
 ## Changes
 
+- **2026-12-23:** VivaldiFox's settings moved into Firefox Settings, with Firefox's own controls and forms instead of JSON. Your existing settings stay as they are.
 - **2026-12:** `nav.addressTitle` hid the address with `color: transparent`, but Firefox's URL formatting draws the dimmed path and query in its own colour, so they still showed behind the title. The idle field is now hidden with `opacity: 0`; it still takes clicks.
 
 ## Credits and licences

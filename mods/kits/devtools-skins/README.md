@@ -55,17 +55,18 @@ The JS module runs through the repo's [shared loader](../../../loader/README.md)
 - It removes the older Halo-only `config.js` block, which no longer finds the module (it moved to `js/`).
 - With the module loaded, every `halo.devtools.*` pref is registered as a default. They show up in about:config even without seeding, and "Reset" restores them.
 
-## Settings page
+## Settings
 
-With the JS module loaded through the shared loader, every switch below also has a settings page:
+With the JS module loaded through the shared loader, every switch below is also in Firefox Settings:
 
+- open **Settings** and click **Halo DevTools** near the bottom of the sidebar (or open `about:preferences#halo`),
 - **Tools › Halo DevTools Settings** (press <kbd>Alt</kbd> to show the menu bar),
-- <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> with DevTools focused,
-- or open `chrome://halo/content/js/options/options.html`.
+- or <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>O</kbd> with DevTools focused.
 
-- **On it:** a preset picker, accent swatches with a custom colour field, font sizes and families, a toggle for every module and JS mod, a filter, a per-setting Reset, "Reset all to defaults", and a list of any errors from this session.
-- **Live:** the page is only a view over the prefs. Changes apply live, and edits made in about:config show up on it straight away. Invalid input (an unknown colour, an unsafe font name) is never saved.
-- **Needs the shared loader:** the page is served from `chrome/halo/js/options/` through `chrome/halo/chrome.manifest`. The "copy `halo.sys.mjs` into `chrome/JS/`" fx-autoconfig route doesn't register that manifest, so it has no settings page.
+- **In it:** a preset picker, the accent with a custom colour, font sizes and families, a switch for every module and JS mod, and "Restore default options". Firefox's Settings search finds them too.
+- **Live:** the settings are only a view over the prefs. Changes apply live, and edits made in about:config show up straight away. Invalid input (an unknown colour, an unsafe font name) is never saved.
+- **The kit's own page** (`chrome://halo/content/js/options/options.html`) has the same settings, a per-setting Reset and a list of errors from this session. It opens by itself if a Firefox update stops the kit from adding its settings to Firefox's.
+- **Needs the shared loader.** The "copy `halo.sys.mjs` into `chrome/JS/`" fx-autoconfig route registers neither the loader nor `chrome/halo/chrome.manifest`, so it has only the `about:config` switches.
 
 ## about:config switches
 
@@ -125,7 +126,7 @@ These apply to every preset. Turning one off returns that area to stock Firefox 
 - <kbd>D</kbd> toggles compact,
 - <kbd>M</kbd> toggles motion,
 - <kbd>H</kbd> toggles the whole theme (it still works while the theme is off),
-- <kbd>O</kbd> opens the settings page.
+- <kbd>O</kbd> opens the settings.
 
 ## DevTools tools
 
@@ -198,7 +199,8 @@ chrome/
     chrome.manifest            content halo ./  (chrome://halo/content/ = this folder)
     boot.sys.mjs               entry point for the shared loader (imports js/halo.sys.mjs)
     js/halo.sys.mjs            JS mods: pref defaults, devtools document watcher, features, Tools menu item
-    js/options/                settings page (chrome://halo/content/js/options/options.html)
+    js/pane.sys.mjs            groups and help texts of the settings, and the pane in Firefox Settings
+    js/options/                the kit's own settings page, used when the pane can't be added
     fonts/<preset>/            bundled variable woff2 fonts + their OFL licences
 install.ps1                    profile installer
 test/                          real-browser harness + fixture page
@@ -208,6 +210,10 @@ test/                          real-browser harness + fixture page
 - **Dark-only presets** set `color-scheme: dark !important`. Firefox's own `light-dark()` colours then agree with the preset even when DevTools is in light mode.
 - **Floating panes** (Glass, Daylight): each DevTools panel is a separate iframe. The toolbox therefore paints the canvas, and each panel frame is inset by 8px gutters and clipped to rounded corners. A real backdrop blur across iframes isn't possible, so Glass's "frost" is drawn with white-alpha layers instead.
 - **JS mods** live in fixed-position overlays outside React-managed trees. Each one removes itself cleanly when its pref is turned off.
+
+## Changes
+
+- **2026-12-23:** Halo's settings are in Firefox Settings, with Firefox's own controls. That pane was tested on Firefox 162.0 and Nightly 164.0a1 (`loader/test/run.mjs`); the DevTools checks below were last run on 161.
 
 ## Testing
 
