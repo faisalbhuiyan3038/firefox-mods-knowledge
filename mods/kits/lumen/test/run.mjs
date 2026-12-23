@@ -26,7 +26,7 @@ ${cases}
 const file = path.join(os.tmpdir(), `lumen-cases-${channel}.js`);
 fs.writeFileSync(file, body);
 
-const run = (...args) => execFileSync(process.execPath, [fx, ...args], { encoding: "utf8", env: { ...process.env, FX_TIMEOUT: "120000", FX_KIT: path.resolve(here, "..") } });
+const run = (...args) => execFileSync(process.execPath, [fx, ...args], { encoding: "utf8", env: { ...process.env, FX_TIMEOUT: "240000", FX_KIT: path.resolve(here, "..") } });
 try {
   console.log(run("start", channel).trim());
   const out = run("aeval", `@${file}`);

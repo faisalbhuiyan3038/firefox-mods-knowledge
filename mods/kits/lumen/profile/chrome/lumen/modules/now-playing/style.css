@@ -8,7 +8,10 @@
   border-radius: 999px;
   background: var(--lumen-field, color-mix(in srgb, currentColor 10%, transparent));
   border: 1px solid var(--lumen-line, transparent);
+  box-sizing: border-box;
   max-width: 300px;
+  min-width: var(--lumen-np-min, 0);
+  flex-shrink: 9999; /* the title gives way before the address bar does */
   transition: background-color .2s;
   @starting-style { opacity: 0; scale: .9; }
 }
@@ -17,7 +20,22 @@
 .lumen-np-icon { width: 16px; height: 16px; border-radius: 4px; margin-inline-end: 6px; }
 #lumen-now-playing[playing] .lumen-np-icon { animation: lumen-np-beat 1.6s ease-in-out infinite; }
 @keyframes lumen-np-beat { 50% { scale: 1.12; } }
-.lumen-np-title { margin: 0 4px 0 0 !important; max-width: 170px; font-size: 12px; }
+.lumen-np-title { margin: 0 4px 0 0 !important; min-width: 0; max-width: 170px; font-size: 12px; }
+#lumen-now-playing > :not(.lumen-np-title) { flex-shrink: 0; }
+/* A full toolbar: the pill narrows to its icon and buttons, and the address bar lends exactly that
+ * width (as it does for Firefox's Downloads button), so nothing overlaps while media plays and
+ * everything still fits when it stops. */
+#nav-bar:has(#nav-bar-customization-target > #lumen-now-playing:not([hidden])) {
+  --lumen-np-min: calc(68px + var(--lumen-np-prev, 0px) + var(--lumen-np-next, 0px));
+  @media (width > 770px) {
+    &:has(.lumen-np-btn[data-act="prev"]:not([hidden])) { --lumen-np-prev: 26px; }
+    &:has(.lumen-np-btn[data-act="next"]:not([hidden])) { --lumen-np-next: 26px; }
+  }
+  #urlbar-container { flex-shrink: 1; min-width: calc(var(--urlbar-container-min-width) - var(--lumen-np-min) - 8px); }
+}
+@media (max-width: 770px) { /* where Firefox narrows the address bar itself */
+  #nav-bar .lumen-np-btn:is([data-act="prev"], [data-act="next"]) { display: none; }
+}
 .lumen-np-btn { padding: 4px !important; -moz-context-properties: fill; fill: currentColor; }
 .lumen-np-btn > .toolbarbutton-icon { width: 16px !important; height: 16px !important; padding: 0 !important; }
 .lumen-np-btn[data-act="prev"] { list-style-image: url("chrome://lumen/content/icons/prev.svg"); }

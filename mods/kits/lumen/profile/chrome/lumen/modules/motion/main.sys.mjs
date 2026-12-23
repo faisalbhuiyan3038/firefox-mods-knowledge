@@ -26,7 +26,8 @@ export default {
         // Split views stay put; Peek animates its own card.
         if (!prev || inSplit(tab) || inSplit(prev) || tab.hasAttribute("lumen-peek") || prev.hasAttribute("lumen-peek")) return;
         const panel = gB.getPanel(tab.linkedBrowser);
-        const dir = Math.sign(tab.elementIndex - prev.elementIndex) || 1;
+        // Not elementIndex: it throws for a tab that is hidden or in a folded group.
+        const dir = Math.sign(gB.tabs.indexOf(tab) - gB.tabs.indexOf(prev)) || 1;
         const off = mode === "slide" ? (vertical() ? `translateY(${dir * 18}px)` : `translateX(${dir * 28}px)`) : "none";
         animate(panel, [
           { opacity: 0, transform: `${off} scale(.985)` },

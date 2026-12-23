@@ -386,6 +386,161 @@ check("focus-session: sites option is multiline", Lumen.MODULES.find(m => m.id =
   Services.prefs.setBoolPref("lumen.auto-archive.enabled", false);
 }
 
+// Motion: leaving a tab that is no longer visible (its group folded, or hidden) still slides
+// the page in, from the right side, without an error in Mod doctor.
+{
+  const { Health } = ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs");
+  const errors = () => Health.errors.filter(e => e.tag === "lumen:motion").map(e => e.message);
+  Services.prefs.setIntPref("ui.prefersReducedMotion", 0);
+  const home = gBrowser.selectedTab;
+  for (const layout of ["top", "left"]) {
+    Services.prefs.setStringPref("lumen.theme.layout", layout);
+    await sleep(1200);
+    const add = () => gBrowser.addTab("about:blank", { triggeringPrincipal: P });
+    const [before, folded, hidden, after] = [add(), add(), add(), add()];
+    const group = gBrowser.addTabGroup([folded], { label: "MotionGroup", insertBefore: hidden });
+    const axis = layout === "top" ? "translateX" : "translateY";
+    // The first keyframe's offset: positive when the new tab comes after the old one.
+    const slide = () => {
+      const from = gBrowser.getPanel(gBrowser.selectedBrowser).getAnimations().map(a => a.effect.getKeyframes()[0].transform).find(f => f?.includes(axis));
+      return Math.sign(parseFloat(from?.split("(")[1]));
+    };
+    const n = errors().length, got = [];
+    for (const [leave, conceal] of [[folded, () => { group.collapsed = true; }], [hidden, () => gBrowser.hideTab(hidden)]]) {
+      for (const [to, want] of [[after, 1], [before, -1]]) {
+        group.collapsed = false;
+        gBrowser.showTab(hidden);
+        gBrowser.selectedTab = leave;
+        await sleep(400);
+        if (leave === folded) conceal();
+        else gBrowser.tabContainer.addEventListener("TabSelect", conceal, { once: true, capture: true });
+        gBrowser.selectedTab = to;
+        if (slide() !== want) got.push(`${leave === folded ? "folded" : "hidden"} → ${want > 0 ? "after" : "before"}: ${slide()}`);
+        await sleep(400);
+      }
+    }
+    check(`motion: slides when leaving a tab that is folded away or hidden (${layout})`, !got.length && errors().length === n, [...got, ...errors().slice(n)].join("; "));
+    gBrowser.selectedTab = home;
+    for (const t of [before, folded, hidden, after]) gBrowser.removeTab(t, { animate: false });
+    await sleep(300);
+  }
+  Services.prefs.clearUserPref("ui.prefersReducedMotion");
+}
+
+// Now playing: in a full toolbar the pill narrows and the address bar makes room; nothing overlaps or moves.
+{
+  Services.prefs.setIntPref("media.autoplay.default", 0);
+  Services.prefs.setIntPref("media.autoplay.blocking_policy", 0);
+  const rate = 8000, len = rate * 30, wav = new Uint8Array(44 + len), dv = new DataView(wav.buffer);
+  const str = (at, s) => [...s].forEach((c, i) => dv.setUint8(at + i, c.charCodeAt(0)));
+  str(0, "RIFF"); dv.setUint32(4, 36 + len, true); str(8, "WAVEfmt "); dv.setUint32(16, 16, true);
+  dv.setUint16(20, 1, true); dv.setUint16(22, 1, true); dv.setUint32(24, rate, true); dv.setUint32(28, rate, true);
+  dv.setUint16(32, 1, true); dv.setUint16(34, 8, true); str(36, "data"); dv.setUint32(40, len, true);
+  for (let i = 0; i < len; i++) wav[44 + i] = 128 + 20 * Math.sin(i / 3);
+  await IOUtils.write(PathUtils.join(PathUtils.tempDir, "lumen-now-playing.wav"), wav);
+  const page = PathUtils.join(PathUtils.tempDir, "lumen-now-playing.html");
+  await IOUtils.writeUTF8(page, `<!doctype html><title>Song</title><audio src="lumen-now-playing.wav" loop></audio>`);
+
+  const NP = "lumen-now-playing", nav = document.getElementById("nav-bar"), target = document.getElementById("nav-bar-customization-target");
+  const pill = () => document.getElementById(NP);
+  const shown = e => { const cs = getComputedStyle(e); return cs.display !== "none" && ["static", "relative"].includes(cs.position) && e.getBoundingClientRect().width > 0; };
+  // Everything in the toolbar row, plus the pill's own parts, must sit side by side.
+  const overlaps = () => {
+    const bad = [];
+    const row = els => {
+      const r = els.filter(shown).map(e => [e.id || e.className, e.getBoundingClientRect()]).sort((a, b) => a[1].left - b[1].left);
+      for (let i = 1; i < r.length; i++) if (r[i][1].left < r[i - 1][1].right - 1) bad.push(`${r[i - 1][0]}/${r[i][0]} ${Math.round(r[i - 1][1].right - r[i][1].left)}px`);
+    };
+    row([...nav.children].filter(e => e !== target).concat([...target.children]));
+    if (pill()?.parentNode === target && !pill().hidden) {
+      row([...pill().children]);
+      const last = [...pill().children].filter(shown).at(-1), out = last.getBoundingClientRect().right - pill().getBoundingClientRect().right;
+      if (out > 1) bad.push(`pill content sticks out ${Math.round(out)}px`);
+    }
+    return bad;
+  };
+  const reachable = () => pill().parentNode === target && pill().querySelector('[data-act="toggle"]').getBoundingClientRect().width >= 16;
+  const spilled = () => document.getElementById("widget-overflow-list").children.length;
+  const fillers = [];
+  // Fill the toolbar until it is full: "fits" (nothing in the » menu) or "spills" (one button in it).
+  const fill = async (pillLast, spill) => {
+    while (!spilled() && fillers.length < 60) {
+      const id = `lumen-test-filler-${fillers.length}`;
+      CustomizableUI.createWidget({ id, label: id, defaultArea: CustomizableUI.AREA_NAVBAR, onCreated: n => { n.style.listStyleImage = `url("chrome://lumen/content/icons/copy.svg")`; } });
+      fillers.push(id);
+      if (fillers.length === 1 && pill()) CustomizableUI.moveWidgetWithinArea(NP);
+      await sleep(60);
+    }
+    if (pillLast) CustomizableUI.moveWidgetWithinArea(NP);
+    while (!spill && spilled() && fillers.length) { CustomizableUI.destroyWidget(fillers.pop()); await sleep(100); }
+    await sleep(400);
+  };
+  const unfill = async () => { while (fillers.length) CustomizableUI.destroyWidget(fillers.pop()); await sleep(500); };
+  const home = gBrowser.selectedTab;
+  const play = async () => {
+    const tab = gBrowser.addTab(PathUtils.toFileURI(page), { triggeringPrincipal: P });
+    gBrowser.selectedTab = tab;
+    await until(() => !tab.hasAttribute("busy") && tab.label === "Song");
+    await inPage(tab.linkedBrowser, `content.document.querySelector("audio").play();return 1`);
+    return tab;
+  };
+  // A long title and previous/next handlers: the widest the pill gets.
+  const widen = tab => inPage(tab.linkedBrowser, `content.eval('navigator.mediaSession.metadata = new MediaMetadata({ title: "A considerably longer song title than before", artist: "Somebody" }); for (const k of ["previoustrack", "nexttrack"]) navigator.mediaSession.setActionHandler(k, () => {})');return 1`);
+  const stop = async tab => { gBrowser.selectedTab = home; gBrowser.removeTab(tab, { animate: false }); await sleep(400); };
+
+  enable("now-playing");
+  for (const [name, themed, concept] of [["Islands", true, "islands"], ["Prism", true, "prism"], ["no theme", false, "islands"]]) {
+    Services.prefs.setBoolPref("lumen.theme.enabled", themed);
+    Services.prefs.setStringPref("lumen.theme.concept", concept);
+    if (themed) Services.prefs.setStringPref("lumen.theme.layout", "left");
+    else Services.prefs.setBoolPref("sidebar.verticalTabs", true);
+    await sleep(1500);
+    for (const [where, pillLast, spill] of [["pill in the middle", false, false], ["pill last", true, false], ["pill last, menu in use", true, true]].slice(0, name === "Islands" ? 3 : 1)) {
+      await fill(pillLast, spill);
+      const idle = overlaps(), before = spilled();
+      const tab = await play();
+      const active = await until(() => pill() && !pill().hidden, 8000);
+      await sleep(400);
+      const playing = overlaps(), ok = active && reachable();
+      await widen(tab);
+      await sleep(500);
+      const long = overlaps(), okLong = reachable();
+      const info = `idle [${idle}] playing [${playing}] long title [${long}], pill ${Math.round(pill().getBoundingClientRect().width)}px in ${pill().parentNode.id}`;
+      check(`now-playing: full toolbar, no overlap (${name}, ${where})`, active && !idle.length && !playing.length && !long.length, info);
+      check(`now-playing: pill stays reachable (${name}, ${where})`, ok && okLong, info);
+      await stop(tab);
+      check(`now-playing: toolbar unchanged once the music stops (${name}, ${where})`, pill().hidden && spilled() === before && !overlaps().length, `in the menu ${before} → ${spilled()}, overlaps [${overlaps()}]`);
+      await unfill();
+    }
+  }
+
+  // Switching to vertical tabs while the pill is showing.
+  Services.prefs.setBoolPref("lumen.theme.enabled", true);
+  Services.prefs.setStringPref("lumen.theme.layout", "top");
+  await sleep(1500);
+  await fill(false, false);
+  const tab = await play();
+  await until(() => !pill().hidden, 8000);
+  Services.prefs.setStringPref("lumen.theme.layout", "left");
+  await sleep(2000);
+  check("now-playing: no overlap after switching to vertical tabs", !pill().hidden && !overlaps().length && reachable(), `[${overlaps()}] pill in ${pill().parentNode.id}`);
+  // Narrow windows, where Firefox itself shortens the address bar: only the icon and play/pause are left.
+  await widen(tab);
+  const size = [window.outerWidth, window.outerHeight];
+  for (const width of [740, 500]) { // Firefox stops at its own minimum, about 660px
+    window.resizeTo(width, size[1]);
+    await sleep(900);
+    check(`now-playing: no overlap in a ${width === 740 ? "narrow window" : "window at its narrowest"}`, window.innerWidth < 770 && !overlaps().length && reachable() && Math.round(pill().getBoundingClientRect().width) === 68, `window ${Math.round(window.innerWidth)}px, pill ${Math.round(pill().getBoundingClientRect().width)}px [${overlaps()}]`);
+  }
+  window.resizeTo(...size);
+  await sleep(600);
+  await stop(tab);
+  await unfill();
+  Services.prefs.setBoolPref("lumen.now-playing.enabled", false);
+  Services.prefs.setStringPref("lumen.theme.layout", "top");
+  for (const p of ["media.autoplay.default", "media.autoplay.blocking_policy"]) Services.prefs.clearUserPref(p);
+  await sleep(1000);
+}
 // Settings: the kit's pane in Firefox Settings lists every module and starts one live.
 {
   Lumen.openOptions(window);

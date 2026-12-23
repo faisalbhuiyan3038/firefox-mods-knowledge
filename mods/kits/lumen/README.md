@@ -6,7 +6,7 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
-| **Tested on** | Firefox 162.0, Windows 11 (all 46 regression checks, headless); earlier Firefox 161.0, 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
+| **Tested on** | Firefox 162.0, Windows 11 (64 of 66 regression checks, headless); earlier Firefox 161.0, 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
@@ -76,7 +76,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 
 | Module | What it does | From |
 |---|---|---|
-| **Now playing** | A toolbar pill for the tab playing media: previous, play/pause, next, and click to jump to the tab. | Arc, Edge |
+| **Now playing** | A toolbar pill for the tab playing media: previous, play/pause, next, and click to jump to the tab. In a full toolbar it narrows to its icon and buttons and the address bar makes room, so it never covers another button. | Arc, Edge |
 | **Download toasts** | Finished downloads show a toast with Open and Show in folder; failed ones offer Retry. The downloads panel stops popping open. | — |
 | **Key hints** | Hold Ctrl for a moment: shortcut badges appear on toolbar buttons, with a cheat sheet that includes Lumen's own shortcuts. | — |
 | **Little things** | **Alt+Shift+C** copies the page link without tracking parameters, **Alt+Shift+M** copies it as Markdown. Copied links show up as an address bar suggestion. | Arc |
@@ -111,12 +111,14 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 ## Testing
 
 - `node mods/kits/lumen/test/unit.test.mjs` runs the pure helpers: shortcut parsing (including Windows' `" "` for Space), tint clamping and link cleaning.
-- `node mods/kits/lumen/test/run.mjs stable|nightly` runs the regression cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, minimizing to its pill and auto-opening from a pinned tab, Lazy media leaving off-page captcha frames alone, the bookmarks-bar spacing, the ring centred on the favicon, no layout jump on expand-on-hover, the Settings background, and label contrast in both looks and schemes.
+- `node mods/kits/lumen/test/run.mjs stable|nightly` runs the regression cases in a private Firefox copy with Lumen installed through the shared loader, like a real install. Run `node mods/kits/vivaldifox/test/fx.mjs setup <channel>` once first. The cases drive real input paths: held keys with Windows auto-repeat, Alt+click and long-press into the page, and the context menu's own event. They check what users reported, including Peek promoting without a reload, minimizing to its pill and auto-opening from a pinned tab, Lazy media leaving off-page captcha frames alone, the bookmarks-bar spacing, the ring centred on the favicon, no layout jump on expand-on-hover, the page sliding in when you leave a folded or hidden tab, the Now playing pill in a full toolbar (with real audio), the Settings background, and label contrast in both looks and schemes.
 - Visual checks use real screen captures (incognifox `screen_capture`), which show native menus and true translucency; see `docs/results/`.
-- Latest run: all 46 checks pass on Firefox 162.0, headless (`MOZ_HEADLESS=1`), and the unit tests pass.
+- Latest run: 64 of 66 checks pass on Firefox 162.0, headless (`MOZ_HEADLESS=1`), and the unit tests pass. The other two (minimizing a peek by scrolling, and expand-on-hover) pass in some runs and fail in others, as do more of the Peek checks, which use a live Wikipedia page. A run can also stop early there.
 
 ## Changes
 
+- **2026-12-23:** Now playing no longer overlaps toolbar buttons when the toolbar is full.
+- **2026-12-23:** Motion no longer reports an error, and the page slides in again, when you leave a tab that is hidden or in a folded group.
 - **2026-12-23:** Lumen's settings moved into Firefox Settings, with Firefox's own controls. Your existing settings stay as they are.
 
 ## Credits and licences

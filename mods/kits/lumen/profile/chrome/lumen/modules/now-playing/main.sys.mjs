@@ -14,7 +14,9 @@ export default {
       id: ID,
       label: "Now playing",
       onBuild(doc) {
-        const item = XUL(doc, "toolbaritem", { label: "Now playing", removable: "true", hidden: "true", align: "center" });
+        // overflows=false: it stays in the toolbar. Firefox only re-checks what fits on resize, not when
+        // the pill appears, and a pill moved to the » menu while hidden can't be reached. style.css makes room.
+        const item = XUL(doc, "toolbaritem", { label: "Now playing", removable: "true", overflows: "false", hidden: "true", align: "center" });
         item.append(
           XUL(doc, "image", { class: "lumen-np-icon" }),
           XUL(doc, "label", { class: "lumen-np-title", crop: "end" }),
