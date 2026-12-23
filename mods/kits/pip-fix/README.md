@@ -137,7 +137,14 @@ Latest run: **49/51 on Firefox 161.0, headless** (`MOZ_HEADLESS=1`).
 
 Note: on Windows, Hyper-V often reserves TCP 2753–2852, so the harness uses Marionette port 7830.
 
-On Firefox 162.0 the 38 feature checks passed on the Playerjs page, but Firefox itself quit at varying points of the full run, so there is no complete result for 162 yet.
+**Firefox 162: no complete result, because Firefox itself crashes.** The harness reports it as `read ECONNRESET`. On 162.0 the 38 feature checks passed on the Playerjs page, but the full run doesn't finish. Checked on 2026-12-23, headless on Windows 11:
+
+- It isn't PiP Plus: opening stock PiP on the same fixture pages, without the mod, crashes 162.0, 162.0.1, 162.0.2 and Nightly 164.0a1 (build 20261222095517), usually within a minute. Firefox 161.0 survived the same test.
+- It needs a PiP window. Without one, 162.0 ran for a minute both idle and playing the fixture videos.
+- The crash dumps show corrupted memory in Firefox's main process, so the crash point varies.
+- The regression landed between the 2026-11-10 (evening) and 2026-11-16 (morning) Nightlies. The exact change, a workaround and a matching Mozilla bug haven't been found.
+
+Until Mozilla fixes it, run the full suite on Firefox 161.
 
 ## Changes
 

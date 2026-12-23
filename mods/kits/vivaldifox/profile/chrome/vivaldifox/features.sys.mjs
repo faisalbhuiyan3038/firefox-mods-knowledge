@@ -154,9 +154,9 @@ export const FEATURES = [
   },
   {
     id: "tabs.twoLevel", cat: "Tabs", title: "Two-level tab stacks",
-    desc: "Tab groups act as stacks: a second row under the tab bar lists the tabs of the active stack.",
+    desc: "Tab groups act as stacks: a second row under the tab bar lists the tabs of the active stack. With vertical tabs, the active stack unfolds in the sidebar instead.",
     module: true, css: true,
-    options: { collapseStacks: { type: "bool", default: true, label: "Keep stacks folded in the main tab bar" } },
+    options: { collapseStacks: { type: "bool", default: true, label: "Keep stacks folded in the main tab bar", description: "With vertical tabs, all but the active stack." } },
   },
 
   // ───────────────────── Address bar & navigation ─────────────────────

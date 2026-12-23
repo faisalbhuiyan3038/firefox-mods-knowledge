@@ -3,8 +3,9 @@
 
    The launcher (#sidebar-container > sidebar-main) is taken out of the layout
    and laid over the page edge, the way Firefox's own expand-on-hover does it,
-   but it is never re-laid out: "hidden" slides it with a transform and
-   "strip" clips it with clip-path. Both are compositor animations. */
+   so the page never moves. "hidden" slides it with a transform. "strip" rests in
+   Firefox's collapsed layout; the engine expands it on hover and clip-path
+   uncovers it. */
 
 /* ── Shared overlay geometry ── */
 /* Same specificity as the per-mode blocks below, which come later and win. */
@@ -89,7 +90,7 @@
   width: 12px;
 }
 
-/* ── Icon strip: the favicon column stays; hovering unclips the rest ── */
+/* ── Icon strip: Firefox's icons-only launcher; hovering expands and unclips it ── */
 :root[vfx-sb-mode="strip"]:not([customizing]) {
   & #sidebar-container > sidebar-main {
     clip-path: inset(0 calc(100% - var(--vfx-sb-strip, 50px)) 0 0);
@@ -114,30 +115,16 @@
   &[vfx-sb-peek][vfx-sb-side="end"] #sidebar-container {
     box-shadow: -8px 0 30px rgba(0, 0, 0, 0.22);
   }
-  /* Titles fade instead of being sliced by the clip edge. */
-  & #tabbrowser-tabs .tabbrowser-tab .tab-label-container,
-  & #tabbrowser-tabs .tab-group-label-container,
-  & #tabbrowser-tabs .tab-close-button {
-    transition: opacity 0.1s;
-  }
-  &:not([vfx-sb-peek]) #tabbrowser-tabs .tabbrowser-tab .tab-label-container,
-  &:not([vfx-sb-peek]) #tabbrowser-tabs .tabbrowser-tab .tab-close-button,
-  &:not([vfx-sb-peek]) :is(#vertical-tabs-newtab-button, #tabs-newtab-button) > .toolbarbutton-text {
-    opacity: 0;
-  }
-  & :is(#vertical-tabs-newtab-button, #tabs-newtab-button) > .toolbarbutton-text {
-    transition: opacity 0.1s;
-  }
-  /* Pinned tabs keep one column in both states, so nothing below them moves
+  /* Pinned tabs keep the strip's one column when open, so nothing below them moves
      when the sidebar opens. */
-  & #tabbrowser-tabs[orient="vertical"] :is(#pinned-tabs-container, #vertical-pinned-tabs-container) {
+  & #tabbrowser-tabs[orient="vertical"][expanded] :is(#pinned-tabs-container, #vertical-pinned-tabs-container) {
     padding-inline: 0 !important;
   }
-  & #tabbrowser-tabs[orient="vertical"] :is(#pinned-tabs-container, #vertical-pinned-tabs-container)::part(items-wrapper) {
+  & #tabbrowser-tabs[orient="vertical"][expanded] :is(#pinned-tabs-container, #vertical-pinned-tabs-container)::part(items-wrapper) {
     grid-template-columns: var(--vfx-sb-strip, 50px) !important;
     justify-items: center;
   }
-  & #tabbrowser-tabs[orient="vertical"] .tabbrowser-tab[pinned] {
+  & #tabbrowser-tabs[orient="vertical"][expanded] .tabbrowser-tab[pinned] {
     width: calc(var(--vfx-sb-strip, 50px) - 8px) !important;
     margin-inline: 0 !important;
   }

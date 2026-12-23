@@ -17,12 +17,17 @@
  *
  * Why not Firefox's own "expand on hover": it animates with view-transition
  * snapshots (frozen images of the sidebar), debounces every hover and has no
- * fully hidden mode. Here the launcher stays expanded and laid out once; it is
- * only moved (transform) or clipped (clip-path), which the compositor animates
- * without re-laying out tabs or freezing the page.
+ * fully hidden mode. Here the launcher overlays the page, so the page never
+ * moves, and it is animated by moving (transform) or clipping (clip-path) it.
+ * "hidden" keeps it expanded all the time. "strip" rests in Firefox's own
+ * collapsed, icons-only layout and is expanded just before it is unclipped:
+ * clipping the expanded layout instead cuts off everything that is indented or
+ * placed differently there (grouped tabs, group labels, tool buttons).
  */
 const VERTICAL = "sidebar.verticalTabs";
 const XHTML = "http://www.w3.org/1999/xhtml";
+/** Just longer than the strip's closing clip-path transition (sidebarPeek.css). */
+const STRIP_CLOSE_MS = 150;
 
 const engines = new WeakMap(); // win -> Engine
 
@@ -131,12 +136,12 @@ class Engine {
       e.preventDefault();
       req.onToggle();
     }, true);
-    // Firefox may collapse the launcher on its own (e.g. when its own button
-    // logic runs): keep it expanded while we need it.
-    const mo = new win.MutationObserver(() => this.ensureExpanded());
+    // Firefox may collapse or expand the launcher on its own (e.g. when its own button
+    // logic runs): keep it as the mode needs it.
+    const mo = new win.MutationObserver(() => this.syncExpanded());
     mo.observe(this.container, { attributes: true, attributeFilter: ["sidebar-launcher-expanded", "hidden"] });
     this.cleanup.push(() => mo.disconnect());
-    // The strip width follows the favicon column, so icons stay centred.
+    // The strip is as wide as Firefox's collapsed launcher (density, theme).
     const ro = new win.ResizeObserver(() => { this.measureStrip(); this.updateOffset(); });
     ro.observe(this.container);
     ro.observe(doc.getElementById("browser"));
@@ -145,8 +150,6 @@ class Engine {
     pmo.observe(doc.getElementById("browser"), { childList: true });
     this.cleanup.push(() => pmo.disconnect());
     this.cleanup.push(() => ro.disconnect());
-    on(win.gBrowser.tabContainer, "TabOpen", () => win.requestAnimationFrame(() => this.measureStrip()));
-    on(win.gBrowser.tabContainer, "TabPinned", () => win.requestAnimationFrame(() => this.measureStrip()));
 
     this.reducedMotion = win.matchMedia("(prefers-reduced-motion: reduce)").matches || !Services.prefs.getBoolPref("sidebar.animation.enabled", true);
     this.root.toggleAttribute("vfx-sb-instant", this.reducedMotion);
@@ -156,6 +159,7 @@ class Engine {
   deactivate() {
     if (!this.active) return;
     this.cancel();
+    this.cancelCollapse();
     for (const fn of this.cleanup.splice(0)) { try { fn(); } catch {} }
     this.hotzone?.remove();
     for (const a of ["vfx-sb-mode", "vfx-sb-peek", "vfx-sb-side", "vfx-sb-instant"]) this.root.removeAttribute(a);
@@ -178,6 +182,7 @@ class Engine {
     const wasOverlay = this.active && this.active !== "init" && this.active !== "docked";
     this.active = mode;
     this.revealed = false;
+    this.cancelCollapse();
     this.root.removeAttribute("vfx-sb-peek");
     this.root.setAttribute("vfx-sb-mode", mode);
     const SC = this.win.SidebarController;
@@ -185,23 +190,27 @@ class Engine {
       // Back to the user's own expanded / collapsed choice.
       if (wasOverlay && SC._state.launcherExpanded !== this.userExpanded) SC._state.launcherExpanded = this.userExpanded;
     } else {
-      this.ensureExpanded();
+      this.syncExpanded();
       this.updateOffset();
       this.measureStrip();
-      // Expanding re-lays out the launcher: measure again once that has happened.
-      this.win.requestAnimationFrame(() => this.win.requestAnimationFrame(() => this.measureStrip()));
     }
   }
 
-  /** Overlay modes need the launcher visible and expanded (laid out once, never reflowed). */
-  ensureExpanded() {
+  /** Overlay modes need the launcher visible, and expanded unless it rests as a strip. */
+  syncExpanded() {
     if (!this.active || this.active === "docked" || this.active === "gone") return;
     const state = this.win.SidebarController?._state;
     if (!state) return;
+    const expanded = this.active !== "strip" || this.revealed || !!this.collapseTimer;
     try {
       if (state.launcherVisible === false) state.launcherVisible = true;
-      if (!state.launcherExpanded) state.launcherExpanded = true;
+      if (state.launcherExpanded !== expanded) state.launcherExpanded = expanded;
     } catch (e) { console.error("[vivaldifox] sidebar expand", e); }
+  }
+
+  cancelCollapse() {
+    if (this.collapseTimer) this.win.clearTimeout(this.collapseTimer);
+    this.collapseTimer = 0;
   }
 
   /** The side-panel bar (core/panels) may sit at the same window edge: start after it. */
@@ -218,18 +227,10 @@ class Engine {
   }
 
   measureStrip() {
-    if (this.active !== "strip") return;
-    // From the tab's content box rather than its icon: a tab without a
-    // favicon (about:blank) has an empty icon box. Icons are 16px wide.
-    const content = this.doc.querySelector("#tabbrowser-tabs .tabbrowser-tab:not([pinned]):not([hidden]) .tab-content");
-    const c = this.container.getBoundingClientRect();
-    if (!content || !c.width) return;
-    const r = content.getBoundingClientRect();
-    const pad = parseFloat(this.win.getComputedStyle(content).paddingInlineStart) || 0;
-    const start = this.root.getAttribute("vfx-sb-side") !== "end";
-    const center = start ? r.left + pad + 8 - c.left : c.right - (r.right - pad - 8);
-    const w = Math.round(Math.max(40, Math.min(center * 2, 80)));
-    this.root.style.setProperty("--vfx-sb-strip", w + "px");
+    if (this.active !== "strip" || this.container.hasAttribute("sidebar-launcher-expanded")) return;
+    const { width } = this.container.getBoundingClientRect();
+    // Wider means it is still being laid out; the ResizeObserver calls again.
+    if (width && width <= 100) this.root.style.setProperty("--vfx-sb-strip", width + "px");
   }
 
   // ───────────────────────────── reveal / hide ─────────────────────────────
@@ -275,14 +276,21 @@ class Engine {
   reveal() {
     if (this.active !== "hidden" && this.active !== "strip") return;
     this.cancel();
+    this.cancelCollapse();
     this.revealed = true;
+    this.syncExpanded();
     this.root.setAttribute("vfx-sb-peek", "true");
   }
 
   hide() {
     this.cancel();
+    const closing = this.revealed && this.active === "strip" && !this.reducedMotion;
     this.revealed = false;
     this.root.removeAttribute("vfx-sb-peek");
+    // Collapse once the closing animation has covered the titles.
+    this.cancelCollapse();
+    if (closing) this.collapseTimer = this.win.setTimeout(() => { this.collapseTimer = 0; this.syncExpanded(); }, STRIP_CLOSE_MS);
+    this.syncExpanded();
   }
 
   /** Show for `ms`, then hide unless the pointer has moved onto it. */

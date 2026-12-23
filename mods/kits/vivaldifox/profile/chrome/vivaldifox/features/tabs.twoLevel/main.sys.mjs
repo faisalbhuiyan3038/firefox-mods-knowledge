@@ -4,6 +4,8 @@
  *   level 1  the normal tab bar, where every group is kept collapsed, so a
  *            stack shows as its label plus (for the active stack) the current tab;
  *   level 2  a second row listing every tab of the active tab's stack.
+ * With vertical tabs there is no second row: the active stack unfolds in place
+ * in the sidebar and the other stacks stay folded.
  *
  * The feature never creates, moves or regroups tabs: it only sets
  * `group.collapsed` and selects tabs, and it reads state through the public
@@ -30,18 +32,24 @@ export default {
     scope.add(() => row.remove());
 
     const groups = () => { try { return gB.tabGroups || gB.getAllTabGroups() || []; } catch { return []; } };
-    let expandedByUs = new WeakSet();
+    const vertical = () => strip.getAttribute("orient") === "vertical";
+    const wasCollapsed = new WeakMap(); // group -> its state before we changed it
+    const setCollapsed = (g, on) => {
+      try {
+        if (g.collapsed === on) return;
+        if (!wasCollapsed.has(g)) wasCollapsed.set(g, g.collapsed);
+        g.collapsed = on;
+      } catch {}
+    };
 
-    const collapseAll = () => {
+    let unfolded = null; // vertical tabs: the active stack, once we have unfolded it
+    const foldStacks = () => {
       if (!autoCollapse) return;
-      for (const g of groups()) {
-        try {
-          if (!g.collapsed) {
-            g.collapsed = true;
-            expandedByUs.add(g);
-          }
-        } catch {}
-      }
+      const active = vertical() ? gB.selectedTab?.group || null : null;
+      for (const g of groups()) if (g !== active) setCollapsed(g, true);
+      // Only when it becomes active, so folding it by hand sticks.
+      if (active && active !== unfolded) setCollapsed(active, false);
+      unfolded = active;
     };
 
     const render = () => {
@@ -88,7 +96,7 @@ export default {
     let queued = 0;
     const refresh = () => {
       win.clearTimeout(queued);
-      queued = win.setTimeout(() => { collapseAll(); render(); }, 30);
+      queued = win.setTimeout(() => { foldStacks(); render(); }, 30);
     };
     scope.add(() => win.clearTimeout(queued));
 
@@ -101,11 +109,12 @@ export default {
     });
 
     // Level 1: clicking a stack's label activates the stack instead of unfolding it.
+    // With vertical tabs the active stack's label folds and unfolds it, as in Firefox.
     scope.listen(strip, "click", e => {
       if (!autoCollapse || e.button !== 0) return;
       const labelEl = e.target.closest?.(".tab-group-label, .tab-group-label-container");
       const group = labelEl?.closest("tab-group");
-      if (!group) return;
+      if (!group || (vertical() && gB.selectedTab.group === group)) return;
       const tabs = [...(group.tabs || [])].filter(t => !t.closing);
       if (!tabs.length) return;
       e.preventDefault();
@@ -115,10 +124,10 @@ export default {
     // Remember the last active tab of each stack.
     scope.listen(strip, "TabSelect", e => { if (e.target.group) e.target.group.vfxLastTab = e.target; });
 
-    // On disable: unfold the stacks this feature folded.
+    // On disable: fold or unfold the stacks back to how they were.
     scope.add(() => {
       for (const g of groups()) {
-        if (expandedByUs.has(g)) { try { g.collapsed = false; } catch {} }
+        if (wasCollapsed.has(g)) { try { g.collapsed = wasCollapsed.get(g); } catch {} }
         delete g.vfxLastTab;
       }
     });
@@ -126,8 +135,12 @@ export default {
     const mo = new win.MutationObserver(() => { if (row.previousElementSibling !== anchor) refresh(); });
     mo.observe(doc.documentElement, { attributes: true, attributeFilter: ["vfx-tabs-bottom"] });
     scope.add(() => mo.disconnect());
+    // Tabs can turn vertical or horizontal while this feature is running.
+    const orientation = new win.MutationObserver(refresh);
+    orientation.observe(strip, { attributes: true, attributeFilter: ["orient"] });
+    scope.add(() => orientation.disconnect());
     scope.attr(doc.documentElement, "vfx-two-level", "true");
-    collapseAll();
+    foldStacks();
     render();
     win.vfxTwoLevel = { render, row };
     scope.add(() => delete win.vfxTwoLevel);

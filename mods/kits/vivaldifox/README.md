@@ -6,7 +6,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
-| **Tested on** | Firefox 162.0, Windows 11 (77 of 78 automated cases; see [Testing](#testing)). Earlier: Firefox 161.0, 159.0.1 and Nightly 162.0a1 |
+| **Tested on** | Firefox 162.0, Windows 11 (78 of 79 automated cases; see [Testing](#testing)). Earlier: Firefox 161.0, 159.0.1 and Nightly 162.0a1 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
 
@@ -20,7 +20,7 @@ What's different:
 - **No restarts.** Toggling a feature takes effect immediately, and turning it off removes everything it added.
 - **Firefox first.** Where Firefox already has the feature (Split View, tab groups, vertical tabs), VivaldiFox adds the Vivaldi-style controls on top instead of rebuilding it, so it survives updates. The [trade-offs](#trade-offs-stability-versus-fidelity) table says what that costs.
 - **One broken feature doesn't break the rest.** A feature that fails on a future Firefox is switched off and reported in its settings; the other features and the browser carry on.
-- **Tested.** 78 automated cases run inside a real Firefox, each feature alone and all together. See [Testing](#testing) and [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
+- **Tested.** 79 automated cases run inside a real Firefox, each feature alone and all together. See [Testing](#testing) and [docs/TEST-REPORT.md](docs/TEST-REPORT.md).
 
 The goal is Vivaldi's power-user features in Firefox, without turning Firefox into a Vivaldi clone.
 
@@ -172,11 +172,11 @@ Gestures, shortcuts, chains and web panels are edited as lists in Settings: draw
 | `tabs.heat` | Tabs fade the longer you haven't used them; hover shows how long ago (`5m`, `3h`, `2d`) | JS + CSS | `showAge` | Only the icon and title fade. The selected, pinned, playing and unloaded tabs never fade |
 | `tabs.groupTools` | Open a bookmark folder as a tab group; paste several links into the address bar to open them as a group; with Workspaces, move a tab to a group in another workspace | JS on native tab groups | – | Pasted text yields http(s) links only; more than 25 asks first |
 | `tabs.sessions` | Save the open tabs under a name; reopen here or in a new window | JS | – | Saves address, title, pinned state; not per-tab history |
-| `tabs.twoLevel` | Tab stacks: a second row lists the tabs of the active stack | JS + CSS on native tab groups | `collapseStacks` | See note 3 |
+| `tabs.twoLevel` | Tab stacks: a second row lists the tabs of the active stack (with vertical tabs, the active stack unfolds in the sidebar) | JS + CSS on native tab groups | `collapseStacks` | See note 3 |
 
 1. *Bottom:* the tab bar stops being the title bar, so the window controls move to the navigation bar. If you also enable `nav.bottom`, no bar is left at the top and the controls end up at the bottom right; tick **Title Bar** in Firefox's Customize mode for that combination. *Left/right* is Firefox's own vertical-tabs mode and also moves Firefox's sidebar to that side.
 2. Tabs are only hidden and shown, never closed or moved. Pinned tabs are shared by all workspaces. The active workspace is per window. Hidden tabs still appear under "hidden tabs" in Firefox's *List all tabs* menu. Turning the feature off shows every tab again.
-3. A stack is a native Firefox tab group (create one with *Add tab to new group* in the tab menu). Horizontal tabs only; with vertical tabs the second row is hidden. This is the most version-sensitive feature.
+3. A stack is a native Firefox tab group (create one with *Add tab to new group* in the tab menu). With vertical tabs there is no second row: the active stack unfolds in the sidebar and the others stay folded. Click a folded stack to go to its last used tab, or the active stack's name to fold it. This is the most version-sensitive feature.
 
 ### Address bar and navigation
 
@@ -359,7 +359,7 @@ profile/chrome/vivaldifox/
     pointer.sys.mjs        context-menu suppression for gestures
     content.sys.mjs        the content bridge
     panels.sys.mjs/.css    side-panel host
-    sidebarPeek.sys.mjs/.css  auto-hide engine for the vertical-tabs sidebar (transform / clip-path, no reflow)
+    sidebarPeek.sys.mjs/.css  auto-hide engine for the vertical-tabs sidebar (overlays the page, so the page never reflows)
     relocate.sys.mjs       order-independent toolbar relocation
     settingsForms.sys.mjs  the chain and web panel forms, and the side panel card, for Firefox Settings
     store.sys.mjs          JSON files in <profile>/vivaldifox-data/
@@ -405,13 +405,15 @@ node test/fx.mjs stop
 - **Real input.** Cases can drive the pointer (`mouseAt`, `hover`, through the same EventUtils code as WebDriver actions, without moving your cursor) and load files from `test/fixtures/` (e.g. a probe extension for popup sizing).
 - **Per case,** the runner enables only that feature, checks it reports running, drives it inside the browser and disables it. Then it asserts that no `vfx-*` node, root attribute, CSS variable or window property remains, and that the mod logged no console error.
 
-**Latest run:** 77/78 on Firefox 162.0, each feature alone, headless (`MOZ_HEADLESS=1`).
+**Latest run:** 78/79 on Firefox 162.0, each feature alone, headless (`MOZ_HEADLESS=1`).
 
 - The one failure is the last step of `extensions.stickyPopups`, which checks Firefox's *own* behaviour with the feature off. It needs a real switch of window focus, which a headless browser can't make.
 - Every step of the sticky popups feature itself passed. Run that case in a desktop session to see it pass.
 
 ## Changes
 
+- **2026-12-23:** `tabs.sidebarAutohide` in **strip** mode cut off grouped tabs, group names, pinned tabs and tool buttons, because it showed a slice of the expanded sidebar. It now rests in Firefox's own icons-only layout and expands on hover.
+- **2026-12-23:** `tabs.twoLevel` with vertical tabs folded every group and blocked clicks on their names, so the other tabs in a group couldn't be reached. The active stack now unfolds in the sidebar and the others stay folded.
 - **2026-12-23:** VivaldiFox's settings moved into Firefox Settings, with Firefox's own controls and forms instead of JSON. Your existing settings stay as they are.
 - **2026-12:** `nav.addressTitle` hid the address with `color: transparent`, but Firefox's URL formatting draws the dimmed path and query in its own colour, so they still showed behind the title. The idle field is now hidden with `opacity: 0`; it still takes clicks.
 
