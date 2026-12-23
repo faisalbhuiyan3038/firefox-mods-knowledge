@@ -1,14 +1,15 @@
 /* Panel host (shared infrastructure). Only styles the mod's own elements;
-   `order` places it at the outer edge of #browser without knowing its siblings. */
+   `order` places it at the outer edge of #browser without knowing its siblings;
+   !important because Firefox sets an inline order on all of them when it places its sidebar. */
 #vfx-panels {
-  order: -1000;
+  order: -1000 !important;
   position: relative;
   background-color: var(--toolbar-bgcolor, Canvas);
   color: var(--toolbar-color, CanvasText);
   border-inline-end: 1px solid var(--chrome-content-separator-color, color-mix(in srgb, currentColor 20%, transparent));
 }
 #vfx-panels[side="right"] {
-  order: 1000;
+  order: 1000 !important;
   flex-direction: row-reverse;
   border-inline-end: 0;
   border-inline-start: 1px solid var(--chrome-content-separator-color, color-mix(in srgb, currentColor 20%, transparent));

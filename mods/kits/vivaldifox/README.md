@@ -412,6 +412,9 @@ node test/fx.mjs stop
 
 ## Changes
 
+- **2026-12-24:** The panel bar could jump to the other side of the window when the sidebar changed sides. It now stays on the side you chose.
+- **2026-12-24:** `tabs.sidebarAutohide` in **strip** mode on the right: with `tabs.appearance`'s floating page card, the page ran underneath the icons. It now ends beside them.
+- **2026-12-23:** `tabs.sidebarAutohide` in **strip** mode left an empty gap beside the page in fullscreen (F11 or a video). The page now fills the screen.
 - **2026-12-23:** `tabs.sidebarAutohide` in **strip** mode cut off grouped tabs, group names, pinned tabs and tool buttons, because it showed a slice of the expanded sidebar. It now rests in Firefox's own icons-only layout and expands on hover.
 - **2026-12-23:** `tabs.twoLevel` with vertical tabs folded every group and blocked clicks on their names, so the other tabs in a group couldn't be reached. The active stack now unfolds in the sidebar and the others stay folded.
 - **2026-12-23:** VivaldiFox's settings moved into Firefox Settings, with Firefox's own controls and forms instead of JSON. Your existing settings stay as they are.

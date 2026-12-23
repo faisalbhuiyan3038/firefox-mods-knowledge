@@ -128,12 +128,15 @@
     width: calc(var(--vfx-sb-strip, 50px) - 8px) !important;
     margin-inline: 0 !important;
   }
-  /* The page starts after the strip. */
-  &:not([vfx-sb-side="end"]) #tabbrowser-tabbox:not([sidebar-panel-open]),
+}
+/* The page starts after the strip, except in fullscreen, where Firefox hides the sidebar.
+   The doubled id outranks the margins of tabs.appearance's floating page card. */
+:root[vfx-sb-mode="strip"]:not([customizing], [inFullscreen], [inDOMFullscreen]) {
+  &:not([vfx-sb-side="end"]) #tabbrowser-tabbox#tabbrowser-tabbox:not([sidebar-panel-open]),
   &:not([vfx-sb-side="end"]) #sidebar-box[sidebar-panel-open] {
     margin-inline-start: var(--vfx-sb-strip, 50px) !important;
   }
-  &[vfx-sb-side="end"] #tabbrowser-tabbox:not([sidebar-panel-open]),
+  &[vfx-sb-side="end"] #tabbrowser-tabbox#tabbrowser-tabbox:not([sidebar-panel-open]),
   &[vfx-sb-side="end"] #sidebar-box[sidebar-panel-open] {
     margin-inline-end: var(--vfx-sb-strip, 50px) !important;
   }
