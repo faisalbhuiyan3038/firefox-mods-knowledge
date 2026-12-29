@@ -270,6 +270,23 @@ class AppTest(Base):
             self.app.remove(str(self.fx), str(self.prof))
         self.assertEqual(self.app.profile_state(str(self.fx), str(self.prof))["selection"]["mods"], [])
 
+    def test_the_command_run_with_admin_rights_works(self):
+        run = webui.subprocess.run
+
+        def without_asking(cmd, **kw):
+            self.assertEqual(cmd[0], "pkexec")
+            return run(cmd[1:], **kw)
+        with mock.patch.object(locate, "IS_WIN", False), mock.patch.object(locate, "IS_MAC", False), \
+                mock.patch.object(webui.shutil, "which", lambda name: name), \
+                mock.patch.dict(os.environ, {"DISPLAY": ":0"}), \
+                mock.patch.object(webui.subprocess, "run", without_asking), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            webui.run_elevated(["hook", "install", "--firefox", str(self.fx)])
+            self.assertIn("Installed", out.getvalue())      # its output comes back through the log
+            self.assertTrue((self.fx / "config.js").is_file())
+            webui.run_elevated(["hook", "remove", "--firefox", str(self.fx)])
+            self.assertFalse((self.fx / "config.js").exists())
+
     def test_forgets_folders_added_by_hand(self):
         self.app.add_install(str(self.fx))
         self.app.add_profile(str(self.prof))

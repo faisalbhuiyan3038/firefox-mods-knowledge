@@ -18,6 +18,7 @@ If the checkout also has a machine-specific instruction file (for example an unt
 | `tools/incognifox/` | MCP server that drives a real Firefox without automation mode (Node 20+, no dependencies) | Use it to test mods visually; rules in its `AGENTS.md` |
 | `tools/installer/` | The installer: stdlib-only Python 3.8+ (`firefox_mods.py`: CLI, apply/remove, the loader's hook), the local page (`webui.py`, `ui/`), `lint_mods.py`, and tests (`test_*.py`, `test_rules.mjs`, `smoke_test.py`, `test-settings.mjs`, `test-page.mjs`) | Reads mods from their READMEs; see its `README.md` |
 | `install.ps1`, `install.sh` | One-line installers: download the repo, find or fetch Python, run `firefox_mods.py ui` | |
+| `dev/install.ps1` | Runs `install.ps1` on this checkout, or on a pushed branch with `-Branch`, in its own data folder | Apply on its page still changes the profile picked there |
 | `dev/screenshots/` | Takes the mods' `screenshot.png` and the installer pictures in `docs/images/` | Look at every picture before installing it; no personal data (read its `README.md`) |
 | `_template/README.md` | Starting point for every new mod | |
 
@@ -100,7 +101,7 @@ For visual or interaction checks, and for any site that checks for bots (Cloudfl
 
 ## Safety
 
-- Installers modify the Firefox install folder and a profile. Run them only when the user asks, against the profile they name: `install.ps1` / `install.sh`, `firefox_mods.py apply|remove|hook` or Apply on its page, `loader/install.*`, `mods/kits/*/install*`.
+- Installers modify the Firefox install folder and a profile. Run them only when the user asks, against the profile they name: `install.ps1` / `install.sh` / `dev/install.ps1`, `firefox_mods.py apply|remove|hook` or Apply on its page, `loader/install.*`, `mods/kits/*/install*`.
 - The installer's tests are safe to run: they are isolated (`FIREFOX_MODS_ISOLATED=1`, throwaway profiles). But `smoke_test.py --roundtrip` and `test-settings.mjs` write the loader's hook into the Firefox folder they are given: give them the private copy (`mods/kits/vivaldifox/.test/fx-stable`), never the user's Firefox.
 - Do not edit or delete anything in a user's real Firefox profile or install unless asked.
 

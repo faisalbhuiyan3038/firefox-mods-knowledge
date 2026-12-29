@@ -219,7 +219,7 @@ def run_elevated(args):
     script = str(Path(fm.__file__).resolve())
     fd, log = tempfile.mkstemp(prefix="firefox-mods-", suffix=".log")
     os.close(fd)
-    cmd = [sys.executable, script] + args + ["--log", log]
+    cmd = [sys.executable, script, "--log", log] + args   # --log first: the subcommands don't know it
     print("Firefox's program folder needs admin rights for the loader: asking for permission...")
     try:
         if locate.IS_WIN:
@@ -236,7 +236,7 @@ def run_elevated(args):
             r = subprocess.run(["pkexec"] + cmd, capture_output=True, text=True)
         else:
             raise fm.ModsError("Firefox's program folder needs admin rights. Run this in a terminal, then reload this page:\n"
-                               f"  sudo {' '.join(shlex.quote(c) for c in cmd[:-2])}")
+                               f"  sudo {' '.join(shlex.quote(c) for c in [sys.executable, script] + args)}")
         try:
             print(Path(log).read_text(encoding="utf-8", errors="replace"))
         except OSError:

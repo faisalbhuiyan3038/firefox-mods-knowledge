@@ -14,6 +14,7 @@ config/             user.js snippets for desktop and Android
 forks/<browser>/    things specific to Firefox forks (Floorp, …)
 docs/               getting started, tips, troubleshooting, reference
 tools/              the installer (tools/installer) and Incognifox (test mods with AI agents)
+dev/install.ps1     runs the installer on this checkout or on a branch
 dev/screenshots/    takes the mods' pictures
 _template/          copy this to start a new mod
 ```
@@ -95,6 +96,25 @@ Keep it short, link to it from [docs/README.md](docs/README.md), and say which F
 ## Fixing a broken mod
 
 Open an issue with the **Bug** template, or send a PR that fixes it and updates **Tested on**.
+
+## Testing the installer before it's on main
+
+On Windows, from the repo root:
+
+```powershell
+.\dev\install.ps1                  # this checkout, uncommitted changes included
+.\dev\install.ps1 -Branch feat/x   # a branch pushed to GitHub, with its own install.ps1
+```
+
+It runs the real installer with its files and your picks in `%LOCALAPPDATA%\firefox-mods-dev`, so your normal Firefox Mods folder and shortcut stay as they are. **Apply still changes the profile you pick on the page**, and for uc.js mods and kits also that Firefox's program folder. Use a throwaway profile, and a separate copy of Firefox for uc.js mods and kits.
+
+On macOS and Linux, from the repo root:
+
+```sh
+FIREFOX_MODS_SOURCE="$PWD" FIREFOX_MODS_HOME="$HOME/.firefox-mods-dev" FIREFOX_MODS_NO_SHORTCUT=1 sh install.sh
+```
+
+For a branch, check it out first.
 
 ## Testing
 
