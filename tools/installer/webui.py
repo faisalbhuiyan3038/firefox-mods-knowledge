@@ -163,7 +163,7 @@ class App:
     def add_install(self, path):
         inst = locate.resolve_install(path)
         if inst is None:
-            raise fm.ModsError("No Firefox found there. Pick the folder that holds firefox.exe (or Firefox.app, "
+            raise fm.ModsError("No Firefox found there. Pick the folder that holds firefox.exe or zen.exe (or Firefox.app, "
                                "or the folder with the firefox program on Linux).")
         self.store.add("installs", inst.location)
         return str(inst.location)

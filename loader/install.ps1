@@ -30,6 +30,7 @@ param(
   [switch]$Uninstall
 )
 $ErrorActionPreference = "Stop"
+if (-not $PSBoundParameters.ContainsKey("FirefoxDir") -and $ProfileDir -like "$env:APPDATA\zen\*") { $FirefoxDir = "$env:ProgramFiles\Zen Browser" }
 $LoaderDir = $PSScriptRoot
 $Begin = "// >>> fmk-loader-begin"
 $End = "// <<< fmk-loader-end"
@@ -44,18 +45,20 @@ $LegacyPrefFiles = @("vivaldifox-prefs.js", "lumen-prefs.js", "pipplus-prefs.js"
 $PrefFile = "fmk-prefs.js"
 
 function Get-Profiles {
-  $base = "$env:APPDATA\Mozilla\Firefox"
-  $ini = Join-Path $base "profiles.ini"
-  if (-not (Test-Path $ini)) { return @() }
-  $out = @(); $cur = @{}
-  foreach ($line in (Get-Content $ini) + "[end]") {
-    if ($line -match '^\[') {
-      if ($cur.Path) {
-        $p = if ($cur.IsRelative -eq "1") { Join-Path $base ($cur.Path -replace '/', '\') } else { $cur.Path }
-        $out += [pscustomobject]@{ Name = $cur.Name; Path = $p }
-      }
-      $cur = @{}
-    } elseif ($line -match '^(\w+)=(.*)$') { $cur[$Matches[1]] = $Matches[2] }
+  $out = @()
+  foreach ($base in "$env:APPDATA\Mozilla\Firefox", "$env:APPDATA\zen") {
+    $ini = Join-Path $base "profiles.ini"
+    if (-not (Test-Path $ini)) { continue }
+    $cur = @{}
+    foreach ($line in (Get-Content $ini) + "[end]") {
+      if ($line -match '^\[') {
+        if ($cur.Path) {
+          $p = if ($cur.IsRelative -eq "1") { Join-Path $base ($cur.Path -replace '/', '\') } else { $cur.Path }
+          $out += [pscustomobject]@{ Name = $cur.Name; Path = $p }
+        }
+        $cur = @{}
+      } elseif ($line -match '^(\w+)=(.*)$') { $cur[$Matches[1]] = $Matches[2] }
+    }
   }
   return $out
 }
@@ -78,7 +81,7 @@ function Test-OnlyComments([string]$Text) { return (($Text -replace '(?m)^\s*//.
 function Clear-StartupCache {
   # Firefox caches autoconfig and chrome scripts; drop the cache so changes load.
   $name = Split-Path $ProfileDir -Leaf
-  foreach ($c in @((Join-Path $ProfileDir "startupCache"), "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles\$name\startupCache")) {
+  foreach ($c in @((Join-Path $ProfileDir "startupCache"), "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles\$name\startupCache", "$env:LOCALAPPDATA\zen\Profiles\$name\startupCache")) {
     if (Test-Path $c) { Remove-Item $c -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue }
   }
 }
@@ -92,7 +95,7 @@ function Get-ConfigName([string]$PrefDir) {
 }
 
 if ($ListProfiles -or -not $ProfileDir) {
-  Write-Host "Firefox profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
+  Write-Host "Firefox and Zen profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
   Get-Profiles | ForEach-Object { Write-Host ("  {0,-28} {1}" -f $_.Name, $_.Path) }
   if (-not $ListProfiles) { Write-Host "`nNo -ProfileDir given: nothing was changed." }
   return
@@ -135,7 +138,7 @@ Copy-Item (Join-Path $LoaderDir "fmk") $fmkDst -Recurse
 Write-Host "Installed the loader into $fmkDst"
 
 # 2. The autoconfig hook (Firefox folder).
-if (-not (Test-Path (Join-Path $FirefoxDir "firefox.exe"))) { throw "firefox.exe not found in $FirefoxDir (use -FirefoxDir)" }
+if (-not ((Test-Path (Join-Path $FirefoxDir "firefox.exe")) -or (Test-Path (Join-Path $FirefoxDir "zen.exe")))) { throw "Neither firefox.exe nor zen.exe is in $FirefoxDir (use -FirefoxDir)" }
 try {
   New-Item -ItemType Directory -Force $prefDir | Out-Null
   $probe = Join-Path $prefDir ".fmk-write-test"; Set-Content $probe "x"; Remove-Item $probe -Confirm:$false

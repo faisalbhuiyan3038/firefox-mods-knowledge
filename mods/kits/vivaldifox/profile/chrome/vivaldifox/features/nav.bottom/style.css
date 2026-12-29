@@ -4,6 +4,10 @@
   flex: 0 0 auto !important;
   border-top: 1px solid var(--chrome-content-separator-color, color-mix(in srgb, currentColor 20%, transparent));
 }
+/* Zen Browser: below the page the bar is outside the area Zen paints. */
+#zen-main-app-wrapper ~ #nav-bar {
+  background: var(--zen-main-browser-background-toolbar, var(--zen-main-browser-background)) !important;
+}
 :root[vfx-nav-bottom]:is([inFullscreen], [inDOMFullscreen]) #nav-bar {
   display: none;
 }

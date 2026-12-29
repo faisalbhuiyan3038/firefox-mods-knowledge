@@ -19,8 +19,12 @@
   min-height: inherit;
   align-items: center;
 }
-/* Hidden with the rest of the chrome in fullscreen, popups and DOM fullscreen. */
-:root:is([inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"]) #vfx-statusbar:not([customizing]) {
+/* Zen Browser: the bar is outside the area Zen paints. */
+#zen-main-app-wrapper ~ #vfx-statusbar {
+  background: var(--zen-main-browser-background-toolbar, var(--zen-main-browser-background));
+}
+/* Hidden with the rest of the chrome in fullscreen, popups, DOM fullscreen and Zen's Little Window. */
+:root:is([inFullscreen], [inDOMFullscreen], [chromehidden~="toolbar"], [zen-little-window]) #vfx-statusbar:not([customizing]) {
   display: none;
 }
 /* Keep an empty bar a usable drop target while customizing. */

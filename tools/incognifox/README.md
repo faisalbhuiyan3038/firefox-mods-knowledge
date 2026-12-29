@@ -107,6 +107,7 @@ Codex: `codex mcp add incognifox -- node <path-to-repo>/tools/incognifox/server.
 
 | Variable | Purpose | Default |
 |---|---|---|
+| `INCOGNIFOX_BROWSER` | `zen` drives [Zen Browser](https://zen-browser.app/) instead of Firefox: its installed program and a separate `~/.incognifox/zen-profile`, unless the next two say otherwise | Firefox |
 | `INCOGNIFOX_BINARY` | Firefox executable | Installed Firefox |
 | `INCOGNIFOX_PROFILE` | Dedicated profile folder | `~/.incognifox/profile` |
 | `INCOGNIFOX_MODE` | `hidden`, `headless`, `offscreen` or `visible` (see above). An unusable choice, such as `hidden` over SSH, falls back to headless with a note on stderr | `hidden` on a Windows desktop, else `headless` |

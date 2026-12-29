@@ -90,6 +90,16 @@ Bigger packages with many features and their own settings.
 | [DevTools Refined](mods/css/devtools-refined/README.md) | For web developers: 7 DevTools colour themes (Dracula, Ayu, Synthwave, …) plus optional animations | CSS | faisalbhuiyan3038 |
 | [Agent & Author Sheets](mods/js/agent-author-sheets/README.md) | For people who write their own CSS: loads two extra stylesheets that reach parts `userChrome.css` can't | Script | MrOtherGuy |
 
+## Zen Browser
+
+Some mods also work in [Zen](https://zen-browser.app/), a browser based on Firefox. Choose Zen at the top right of the installer page, and it lists only these:
+
+- [Lumen](mods/kits/lumen/README.md#zen-browser) and [VivaldiFox](mods/kits/vivaldifox/README.md#zen-browser), without the features Zen already has or that clash with it. Settings shows those switched off, with the reason.
+- [PiP Plus](mods/kits/pip-fix/README.md) and [Halo DevTools](mods/kits/devtools-skins/README.md)
+- [DevTools Refined](mods/css/devtools-refined/README.md), [Firefox Lock](mods/js/firefox-lock/README.md), [Page Transitions](mods/js/page-transitions/README.md) and [Tab Switch Transition](mods/js/tab-switch-transition/README.md)
+
+Checked with Zen 1.28b on Windows 11.
+
 ## Before you install
 
 - **Permission.** Script mods and kits need a small file in Firefox's program folder, so the first one asks for Administrator permission. CSS mods never ask.

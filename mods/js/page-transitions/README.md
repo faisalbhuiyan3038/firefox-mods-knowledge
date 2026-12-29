@@ -6,6 +6,7 @@ WinUI 3 style page transitions: a new page rises into place, Back slides it in f
 |---|---|
 | **Type** | uc.js |
 | **Category** | Pages and media |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161.0, Windows 11 (live: new page, Back, Forward, same-page Back, reload, both styles, reduced motion). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 

@@ -286,7 +286,7 @@
     ]),
     menu('profile', close => [
       el('p', { class: 'muted small', text: 'Each profile has its own mods.' }),
-      ...S.state.profiles.map(p => option({ name: p.name, sub: p.path, info: profileInfo(p), current: p.path === S.path,
+      ...S.state.profiles.filter(fits).map(p => option({ name: p.name, sub: p.path, info: profileInfo(p), current: p.path === S.path,
         onclick: () => { close(true); if (p.path !== S.path) switchTo(S.key, p.path); },
         forget: p.removable && (() => { close(true); forget('profiles', p.path); }) })),
       button('Add a profile folder', () => { close(); add('profiles'); }, 'btn quiet'),
@@ -715,7 +715,7 @@
   function addPane() {
     const st = S.state, firefox = S.adding === 'installs', has = firefox ? st.installs.length : st.profiles.length;
     const usual = {
-      installs: { windows: 'Usually C:\\Program Files\\Mozilla Firefox. For a portable Firefox, the folder that holds firefox.exe, such as D:\\FirefoxPortable\\App\\Firefox64.',
+      installs: { windows: 'Usually C:\\Program Files\\Mozilla Firefox. For Zen, C:\\Program Files\\Zen Browser. For a portable Firefox, the folder that holds firefox.exe, such as D:\\FirefoxPortable\\App\\Firefox64.',
         mac: 'Usually /Applications/Firefox.app, or ~/Applications/Firefox Nightly.app.', linux: 'Usually /usr/lib/firefox or /opt/firefox.' },
       profiles: { windows: 'Usually C:\\Users\\you\\AppData\\Roaming\\Mozilla\\Firefox\\Profiles\\xxxxxxxx.default-release',
         mac: 'Usually ~/Library/Application Support/Firefox/Profiles/xxxxxxxx.default-release', linux: 'Usually ~/.mozilla/firefox/xxxxxxxx.default-release' },
@@ -801,11 +801,26 @@
     resetChoices();
     return true;
   }
+  /** Profiles in Zen's own folder are for Zen, those in Firefox's for Firefox; ones added by hand fit both. */
+  const fits = p => p.zen === undefined || !install() || p.zen === install().zen;
+  /** The mods on offer: all of them, or with Zen chosen the ones made to work there. */
+  function offerMods() {
+    const zen = !!(install() && install().zen);
+    if (S.rules && S.zen === zen) return;
+    const first = !S.rules;
+    S.zen = zen;
+    S.rules = new Rules(S.mods.filter(m => !zen || m.zen));
+    S.categories = S.allCategories.filter(c => S.rules.mods.some(m => m.category === c));
+    if (first) return;
+    S.tab = S.categories[0];
+    S.sel = (itemsFor(S.tab)[0] || {}).key || '';
+  }
   /** Choose a Firefox and a profile: the one given, else the one used with it last, else its own. */
   function choose(key, path) {
     S.key = key || null;
-    const inst = install(), has = p => p && S.state.profiles.some(x => x.path === p);
-    S.path = [path, recall('fm-profile:' + key), inst && inst.profile, (S.state.profiles[0] || {}).path].find(has) || null;
+    offerMods();
+    const inst = install(), has = p => p && S.state.profiles.some(x => x.path === p && fits(x));
+    S.path = [path, recall('fm-profile:' + key), inst && inst.profile, (S.state.profiles.find(fits) || {}).path].find(has) || null;
     if (key) remember('fm-install', key);
     if (key && path) remember('fm-profile:' + key, path);
   }
@@ -840,9 +855,10 @@
     if (!TOKEN) return fullPage('Open this page from the terminal window', 'This address is missing its key. Use the address printed in the terminal, or run the install command again.');
     try {
       const mods = await api('/api/mods');
-      S.rules = new Rules(mods.mods.sort((a, b) => a.name.localeCompare(b.name)));
-      S.categories = mods.categories.filter(c => mods.mods.some(m => m.category === c));
+      S.mods = mods.mods.sort((a, b) => a.name.localeCompare(b.name));
+      S.allCategories = mods.categories;
       S.state = await api('/api/state');
+      offerMods();
       $('#repo-link').href = S.state.repoUrl;
       setText($('#ref'), S.state.ref ? `Version ${S.state.ref}` : '');
       const tab = recall('fm-tab'), last = recall('fm-install');

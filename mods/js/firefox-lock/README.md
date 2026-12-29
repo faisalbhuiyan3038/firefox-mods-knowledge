@@ -6,6 +6,7 @@ A password overlay covers Firefox when it starts, until you type your password (
 |---|---|
 | **Type** | uc.js |
 | **Category** | Tools |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161.0, Windows 11 (live: overlay covers the window, shortcuts blocked, wrong and right password). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
@@ -46,6 +47,7 @@ The password isn't on that page:
 
 ## Changes
 
+- **2026-12-29:** works in Zen Browser, and names the browser it runs in.
 - **2026-12:** the number of tries and the lockout length are settings. Before, you had to edit the file, and the next update overwrote it.
 - **2026-12:** the lock icon above the title never showed: the card's SVG had no namespace, so Firefox's XHTML window treated it as an unknown HTML element.
 - **2026-12:** no more editing the file: the first start asks you to choose a password, and only a salted hash of it is stored (`uc.firefox-lock.password-hash`). Before, the password sat in plain text in the script, and the shipped default `yourSecretPassword123` locked anyone out who installed it without editing.

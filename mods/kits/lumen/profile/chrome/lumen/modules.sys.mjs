@@ -7,6 +7,7 @@
  *
  *   module  modules/<id>/main.sys.mjs exists
  *   css     modules/<id>/style.css exists
+ *   zen     reason the module is unavailable in Zen Browser; zenNative: Zen prefs overridden there
  *   native  Firefox prefs overridden on the default branch while on
  *   options lumen.<id>.<key>; type bool | int | string | enum; live = read on demand;
  *           label, description, form, valueLabels, min, max, unit: the Settings pane (loader/fmk/settings)
@@ -15,6 +16,7 @@ export const MODULES = [
   // ─────────────────────────── Look ───────────────────────────
   {
     id: "theme", cat: "Look", title: "Theme",
+    zen: "it is drawn for Firefox's toolbar and clashes with Zen's own themes.",
     desc: "Islands or Prism, for any layout: tabs on top, vertical tabs on the left or on the right.",
     module: true, css: true,
     options: {
@@ -40,6 +42,7 @@ export const MODULES = [
   },
   {
     id: "autohide", cat: "Look", title: "Auto-hide everything",
+    zen: "use Zen's Compact Mode.",
     desc: "Toolbars, tabs and the sidebar hide; touch an edge, focus the address bar or open a menu and they slide back. Works with every layout.",
     module: true, css: true,
     options: {
@@ -61,6 +64,7 @@ export const MODULES = [
   },
   {
     id: "throbber", cat: "Look", title: "Smart throbber",
+    zenNative: { "zen.theme.hide-tab-throbber": false },
     desc: "The tab icon shows real progress: a spinning arc while connecting, a filling ring while loading, a pop when done, a red notch on error.",
     module: true, css: true,
   },
@@ -68,6 +72,7 @@ export const MODULES = [
   // ─────────────────────────── Tabs ───────────────────────────
   {
     id: "peek", cat: "Tabs", title: "Peek",
+    zen: "use Zen's Glance.",
     desc: "Alt-click (or hold the left or middle button on) a link to open it in a floating card. Scroll outside it to shrink it to a pill; Esc closes; the side buttons open it as a tab, here, in the background or in a split view.",
     module: true, css: true,
     options: {
@@ -101,6 +106,7 @@ export const MODULES = [
   },
   {
     id: "pinned-home", cat: "Tabs", title: "Pinned home",
+    zen: "Zen resets pinned tabs to their page itself.",
     desc: "A pinned tab remembers its page. When you wander off, a dot appears; double-click the tab to go back.",
     module: true, css: true,
   },
@@ -119,6 +125,7 @@ export const MODULES = [
   // ───────────────────────── Everyday ─────────────────────────
   {
     id: "now-playing", cat: "Everyday", title: "Now playing",
+    zen: "Zen has its own media controls.",
     desc: "A toolbar pill for the tab playing media: play/pause, next, and jump to the tab.",
     module: true, css: true,
   },

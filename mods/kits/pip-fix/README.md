@@ -6,6 +6,7 @@ A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It giv
 |---|---|
 | **Type** | kit (CSS + privileged JS, on the [shared loader](../../../loader/README.md)); a userscript version of the subtitle fix is included |
 | **Category** | Kits |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161.0, Windows 11 (49 of 51 automated checks headless, see [Testing](#testing)); Firefox 160 and Nightly 162 (51/51); goplay.su by hand on Firefox 160 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
@@ -148,6 +149,7 @@ Until Mozilla fixes it, run the full suite on Firefox 161.
 
 ## Changes
 
+- **2026-12-29:** works in Zen Browser, whose extra minimize button now sits in line with the others.
 - **2026-12-23:** PiP Plus has a pane in Firefox Settings with the same options as the panel in the PiP window.
 
 ## Roadmap (from the design concepts)

@@ -172,3 +172,10 @@ export function listen(scope, win, name, fn) {
 export function tell(browser, name, data) {
   try { browser.messageManager?.sendAsyncMessage(name, data); } catch {}
 }
+
+/**
+ * The tab's ordinary tab group, or null. In Zen Browser a split view and a folder are
+ * tab groups too, but their tabs must not be moved, rebuilt or collapsed as a group.
+ */
+export const isPlainGroup = g => !!g && g.localName === "tab-group" && !g.hasAttribute("split-view-group");
+export const plainGroupOf = tab => (isPlainGroup(tab.group) ? tab.group : null);

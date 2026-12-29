@@ -6,6 +6,7 @@ WinUI 3 style tab switching: the page slides in from the side of the tab you pic
 |---|---|
 | **Type** | uc.js |
 | **Category** | Tabs |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161.0, Windows 11 (live: new tab, both directions, quick switches, closing the selected or the last tab, both styles, reduced motion, together with Page Transitions). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
@@ -42,4 +43,5 @@ The [installer page](../../../docs/getting-started/install-mods.md#change-a-mods
 
 ## Changes
 
+- **2026-12-29:** with vertical tabs, pages slide in from above or below instead of from the side. Works in Zen Browser.
 - **2026-12:** brings back the tab-switch animations of the removed `firefox-page-transitions` and `firefox-connected-page-transitions`, as their own mod. Quick switches no longer slide the wrong way (the old mods recorded the current tab only after each animation ended), closing the tab you're on slides in from the side of the tab Firefox shows next, no page can be left invisible, and reduced motion is respected.

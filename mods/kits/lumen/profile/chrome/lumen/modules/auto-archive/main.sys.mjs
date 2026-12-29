@@ -14,7 +14,7 @@
  *   from the same lost group, and its VivaldiFox workspace if that still exists.
  * Turning archiving on, or shortening the time, restarts the clock, so no tab
  * closes at once. */
-import { animate, h, Store, systemPrincipal, toast } from "../../core/ui.sys.mjs";
+import { animate, h, isPlainGroup, plainGroupOf, Store, systemPrincipal, toast } from "../../core/ui.sys.mjs";
 
 const MAX = 500;           // archived entries kept; snoozed ones are never dropped
 const CONFIRM_OVER = 10;   // "Reopen all" asks first above this many
@@ -34,10 +34,10 @@ export const nextWeek = now => { const d = new Date(now); d.setDate(d.getDate() 
 const wsApi = win => (win.vfxWorkspaces && typeof win.vfxWorkspaces.list === "function" ? win.vfxWorkspaces : null);
 
 function entryOf(win, t) {
-  const W = wsApi(win);
+  const W = wsApi(win), group = plainGroupOf(t);
   return {
     url: t.linkedBrowser.currentURI.spec, title: t.label, icon: t.getAttribute("image") || "", time: Date.now(),
-    group: t.group ? { id: t.group.id, label: t.group.label || "", color: t.group.color || "" } : null,
+    group: group ? { id: group.id, label: group.label || "", color: group.color || "" } : null,
     ws: W ? W.wsOf(t) : null,
   };
 }
@@ -48,7 +48,7 @@ function entryOf(win, t) {
  */
 function reopen(win, entries, { background = false } = {}) {
   const gB = win.gBrowser, W = wsApi(win), rebuilt = new Map();
-  const groups = () => { try { return [...(gB.tabGroups || [])]; } catch { return []; } };
+  const groups = () => { try { return [...(gB.tabGroups || [])].filter(isPlainGroup); } catch { return []; } };
   let first = null;
   for (const a of entries) {
     const tab = gB.addTab(a.url, { triggeringPrincipal: systemPrincipal(), inBackground: true });
@@ -59,7 +59,7 @@ function reopen(win, entries, { background = false } = {}) {
         const live = groups().find(g => g.id === a.group.id) || rebuilt.get(a.group.id)
           || groups().find(g => g.label === a.group.label && g.color === a.group.color && a.group.label);
         if (live) live.addTabs([tab]);
-        else rebuilt.set(a.group.id, gB.addTabGroup([tab], { label: a.group.label, color: a.group.color || undefined }));
+        else rebuilt.set(a.group.id, gB.addTabGroup([tab], { label: a.group.label, color: a.group.color || undefined, insertBefore: tab }));
       } catch (e) { console.error("[lumen:auto-archive] regroup", e); }
     }
   }

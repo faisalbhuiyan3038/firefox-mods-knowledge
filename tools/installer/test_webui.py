@@ -147,6 +147,40 @@ class SettingsTest(Base):
         self.assertEqual(self.status()["settings"], {"uc.ring.width": 3, "uc.ring.style": "fade", "--uc-tall-height": 40})
 
 
+class ZenTest(Base):
+    def setUp(self):
+        super().setUp()
+        for name in ("firefox.exe", "firefox"):
+            (self.fx / name).unlink()
+        for name in ("zen.exe", "zen"):
+            write(self.fx / name, "")
+        self.inst = locate.resolve_install(self.fx)
+
+    def test_recognises_zen(self):
+        self.assertTrue(self.inst.zen)
+        self.assertEqual(self.inst.label, "Zen")
+        self.assertTrue(self.inst.to_json()["zen"])
+
+    def test_only_mods_made_for_zen(self):
+        with self.assertRaisesRegex(fm.ModsError, "Not available for Zen: Ring"):
+            self.apply(["ring"])
+        readme = self.repo / "mods/js/ring/README.md"
+        write(readme, readme.read_text(encoding="utf-8").replace("| **Type**", "| **Zen** | Yes |\n| **Type**", 1))
+        self.catalog = Catalog(self.repo)
+        self.assertEqual(self.apply(["ring"])["mods"], ["ring"])
+
+    def test_profiles_go_with_their_browser(self):
+        root = Path(self.tmp.name).resolve() / "zen"
+        mine = root / "Profiles" / "x.Default (release)"
+        with mock.patch.object(locate, "zen_root", lambda: root):
+            self.assertTrue(locate.is_zen_profile(mine))
+            self.assertFalse(locate.is_zen_profile(self.prof))
+            self.assertIn("zen", locate.local_profile_dir(mine).parts)
+            self.assertNotIn("zen", locate.local_profile_dir(self.prof).parts)
+            profiles = [{"name": "default-release", "path": str(self.prof), "zen": False}, {"name": "z", "path": str(mine), "zen": True}]
+            self.assertEqual(locate.suggested_profile(self.inst, profiles), str(mine))
+
+
 class OwnFilesTest(Base):
     def test_an_edited_file_is_not_an_update_and_is_backed_up(self):
         self.apply(["tall"])

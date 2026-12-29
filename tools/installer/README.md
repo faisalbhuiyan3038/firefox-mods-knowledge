@@ -77,6 +77,7 @@ There's no manifest. `catalog.py` reads each folder under `mods/css/`, `mods/js/
 | `# Title` | the name |
 | the first paragraph under the title | the description |
 | `\| **Type** \|` row | for CSS: `userContent.css` in it means the userContent sheet, else userChrome |
+| `\| **Zen** \| Yes \|` row | the mod is also offered for Zen Browser |
 | `\| **Category** \|` row | where the page lists the mod |
 | `\| **Requires** \|` / `\| **Needs** \|` row | links to `../<id>/README.md` (or `../../<kind>/<id>/README.md`) are required mods; a link after "optional", or followed by "(optional)", is optional |
 | `\| **Optional** \|` row | optional mods |

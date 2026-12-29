@@ -2,11 +2,12 @@
  *
  * It is registered with CustomizableUI as an ordinary toolbar area, so any
  * button (Firefox's, an extension's, or this mod's) can be dragged into it in
- * Customize mode. The node is appended after #browser in <body>, which is the
- * one structural assumption; if #browser is ever missing the feature reports
+ * Customize mode. The node is appended after the page area in <body>, which is
+ * the one structural assumption; if that is ever missing the feature reports
  * failure instead of guessing.
  */
 import { h } from "../../core/ui.sys.mjs";
+import { pageArea } from "../../core/relocate.sys.mjs";
 
 export const AREA = "vfx-statusbar";
 
@@ -26,7 +27,7 @@ export default {
   },
   window(win, scope, ctx) {
     const doc = win.document, CUI = ctx.CustomizableUI;
-    const anchor = doc.getElementById("browser");
+    const anchor = pageArea(doc);
     if (!anchor?.parentNode) throw new Error("#browser container not found");
     const bar = h(doc, "toolbar", {
       id: AREA, class: "browser-toolbar chromeclass-toolbar", customizable: "true", mode: "icons",

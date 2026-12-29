@@ -477,6 +477,10 @@ def apply(catalog, profile, install, selected, variants=None, settings=None, dro
     if unknown:
         raise ModsError("Not in this collection: " + ", ".join(unknown))
     ids = catalog.resolve(selected)
+    if install and install.zen:
+        not_zen = [catalog[i].name for i in ids if not catalog[i].zen]
+        if not_zen:
+            raise ModsError("Not available for Zen: " + ", ".join(not_zen))
     clash = catalog.conflicts_in(ids)
     if clash:
         raise ModsError("These can't be on together: " + "; ".join(f"{catalog[a].name} and {catalog[b].name}" for a, b in clash))
@@ -611,6 +615,9 @@ def pick_install(path, profile_path=None):
             own = locate.install_default_profile(inst)
             if own and locate.norm(own) == locate.norm(profile_path):
                 return inst
+        # No browser names it as its own: at least take one of the right kind.
+        zen = locate.is_zen_profile(profile_path)
+        installs = [i for i in installs if i.zen == zen]
     return installs[0] if installs else None
 
 
@@ -647,7 +654,7 @@ def main(argv=None):
         if args.cmd == "list":
             for m in catalog.mods.values():
                 extra = f"  styles: {', '.join(m.variants)}" if m.variants else ""
-                say(f"{m.kind:4} {m.id:28} {m.name}{extra}")
+                say(f"{m.kind:4} {m.id:28} {m.name}{' (also for Zen)' if m.zen else ''}{extra}")
             return 0
         if args.cmd == "installs":
             profiles = locate.find_profiles()

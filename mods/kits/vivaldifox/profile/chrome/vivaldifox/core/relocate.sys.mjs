@@ -31,18 +31,38 @@ function move(parent, node, ref) {
 }
 
 /**
+ * The element spanning the window that bars go below: #browser, or in Zen Browser the
+ * row around it (Zen keeps the toolbox inside #browser, beside the page).
+ */
+export const pageArea = doc => doc.getElementById("zen-main-app-wrapper") || doc.getElementById("browser");
+
+/**
  * Move a toolbox child directly below the page area for the lifetime of
  * `scope`. Vertical stacking among relocated bars is done with CSS `order`
  * by the features themselves, so DOM order below the page does not matter.
  */
 export function moveBelowPage(scope, win, node) {
   const doc = win.document;
-  const browser = doc.getElementById("browser"), toolbox = doc.getElementById("navigator-toolbox");
-  if (!browser?.parentNode || !toolbox) throw new Error("#browser or #navigator-toolbox not found");
+  const area = pageArea(doc), toolbox = doc.getElementById("navigator-toolbox");
+  if (!area?.parentNode || !toolbox) throw new Error("#browser or #navigator-toolbox not found");
   captureLayout(win);
-  move(browser.parentNode, node, browser.nextSibling);
+  let home = node.parentNode;
+  move(area.parentNode, node, area.nextSibling);
+  if (area.id !== "browser") {
+    // Zen puts its toolbars back in place whenever its layout changes (one toolbar or two,
+    // tabs left or right): note where it wants the bar now, and move the bar down again.
+    const mo = new win.MutationObserver(() => {
+      if (!node.parentNode || node.parentNode === area.parentNode) return;
+      home = node.parentNode;
+      move(area.parentNode, node, area.nextSibling);
+    });
+    mo.observe(area.parentNode, { childList: true });
+    scope.add(() => mo.disconnect());
+  }
   scope.add(() => {
     if (!toolbox.isConnected) return;
+    // Zen with a separate toolbar keeps the bar above the page, first in its own container.
+    if (home !== toolbox && home.isConnected) return move(home, node, home.firstChild);
     const order = original.get(win) || [];
     const i = order.indexOf(node.id);
     // The first originally-later sibling that is still in the toolbox.

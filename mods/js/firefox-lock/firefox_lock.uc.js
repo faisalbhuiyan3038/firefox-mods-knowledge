@@ -179,7 +179,7 @@ const FF_LOCKOUT_MS      = Services.prefs.getIntPref("uc.firefox-lock.lockout-se
 
     if (setupMode) {
       card.querySelector("#ff-lock-title").textContent = "Choose a password";
-      card.querySelector("#ff-lock-subtitle").textContent = "Firefox will ask for it every time it starts.";
+      card.querySelector("#ff-lock-subtitle").textContent = `${Services.appinfo.name} will ask for it every time it starts.`;
     }
     card.appendChild(input);
     if (setupMode) card.appendChild(confirm);

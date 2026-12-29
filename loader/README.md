@@ -123,6 +123,10 @@ export const MyKit = createKit({
 
 `createKit` registers default prefs (nothing is written to `prefs.js`), starts and stops each feature live when its pref changes, attaches features to every browser window, and rolls back a feature that throws without affecting the others. A feature module's default export may have `start(scope, ctx)` and `window(win, scope, ctx)`; everything registered on `scope` is undone when the feature turns off. [`fmk/kit.sys.mjs`](fmk/kit.sys.mjs) documents every option, and [`fmk/scope.sys.mjs`](fmk/scope.sys.mjs) the `Scope` helpers. VivaldiFox and Lumen are built this way.
 
+### Zen Browser
+
+A kit also runs in Zen. In a feature's definition, `zen: "<reason>"` keeps it from running there and greys out its switch, `zenNative` overrides Zen's own prefs while the feature is on, and `zen: { value }` on an option fixes its value. Firefox ignores all three.
+
 ### Settings in Firefox
 
 Every kit made with `createKit` gets a pane in Firefox Settings (`about:preferences#<tag>`), with Firefox's own controls: one card per `cat`, one switch per feature, and the feature's options below it while it is on. Settings search finds them. If a Firefox update changes the Settings page so that a pane can't be added, the kit's own `options/options.html` opens instead, so keep one.
@@ -150,6 +154,8 @@ node loader/test/run.mjs stable settings             # one suite
 ```
 
 The run installs the loader into a private Firefox copy and checks the header rules, load order, failure isolation, UC_API, every script in `mods/js/`, the hand-off to fx-autoconfig, and the panes in Firefox Settings: every kind of control and form, keyboard use, a pane that fails, and all four kits side by side.
+
+`node loader/test/zen.mjs` checks the kits in a private copy of Zen Browser (setup at the top of the file).
 
 ## Editing `config.js`
 

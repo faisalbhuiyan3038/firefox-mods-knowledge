@@ -1,4 +1,4 @@
-"""Find Firefox installs and profiles on Windows, macOS and Linux. Standard library only.
+"""Find Firefox and Zen Browser installs and profiles on Windows, macOS and Linux. Standard library only.
 
 An install is the folder Firefox runs from; the loader's autoconfig hook goes into its
 "resources" folder (the same folder on Windows and Linux, Contents/Resources on macOS).
@@ -46,12 +46,10 @@ class Install:
     def __init__(self, location):
         self.location = Path(location)                     # the folder (or Firefox.app)
         self.resources = self.location / "Contents" / "Resources" if self.location.suffix == ".app" else self.location
-        if IS_WIN:
-            self.binary = self.location / "firefox.exe"
-        elif self.location.suffix == ".app":
-            self.binary = self.location / "Contents" / "MacOS" / "firefox"
-        else:
-            self.binary = self.location / "firefox"
+        programs = self.location / "Contents" / "MacOS" if self.location.suffix == ".app" else self.location
+        ext = ".exe" if IS_WIN else ""
+        self.zen = (programs / f"zen{ext}").is_file()      # Zen Browser, a Firefox fork
+        self.binary = programs / f"{'zen' if self.zen else 'firefox'}{ext}"
         self.version = self._ini_value(self.resources / "application.ini", "App", "Version") or "?"
         self.channel = self._channel()
         self.sandboxed = self._sandboxed()
@@ -89,19 +87,19 @@ class Install:
 
     @property
     def label(self):
-        return CHANNEL_LABEL.get(self.channel, "Firefox")
+        return "Zen" if self.zen else CHANNEL_LABEL.get(self.channel, "Firefox")
 
     def is_valid(self):
         return self.binary.is_file() and (self.resources / "omni.ja").is_file()
 
     def to_json(self):
         return {"location": str(self.location), "label": self.label, "version": self.version,
-                "channel": self.channel, "sandboxed": self.sandboxed, "writable": is_writable(self.resources),
+                "channel": self.channel, "zen": self.zen, "sandboxed": self.sandboxed, "writable": is_writable(self.resources),
                 "jsSupported": self.sandboxed is None}
 
 
 def resolve_install(path):
-    """An Install for a folder, firefox(.exe), Firefox.app or something inside it; else None."""
+    """An Install for a folder, firefox(.exe) or zen(.exe), Firefox.app or something inside it; else None."""
     if not path:
         return None
     p = Path(str(path).strip().strip('"')).expanduser().resolve()
@@ -161,16 +159,18 @@ def _registry_installs():
 def candidate_installs():
     if IS_WIN:
         pf = [os.environ.get(k) for k in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432", "LOCALAPPDATA")]
-        names = ["Mozilla Firefox", "Firefox Nightly", "Firefox Developer Edition", "Mozilla Firefox ESR", "Firefox Beta"]
+        names = ["Mozilla Firefox", "Firefox Nightly", "Firefox Developer Edition", "Mozilla Firefox ESR", "Firefox Beta",
+                 "Zen Browser"]
         return _registry_installs() + [str(Path(b) / n) for b in pf if b for n in names]
     if IS_MAC:
         out = []
         for base in (Path("/Applications"), HOME / "Applications"):
             if base.is_dir():
-                out += [str(p) for p in sorted(base.glob("Firefox*.app"))]
+                out += [str(p) for p in sorted(base.glob("Firefox*.app")) + sorted(base.glob("Zen*.app"))]
         return out
     return ["/usr/lib/firefox", "/usr/lib64/firefox", "/usr/lib/firefox-esr", "/usr/lib64/firefox-esr",
             "/opt/firefox", "/opt/firefox-nightly", "/opt/firefox-developer-edition", str(HOME / "firefox"),
+            "/opt/zen", "/opt/zen-browser", "/opt/zen-browser-bin", str(HOME / ".tarball-installations" / "zen"),
             "/snap/firefox/current/usr/lib/firefox",
             "/var/lib/flatpak/app/org.mozilla.firefox/current/active/files/lib/firefox",
             str(HOME / ".local/share/flatpak/app/org.mozilla.firefox/current/active/files/lib/firefox")]
@@ -194,6 +194,20 @@ def find_installs(extra=()):
 
 # ---------------------------------------------------------------- profiles
 
+def zen_root():
+    """The folder Zen Browser keeps its profiles.ini in."""
+    if IS_WIN:
+        return Path(os.environ.get("APPDATA", HOME / "AppData" / "Roaming")) / "zen"
+    if IS_MAC:
+        return HOME / "Library" / "Application Support" / "zen"
+    return HOME / ".zen"
+
+
+def is_zen_profile(path):
+    """True for a profile in Zen's own folder. A profile kept elsewhere can belong to either browser."""
+    return norm(zen_root()) in {norm(p) for p in Path(path).parents}
+
+
 def profile_roots():
     """Folders holding a profiles.ini."""
     if IS_WIN:
@@ -203,7 +217,7 @@ def profile_roots():
     else:
         roots = [HOME / ".mozilla" / "firefox", HOME / "snap" / "firefox" / "common" / ".mozilla" / "firefox",
                  HOME / ".var" / "app" / "org.mozilla.firefox" / ".mozilla" / "firefox"]
-    return [r for r in roots if (r / "profiles.ini").is_file()]
+    return [r for r in roots + [zen_root()] if (r / "profiles.ini").is_file()]
 
 
 def read_profiles(root):
@@ -235,6 +249,7 @@ def find_profiles(extra=()):
             if Path(p["path"]).is_dir() and norm(p["path"]) not in seen:
                 seen.add(norm(p["path"]))
                 p["root"] = str(root)
+                p["zen"] = root == zen_root()
                 out.append(p)
     for path in extra:
         if is_profile(path) and norm(path) not in seen:
@@ -273,6 +288,7 @@ def suggested_profile(install, profiles):
     own = install_default_profile(install)
     if own:
         return own
+    profiles = [p for p in profiles if p.get("zen", install.zen) == install.zen]
     want = CHANNEL_PROFILE.get(install.channel, "default-release")
     snap = install.sandboxed
     pool = [p for p in profiles if (p.get("root") or "").find("snap" if snap == "snap" else "flatpak") != -1] if snap else \
@@ -289,11 +305,14 @@ def suggested_profile(install, profiles):
 
 def local_profile_dir(profile):
     """The profile's cache folder (holds startupCache), which lives outside the profile."""
-    leaf = Path(profile).name
+    leaf, zen = Path(profile).name, is_zen_profile(profile)
     if IS_WIN:
-        return Path(os.environ.get("LOCALAPPDATA", HOME / "AppData" / "Local")) / "Mozilla" / "Firefox" / "Profiles" / leaf
+        local = Path(os.environ.get("LOCALAPPDATA", HOME / "AppData" / "Local"))
+        return (local / "zen" if zen else local / "Mozilla" / "Firefox") / "Profiles" / leaf
     if IS_MAC:
-        return HOME / "Library" / "Caches" / "Firefox" / "Profiles" / leaf
+        return HOME / "Library" / "Caches" / ("zen" if zen else "Firefox") / "Profiles" / leaf
+    if zen:
+        return HOME / ".cache" / "zen" / leaf
     return HOME / ".cache" / "mozilla" / "firefox" / leaf
 
 

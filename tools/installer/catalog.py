@@ -12,7 +12,8 @@ A mod is a folder `mods/css/<id>/`, `mods/js/<id>/` or `mods/kits/<id>/` with a 
   | **Optional** | ... |       -> optional mods
   | **Conflicts** | ... |      -> mods that can't be on at the same time (links may cross kinds:
                                   ../../kits/devtools-skins/README.md)
-  | **Category** | Tabs |      -> where the page lists it, one of CATEGORIES
+  | **Zen** | Yes |            -> also offered for Zen Browser (mods without the row aren't)
+    | **Category** | Tabs |      -> where the page lists it, one of CATEGORIES
   | **Compare** | [before](before.png), [after](after.png) |  -> before/after pictures
   first ![](image) / screenshot.* -> screenshot
   the table under ## Options   -> settings the page offers, when its columns are
@@ -184,6 +185,7 @@ class Mod:
         self.always = []           # css: files (relative to the folder) always imported
         self.variants = []         # css: files to pick one from
         self.default_variant = None
+        self.zen = False           # works in Zen Browser too
         self.scripts = []          # js: script file names
         self.kit_dirs = []         # kit: folder names copied into <profile>/chrome/
         self.kit_sheets = {}       # kit: {"userContent.css": [@import lines]}
@@ -234,6 +236,8 @@ class Mod:
                 self.conflicts += mod_links(value)
             elif label == "category":
                 category = strip_md(value)
+            elif label == "zen":
+                self.zen = strip_md(value).lower().startswith("yes")
             elif label == "compare":
                 self._read_compare(value)
         known = next((c for c in CATEGORIES if c.lower() == category.lower()), None)
@@ -408,7 +412,7 @@ class Mod:
             "compare": {k: rel(p) for k, p in self.compare.items()} if self.compare else None,
             "sheet": self.sheet, "scripts": self.scripts, "kitDirs": self.kit_dirs,
             "variants": [{"file": v, "label": l} for v, l in self.variant_labels().items()] if self.variants else [],
-            "defaultVariant": self.default_variant,
+            "defaultVariant": self.default_variant, "zen": self.zen,
         }
 
 

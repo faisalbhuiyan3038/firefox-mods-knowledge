@@ -6,6 +6,7 @@ A colour theme for Firefox DevTools (Ayu, Cyberpunk 2077, Dracula, LWS, One Mono
 |---|---|
 | **Type** | CSS (`userContent.css`) |
 | **Category** | Tools |
+| **Zen** | Yes |
 | **Compare** | [before](before.png), [after](after.png) |
 | **Tested on** | Firefox 161.0, Windows 11 (live: the toolbox gets the theme, ordinary web pages are left alone). Settings: Firefox 162.0, Windows 11 (measured live) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |

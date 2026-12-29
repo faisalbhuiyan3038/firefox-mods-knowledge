@@ -67,7 +67,8 @@
 
 /* ---------------------------------------------------------------- top bar */
 
-:root[pipplus] :is(#close, #unpip, .pp-gear) {
+/* #minimize exists only in Zen Browser. */
+:root[pipplus] :is(#close, #unpip, #minimize, .pp-gear) {
   top: 8px;
   width: var(--pp-btn);
   height: var(--pp-btn);
@@ -81,7 +82,7 @@
   position: absolute;
   backdrop-filter: blur(10px);
 }
-:root[pipplus] :is(#close, #unpip, .pp-gear):is(:hover, :focus-visible) {
+:root[pipplus] :is(#close, #unpip, #minimize, .pp-gear):is(:hover, :focus-visible) {
   background-color: rgba(255, 255, 255, 0.24);
 }
 :root[pipplus] #close {
@@ -100,6 +101,10 @@
   background-image: url("chrome://global/skin/icons/settings.svg");
   -moz-context-properties: fill, fill-opacity;
 }
+:root[pipplus] #minimize {
+  right: calc(8px + 3 * (var(--pp-btn) + 6px));
+  left: auto;
+}
 /* macOS keeps the traffic-light order: close on the left. */
 :root[pipplus] #close[mac="true"] {
   left: 8px;
@@ -109,10 +114,14 @@
   left: calc(8px + var(--pp-btn) + 6px);
   right: auto;
 }
+:root[pipplus] #minimize[mac="true"] {
+  left: calc(8px + 2 * (var(--pp-btn) + 6px));
+  right: auto;
+}
 :root[pipplus] #unpip[mac="true"] ~ .pp-gear {
   right: 8px;
 }
-:root[pipplus] :is(#close, #unpip, .pp-gear):is(:hover, :focus-visible)::after {
+:root[pipplus] :is(#close, #unpip, #minimize, .pp-gear):is(:hover, :focus-visible)::after {
   font-size: 11px;
 }
 
@@ -131,6 +140,9 @@
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.7);
   pointer-events: none;
   -moz-window-dragging: drag;
+}
+:root[pipplus] #minimize ~ .pp-title {
+  right: calc(4 * (var(--pp-btn) + 6px) + 18px);
 }
 :root[pp-notitle] .pp-title,
 :root[pipplus] #unpip[mac="true"] ~ .pp-title {

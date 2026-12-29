@@ -12,6 +12,7 @@ import { moveBelowPage } from "../../core/relocate.sys.mjs";
 export default {
   window(win, scope) {
     const doc = win.document;
+    if (doc.documentElement.hasAttribute("zen-little-window")) return; // Zen's small one-page window
     const bar = doc.getElementById("nav-bar"), browser = doc.getElementById("browser");
     if (!bar || !browser?.parentNode) throw new Error("#nav-bar or #browser not found");
     moveBelowPage(scope, win, bar);
