@@ -5,8 +5,7 @@
     python firefox_mods.py list                   the repo's mods
     python firefox_mods.py installs               Firefox installs and profiles found here
     python firefox_mods.py status  --profile P
-    python firefox_mods.py apply   --profile P --select compact-tabs,tab-throbbers:tab_throbber_green.css
-    python firefox_mods.py apply   --profile P --select tab-width --set uc-tab-width-max=300
+    python firefox_mods.py apply   --profile P --select misc-mods,lumen
     python firefox_mods.py remove  --profile P [--keep-loader]
     python firefox_mods.py hook install|remove --firefox F     (the part that may need admin rights)
 
@@ -44,6 +43,10 @@ LOADER = REPO / "loader"
 MANAGED = "firefox-mods"                 # <profile>/chrome/firefox-mods/
 BACKUP = "firefox-mods-backup"           # <profile>/chrome/firefox-mods-backup/<time>/
 STATE = "installed.json"
+# Mods that became part of a kit: a profile that has one gets the kit at its next Apply.
+MOVED = dict.fromkeys(("agent-author-sheets", "back-forward-button", "compact-tabs", "context-menu-slide-down", "devtools-refined",
+                       "firefox-lock", "minimal-url", "page-transitions", "scroll-in-browser-margins", "smooth-download-progress",
+                       "status-panel-under-cursor", "tab-switch-transition", "tab-throbbers", "tab-width", "zen-extension-row"), "misc-mods")
 CSS_BEGIN = "/* >>> firefox-mods: added by the Firefox Mods page. Changes inside this block are replaced. */"
 CSS_END = "/* <<< firefox-mods */"
 PREF_BEGIN = "// >>> firefox-mods: added by the Firefox Mods page. Changes inside this block are replaced."
@@ -239,7 +242,7 @@ class Profile:
             data = json.loads(self.state_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
-        data.setdefault("mods", {})
+        data["mods"] = {MOVED.get(i, i): v if i not in MOVED else {} for i, v in data.get("mods", {}).items()}
         data.setdefault("files", [])
         data.setdefault("hashes", {})
         data.setdefault("settings", {})
@@ -477,6 +480,14 @@ def apply(catalog, profile, install, selected, variants=None, settings=None, dro
     if unknown:
         raise ModsError("Not in this collection: " + ", ".join(unknown))
     ids = catalog.resolve(selected)
+    if install and install.zen:
+        not_zen = [catalog[i].name for i in ids if not catalog[i].zen]
+        if not_zen:
+            raise ModsError("Not available for Zen: " + ", ".join(not_zen))
+    elif install:
+        only_zen = [catalog[i].name for i in ids if catalog[i].zen_only]
+        if only_zen:
+            raise ModsError("Only for Zen: " + ", ".join(only_zen))
     clash = catalog.conflicts_in(ids)
     if clash:
         raise ModsError("These can't be on together: " + "; ".join(f"{catalog[a].name} and {catalog[b].name}" for a, b in clash))
@@ -611,6 +622,9 @@ def pick_install(path, profile_path=None):
             own = locate.install_default_profile(inst)
             if own and locate.norm(own) == locate.norm(profile_path):
                 return inst
+        # No browser names it as its own: at least take one of the right kind.
+        zen = locate.is_zen_profile(profile_path)
+        installs = [i for i in installs if i.zen == zen]
     return installs[0] if installs else None
 
 
@@ -647,7 +661,7 @@ def main(argv=None):
         if args.cmd == "list":
             for m in catalog.mods.values():
                 extra = f"  styles: {', '.join(m.variants)}" if m.variants else ""
-                say(f"{m.kind:4} {m.id:28} {m.name}{extra}")
+                say(f"{m.kind:4} {m.id:28} {m.name}{' (only for Zen)' if m.zen_only else ' (also for Zen)' if m.zen else ''}{extra}")
             return 0
         if args.cmd == "installs":
             profiles = locate.find_profiles()

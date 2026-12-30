@@ -1,0 +1,124 @@
+# Misc Mods
+
+Fifteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
+
+| | |
+|---|---|
+| **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
+| **Category** | Kits |
+| **Zen** | Yes |
+| **Tested on** | Firefox 162.0.2, Windows 11 (automated: every mod switched on, measured, given other options and switched off, in open windows). Zen 1.28b, Windows 11 (automated: the mods listed under [Zen Browser](#zen-browser) start and stop, and Zen Extension Row is measured) |
+| **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038), [Lockframe](https://github.com/Lockframe), [aris-t2](https://github.com/aris-t2/customcssforfx), [MrOtherGuy](https://github.com/MrOtherGuy/fx-autoconfig); see the tables |
+
+![Misc Mods in Settings](screenshot.png)
+
+After installing, open **Settings** and click **Misc Mods** near the bottom of the sidebar (or **Tools → Misc Mods Settings**). A mod's options appear under it when it is on.
+
+## The mods
+
+### Tabs
+
+| Mod | What it does | By |
+|---|---|---|
+| [Compact Tabs](docs/compact-tabs.png) | Shorter tabs with less space between them. You choose the height | aris-t2 |
+| [Tab Width](docs/tab-width.png) | Wider tabs: up to a width you choose, or filling the tab bar. For tabs on top | aris-t2 (maximum width) |
+| [Tab Throbbers](docs/tab-throbbers.png) | Another loading animation: Chrome's ring, or classic blue, green, grey and orange ones | aris-t2 (all but the ring) |
+| [Tab Switch Transition](docs/tab-switch-transition.png) | Switching tabs slides the page in from that tab's side (from above or below with vertical tabs). New tabs rise in | faisalbhuiyan3038 |
+
+### Look
+
+| Mod | What it does | By |
+|---|---|---|
+| [Back/Forward Button Animation](docs/back-forward-button.png) | The arrows squeeze and bounce when you press them | faisalbhuiyan3038 |
+| Animate Context Menus | Right-click menus slide into place. Low on the screen, the page's menu slides up | Lockframe & Gemini |
+
+### Pages and media
+
+| Mod | What it does | By |
+|---|---|---|
+| [Page Transitions](docs/page-transitions.png) | New pages rise in. Back slides in from the left, Forward from the right | faisalbhuiyan3038 |
+| Scroll in Browser Margins | The wheel also scrolls the page with the pointer just outside it, for example over the edge of the sidebar. You choose how wide those strips are | faisalbhuiyan3038 |
+
+### Bars and panels
+
+| Mod | What it does | By |
+|---|---|---|
+| [Zen Extension Row](docs/zen-extension-row.png) | Zen only: in the Single Toolbar layout, extension icons sit in their own row below the address bar, always visible | faisalbhuiyan3038 |
+| [Minimal URL](docs/minimal-url.png) | The address bar shows only the site's name (`example.com`) until you click it | faisalbhuiyan3038 |
+| [Smooth Download Progress](docs/smooth-download-progress.png) | Download progress as a ring that glides instead of jumping. You choose its shape and place | Lockframe |
+| [Status Panel Under Cursor](docs/status-panel-under-cursor.png) | The address of a link you hover shows next to the pointer | Lockframe |
+
+### Tools
+
+| Mod | What it does | By |
+|---|---|---|
+| [Firefox Lock](docs/firefox-lock.png) | Asks for a password at every start. See [below](#firefox-lock) | faisalbhuiyan3038 |
+| [DevTools Refined](docs/devtools-refined.png) | For web developers: nine colour themes for DevTools, and animations with softer shapes. An open toolbox changes right away | faisalbhuiyan3038 |
+| Agent & Author Sheets | For people who write their own CSS. See [below](#agent--author-sheets) | MrOtherGuy |
+
+## Firefox Lock
+
+- Switching it on locks every window right away. The first time you choose the password; after that, it asks for it at every start.
+- Unlocking one window unlocks them all, until you close the browser.
+- **This is a privacy screen, not security.** Anyone who can start Firefox in troubleshoot mode or with another profile gets past it.
+- **Forgot the password, or want a new one?** Start Firefox in [troubleshoot mode](https://support.mozilla.org/kb/diagnose-firefox-issues-using-troubleshoot-mode) (no mods run there), reset `uc.firefox-lock.password-hash` in `about:config`, and restart. It holds a salted SHA-256 hash, never the password itself.
+- F12 and <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>I</kbd> / <kbd>J</kbd> still work while locked, on purpose, so a broken lock can be debugged.
+
+## Agent & Author Sheets
+
+Loads two stylesheets of yours that reach parts plain `userChrome.css` can't. Put either or both in `<profile>/chrome/resources/`:
+
+| File | Loaded as |
+|---|---|
+| `userChrome.ag.css` | an **agent sheet**: scrollbars and Firefox's inner parts. It applies to **every** document, web pages included, so scope your selectors carefully |
+| `userChrome.au.css` | an **author sheet** in every browser window |
+
+After you edit one, switch the mod off and on.
+
+## Install
+
+Use the [installer](../../../docs/getting-started/install-mods.md): switch on **Misc Mods** and press **Apply**. By hand, close Firefox first.
+
+Windows, from an **Administrator** PowerShell:
+
+```powershell
+.\install\install.ps1 -ListProfiles
+.\install\install.ps1 -ProfileDir "$env:APPDATA\Mozilla\Firefox\Profiles\<your profile>"
+```
+
+Linux / macOS (`--firefox` is the folder that contains `defaults/`; on macOS `Firefox.app/Contents/Resources`):
+
+```sh
+sudo install/install.sh --firefox /usr/lib/firefox --profile ~/.mozilla/firefox/<your profile>
+```
+
+Then restart. `-Uninstall` / `--uninstall` removes the kit.
+
+## Coming from the separate mods
+
+These were mods of their own before 2026-12-30. The installer replaces the ones you had with this kit at your next **Apply**. After the restart, switch on the ones you want in **Settings → Misc Mods**. Your Firefox Lock password stays. Other settings you had changed start at their defaults again.
+
+Installed by hand? Delete the old files from `chrome/JS/` and their `@import` lines from `userChrome.css` or `userContent.css`, or both versions run.
+
+## Options in about:config
+
+Settings writes ordinary prefs: `miscmods.<mod>.enabled`, and `miscmods.<mod>.<option>` for its options. [mods.sys.mjs](profile/chrome/miscmods/mods.sys.mjs) lists them all with their defaults.
+
+## Zen Browser
+
+Available there: Zen Extension Row, Tab Switch Transition, Page Transitions, Firefox Lock and DevTools Refined. Settings shows the others switched off, with the reason.
+
+## Known issues
+
+- **DevTools Refined and [Halo DevTools](../devtools-skins/README.md)** restyle the same parts. Use one of them.
+- **DevTools Refined** is written against DevTools' current class names. A redesign in a future Firefox can leave parts unstyled.
+- **Page Transitions:** reloads and in-page jumps aren't animated. A slow page can finish sliding in before it has painted. In both transitions, the old page is left out when its picture isn't ready within 120 ms.
+- **Reduced motion:** the transitions, the Back/Forward animation and the sliding menus do nothing then. The classic throbbers are animated pictures and keep moving.
+- **Scroll in Browser Margins** does nothing where the page touches the window's edges, which is Firefox's default layout, or in fullscreen.
+- **Animate Context Menus:** dropdown lists and arrow panels keep Firefox's own animation.
+- **Zen Extension Row:** Zen puts some extension buttons beside Back and Reload, or in a row of its own when the sidebar is narrow; those stay there. The row disappears while you type in the address bar, and the tabs move by one row between pages with and without icons. With VivaldiFox's address bar at the bottom, icons stay inside the bar.
+- **Colours of the download ring** come from `--accentAuto` or `--progressRing` if your theme defines them, else Firefox's attention colour. `--progressRing-bg` sets the empty part.
+
+## Testing
+
+`node mods/kits/misc-mods/test/run.mjs stable` in the private Firefox copy ([AGENTS.md](../../../AGENTS.md)). It switches every mod on and off in open windows, measures each option, and compares attributes, elements and listeners before and after, so nothing may stay behind. A second start checks that the lock is there from the first paint. Zen: `node loader/test/zen.mjs`. Last run: 2026-12-30, Firefox 162.0.2 and Zen 1.28b, all passed.

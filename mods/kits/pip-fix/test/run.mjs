@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Full test run on one channel:  node test/run.mjs [stable|nightly]
+// Full test run on one channel:  node test/run.mjs [stable|nightly|zen]
+// zen needs .test/fx-zen, a copy of the Zen Browser folder.
 // Needs test/serve.mjs running (node test/serve.mjs) and .test/fx-<channel>.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -40,12 +41,12 @@ for (const [page, frame, mode] of fixtures) {
 }
 
 json(fx("aeval", "@test/steps/open-pip.js", "http://localhost:8811/playerjs.html", "playerjs.html"));
-const f = json(fx("aeval", "@test/steps/features.js"));
-if (f.error) check("feature suite ran", false, f);
-else {
+for (const suite of ["features", "quiet"]) {
+  const f = json(fx("aeval", `@test/steps/${suite}.js`));
+  if (f.error) { check(`${suite} suite ran`, false, f); continue; }
   for (let i = 0; i < f.pass; i++) results.push({ ok: true });
-  for (const x of f.failures) check(`feature: ${x.name}`, false, x.detail);
-  console.log(`features: ${f.pass}/${f.total} passed`);
+  for (const x of f.failures) check(`${suite}: ${x.name}`, false, x.detail);
+  console.log(`${suite}: ${f.pass}/${f.total} passed`);
 }
 try { fx("stop"); } catch {}
 const failed = results.filter(r => !r.ok).length;

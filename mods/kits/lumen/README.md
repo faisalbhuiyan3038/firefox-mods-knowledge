@@ -6,6 +6,7 @@ A full UI rework for Firefox in two looks, **Islands** and **Prism**, for every 
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
+| **Zen** | Yes, without 5 of its modules (see [Zen Browser](#zen-browser)) |
 | **Tested on** | Firefox 162.0, Windows 11 (64 of 66 regression checks, headless); earlier Firefox 161.0, 160.0.1 and Nightly 163.0a1. See [Testing](#testing) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
@@ -84,6 +85,22 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 | **Lazy media** | Videos, audio and images below the fold wait until you scroll to them. It works on the page itself only: iframes, and probes a page parks off-screen on purpose, load normally, so captcha and login checks (hCaptcha on claude.ai, for example) still pass. A list of sites to leave alone is in the options. | — |
 | **Extensions on extension pages** | Extensions also work on other extensions' pages (`moz-extension://…`), such as an audio effect, dark mode or translator on a video player or reader that another extension opens. Firefox normally keeps every extension off those pages. Content scripts run in the page, its iframes and toolbar popups with their usual `browser.*` APIs, and `executeScript` and `insertCSS` work there too. Only extensions that can already run on every website get in (or ones you clicked on that tab, with `activeTab`). Background pages are left alone. A page tool can read the pages it runs on, so list password managers and wallets under *Extensions to leave out*. Scripts made for specific sites (say, only YouTube) don't run there. | — |
 
+## Zen Browser
+
+Lumen works in Zen, apart from five modules. Their switches are off and greyed out in Settings:
+
+| Module | Why |
+|---|---|
+| Theme | Drawn for Firefox's toolbar; clashes with Zen's own themes |
+| Auto-hide everything | Zen has Compact Mode |
+| Peek | Zen has Glance |
+| Now playing | Zen has media controls |
+| Pinned home | Zen resets pinned tabs itself |
+
+- **Tab overview** and **Auto-archive** see only the tabs of the Space you are in.
+- **Tab islands**, **Auto-archive** and **Focus session** leave split views and folders alone.
+- **Motion** and Zen can both animate a tab as it opens or closes.
+
 ## How it fits together
 
 ```
@@ -117,6 +134,7 @@ Prefs live under `lumen.*`: `lumen.<module>.enabled` plus options, and `lumen.en
 
 ## Changes
 
+- **2026-12-29:** works in [Zen Browser](#zen-browser).
 - **2026-12-23:** Now playing no longer overlaps toolbar buttons when the toolbar is full.
 - **2026-12-23:** Motion no longer reports an error, and the page slides in again, when you leave a tab that is hidden or in a folded group.
 - **2026-12-23:** Lumen's settings moved into Firefox Settings, with Firefox's own controls. Your existing settings stay as they are.

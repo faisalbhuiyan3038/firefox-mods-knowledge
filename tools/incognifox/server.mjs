@@ -10,14 +10,19 @@ import { spawn } from 'node:child_process';
 import { RDP, gripToText } from './rdp.mjs';
 import { launchFirefox, defaultMode, checkMode, startReaper, alive, killTree, waitGone, touch, windowCounts } from './launch.mjs';
 
-const DEFAULT_BINARY = {
+// Which browser to drive: Firefox, or Zen (a Firefox fork) with INCOGNIFOX_BROWSER=zen.
+const ZEN = (process.env.INCOGNIFOX_BROWSER || '').toLowerCase() === 'zen';
+const DEFAULT_BINARY = (ZEN ? {
+  win32: 'C:\\Program Files\\Zen Browser\\zen.exe',
+  darwin: '/Applications/Zen.app/Contents/MacOS/zen',
+} : {
   win32: 'C:\\Program Files\\Mozilla Firefox\\firefox.exe',
   darwin: '/Applications/Firefox.app/Contents/MacOS/firefox',
-}[process.platform] || 'firefox';
+})[process.platform] || (ZEN ? 'zen' : 'firefox');
 
 const CONFIG = {
   binary: process.env.INCOGNIFOX_BINARY || DEFAULT_BINARY,
-  profile: process.env.INCOGNIFOX_PROFILE || path.join(os.homedir(), '.incognifox', 'profile'),
+  profile: process.env.INCOGNIFOX_PROFILE || path.join(os.homedir(), '.incognifox', ZEN ? 'zen-profile' : 'profile'),
   // hidden (Windows desktop default) | headless (default without a desktop, e.g. SSH) | offscreen | visible
   mode: (() => {
     const wanted = process.env.INCOGNIFOX_MODE || (process.env.INCOGNIFOX_HEADLESS === '1' ? 'headless' : defaultMode());
@@ -50,6 +55,8 @@ const PREFS = {
   'app.update.enabled': false,
   // A reaped browser (its server died) must not come back with a crash-restore page.
   'browser.sessionstore.resume_from_crash': false,
+  // Zen's first-run tour covers the whole window.
+  ...(ZEN && { 'zen.welcome-screen.seen': true }),
 };
 const LOG_LIMIT = 300;
 const ERROR_KEY = '__incognifoxError';
@@ -116,7 +123,8 @@ class Browser {
       Object.entries(PREFS).map(([k, v]) => `user_pref(${J(k)}, ${J(v)});`).join('\n'));
     this.resetSession();
     this.port = await freePort();
-    const args = ['--wait-for-browser', '-no-remote', '-new-instance', '-profile', CONFIG.profile, '--start-debugger-server', String(this.port), 'about:blank'];
+    const args = ['--wait-for-browser', '-no-remote', '-new-instance', '-profile', CONFIG.profile, '--start-debugger-server', String(this.port)];
+    if (!ZEN) args.push('about:blank'); // Zen opens addresses from outside in a separate Little Window
     const { pid, child } = await launchFirefox({ binary: CONFIG.binary, args, mode: CONFIG.mode });
     this.pid = pid;
     this.child = child;

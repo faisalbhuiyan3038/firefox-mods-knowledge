@@ -8,6 +8,7 @@
 //
 // Uses a throwaway profile (never your incognifox profile) and, unless --binary or INCOGNIFOX_BINARY says
 // otherwise, the private Firefox copy the kit tests use (mods/kits/vivaldifox/.test/fx-stable).
+// With INCOGNIFOX_BROWSER=zen it tests Zen, by default the private copy in mods/kits/vivaldifox/.test/zen.
 // hidden mode needs your interactive Windows session: run it from a terminal on the desktop, not over SSH.
 import { spawn, execFileSync } from 'node:child_process';
 import { createServer } from 'node:http';
@@ -25,7 +26,8 @@ let failed = 0;
 const check = (name, ok, detail = '') => { if (!ok) failed++; console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail ? `  [${String(detail).slice(0, 300)}]` : ''}`); };
 const info = (name, detail) => console.log(`INFO ${name}  [${String(detail).slice(0, 300)}]`);
 
-const privateCopy = path.join(REPO, 'mods', 'kits', 'vivaldifox', '.test', 'fx-stable', process.platform === 'win32' ? 'firefox.exe' : 'firefox');
+const [copy, exe] = process.env.INCOGNIFOX_BROWSER === 'zen' ? ['zen', 'zen'] : ['fx-stable', 'firefox'];
+const privateCopy = path.join(REPO, 'mods', 'kits', 'vivaldifox', '.test', copy, process.platform === 'win32' ? `${exe}.exe` : exe);
 const binary = arg('binary') || process.env.INCOGNIFOX_BINARY || (fs.existsSync(privateCopy) ? privateCopy : undefined);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'incognifox-test-'));
 const mode = arg('mode');

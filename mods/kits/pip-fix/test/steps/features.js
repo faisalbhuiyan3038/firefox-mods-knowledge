@@ -89,7 +89,7 @@ const resolve = arguments[arguments.length - 1];
   Services.prefs.setStringPref("pipplus.fit", "cover");
   Services.prefs.setStringPref("pipplus.accent", "#2ed3a0");
   await sleep(400);
-  check("accent applied live", doc.documentElement.style.getPropertyValue("--pp-accent") === "#2ed3a0");
+  check("accent applied live", doc.documentElement.style.getPropertyValue("--pp-accent") === "rgb(46, 211, 160)");
   check("subtitle size in style", ctl.styleCss().includes("* 1.6"));
   check("fit cover in style", ctl.styleCss().includes("object-fit: cover"));
   Services.prefs.setBoolPref("pipplus.compact", true);

@@ -6,6 +6,7 @@ Vivaldi's features for Firefox, as 60 independent toggles.
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
+| **Zen** | Yes, without 12 of its features (see [Zen Browser](#zen-browser)) |
 | **Tested on** | Firefox 162.0, Windows 11 (78 of 79 automated cases; see [Testing](#testing)). Earlier: Firefox 161.0, 159.0.1 and Nightly 162.0a1 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 | **License** | [MPL-2.0](LICENSE) |
@@ -287,6 +288,24 @@ These Vivaldi features need no mod code; they are listed so you know where to fi
 
 Mail, calendar and feed reader; sync; VPN; ad blocker; translate panel; dashboard widgets; tiling of three or more tabs; automatic stacking by host. These were excluded by design when the scope was fixed.
 
+## Zen Browser
+
+VivaldiFox works in Zen, apart from twelve features. Their switches are off and greyed out in Settings:
+
+| Feature | Why |
+|---|---|
+| `tabs.workspaces`, `tabs.workspaceSlide`, `tabs.workspaceThemes` | Zen has Spaces; both would hide and show the same tabs |
+| `tabs.tiling` | Zen has Split View, and locks the Firefox feature this uses |
+| `tabs.tree` | Needs Firefox's own vertical tabs; Zen has folders |
+| `tabs.position`, `tabs.twoLevel` | Zen's tabs are always at the side |
+| `tabs.sidebarAutohide`, `look.autohide` | Zen has Compact Mode |
+| `tabs.rename` | Zen has its own |
+| `look.accent`, `look.background` | Zen paints its window itself |
+
+- `tabs.appearance` keeps the close button, unread mark and bold title. Its vertical-tab styles and minimum width are left out.
+- `tabs.hibernate`, `tabs.muteOthers`, `tabs.sessions`, `page.breakMode` and `quickCommands` see only the tabs of the Space you are in.
+- `startpage` and `look.themeSchedule` change a setting of Zen's while they are on (`zen.urlbar.replace-newtab`, `zen.theme.disable-lightweight`).
+
 ## Commands and maps
 
 Gestures, shortcuts, single-key shortcuts, chains and Quick Commands all use one command registry. It always contains about 90 Firefox commands (`back`, `newTab`, `reopenTab`, `zoomIn`, `fullscreen` …). Each running feature adds its own (`tabs.hibernateBackground`, `capture.fullFile`, `panels.notes`, `workspaces.next`, `look.toggleUI` …). Settings offers every command currently available by name; the kit's own page lists their ids.
@@ -412,6 +431,7 @@ node test/fx.mjs stop
 
 ## Changes
 
+- **2026-12-29:** works in [Zen Browser](#zen-browser).
 - **2026-12-24:** The panel bar could jump to the other side of the window when the sidebar changed sides. It now stays on the side you chose.
 - **2026-12-24:** `tabs.sidebarAutohide` in **strip** mode on the right: with `tabs.appearance`'s floating page card, the page ran underneath the icons. It now ends beside them.
 - **2026-12-23:** `tabs.sidebarAutohide` in **strip** mode left an empty gap beside the page in fullscreen (F11 or a video). The page now fills the screen.

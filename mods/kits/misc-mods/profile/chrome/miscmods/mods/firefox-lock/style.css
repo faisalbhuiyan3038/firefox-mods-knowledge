@@ -1,0 +1,70 @@
+@keyframes ff-lock-fadeIn {
+  from { opacity: 0; transform: scale(0.96); }
+  to   { opacity: 1; transform: scale(1);    }
+}
+@keyframes ff-lock-shake {
+  0%,100% { transform: translateX(0);   }
+  20%     { transform: translateX(-7px); }
+  40%     { transform: translateX(7px);  }
+  60%     { transform: translateX(-3px); }
+  80%     { transform: translateX(3px);  }
+}
+#ff-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #04060a 0%, #0a0d14 100%);
+  contain: strict;
+}
+#ff-lock-card {
+  position: relative;
+  background: rgba(18, 22, 32, 0.98);
+  border: 1px solid rgba(255,255,255,0.08);
+  padding: 48px;
+  border-radius: 14px;
+  box-shadow: 0 24px 72px rgba(0,0,0,0.85);
+  text-align: center;
+  min-width: 320px;
+  animation: ff-lock-fadeIn 0.3s ease-out forwards;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+#ff-lock-card > svg { margin-bottom: 20px; opacity: 0.9; }
+#ff-lock-title {
+  font-size: 18px; color: #ffffff; font-weight: 600;
+  margin-bottom: 8px;
+}
+#ff-lock-subtitle {
+  font-size: 13px; color: rgba(255,255,255,0.65);
+  margin-bottom: 26px;
+}
+#ff-lock-input, #ff-lock-confirm {
+  display: block; width: 100%; box-sizing: border-box;
+  padding: 10px 12px; border-radius: 6px;
+  border: 1px solid rgba(255,255,255,0.15);
+  background: rgba(0,0,0,0.3); color: white;
+  margin-bottom: 14px; font-size: 14px;
+  font-family: monospace; text-align: center;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+#ff-lock-input:focus, #ff-lock-confirm:focus {
+  outline: none;
+  border-color: #4f9cf9;
+  box-shadow: 0 0 0 2px rgba(79,156,249,0.22);
+}
+#ff-lock-btn {
+  display: block; width: 100%; padding: 10px;
+  border-radius: 6px; border: none;
+  background: #2563eb; color: white;
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+#ff-lock-btn:hover  { background: #1d4ed8; }
+#ff-lock-btn:active { background: #1e40af; }
+#ff-lock-msg {
+  color: #ff6b6b; margin-top: 12px;
+  font-size: 12px; min-height: 16px;
+}

@@ -18,15 +18,3 @@ user_pref("browser.cache.jsbc_compression_level", 4);
 
 //increased delay for stable rendering, default is 5
 user_pref("nglayout.initialpaint.delay", 125);
-
-//devtools themes
-user_pref("uc.devtools.theme.ayu.enabled", false);
-user_pref("uc.devtools.theme.cyberpunk2077.enabled", false);
-user_pref("uc.devtools.theme.dracula.enabled", false);
-user_pref("uc.devtools.theme.lws.enabled", false);
-user_pref("uc.devtools.theme.one-monokai.enabled", false);
-user_pref("uc.devtools.theme.onedark-pro.enabled", false);
-user_pref("uc.devtools.theme.synthwave.enabled", false);
-user_pref("uc.devtools.theme.one-monokai-lightweight.enabled", false);
-user_pref("uc.devtools.theme.onedark-pro-lightweight.enabled", false);
-user_pref("uc.devtools.custom-animations.enabled", false);

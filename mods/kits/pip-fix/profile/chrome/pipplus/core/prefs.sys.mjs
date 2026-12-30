@@ -7,7 +7,8 @@ export const PREFIX = "pipplus.";
 export const DEFAULTS = {
   enabled: true,
   // Look
-  accent: "#8b7cff",
+  layout: "quiet", // quiet | bar (the control bar)
+  accent: "", // "" follows the browser's theme
   compact: false,
   title: true,
   // Timeline / controls
@@ -19,6 +20,14 @@ export const DEFAULTS = {
   loop: true,
   snapshot: true,
   snap: true,
+  // Buttons that stay visible in the quiet layout; the rest sit behind More
+  "pin.cc": true,
+  "pin.speed": true,
+  "pin.loop": false,
+  "pin.snapshot": false,
+  "pin.volume": false,
+  "pin.fullscreen": false,
+  "pin.unpip": false,
   // Video
   fit: "contain", // contain | cover | fill
   zoom: 100, // percent

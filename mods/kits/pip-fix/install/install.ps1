@@ -27,24 +27,33 @@ param(
   [switch]$Uninstall
 )
 $ErrorActionPreference = "Stop"
+if (-not $PSBoundParameters.ContainsKey("FirefoxDir") -and $ProfileDir) {
+  # The profile records the browser that last used it, wherever Firefox or Zen is installed.
+  $compat = Join-Path $ProfileDir "compatibility.ini"
+  $last = if (Test-Path $compat) { (Get-Content $compat) -match '^LastPlatformDir=' -replace '^LastPlatformDir=', '' | Select-Object -First 1 }
+  if ($last -and (Test-Path $last)) { $FirefoxDir = $last }
+  elseif ($ProfileDir -like "$env:APPDATA\zen\*") { $FirefoxDir = "$env:ProgramFiles\Zen Browser" }
+}
 $Root = Split-Path -Parent $PSScriptRoot
 $LoaderDir = Join-Path $Root "..\..\..\loader"
 $FallbackBegin = "/* pipplus-fallback */"
 $FallbackEnd = "/* pipplus-fallback-end */"
 
 function Get-Profiles {
-  $base = "$env:APPDATA\Mozilla\Firefox"
-  $ini = Join-Path $base "profiles.ini"
-  if (-not (Test-Path $ini)) { return @() }
-  $out = @(); $cur = @{}
-  foreach ($line in (Get-Content $ini) + "[end]") {
-    if ($line -match '^\[') {
-      if ($cur.Path) {
-        $p = if ($cur.IsRelative -eq "1") { Join-Path $base ($cur.Path -replace '/', '\') } else { $cur.Path }
-        $out += [pscustomobject]@{ Name = $cur.Name; Path = $p }
-      }
-      $cur = @{}
-    } elseif ($line -match '^(\w+)=(.*)$') { $cur[$Matches[1]] = $Matches[2] }
+  $out = @()
+  foreach ($base in "$env:APPDATA\Mozilla\Firefox", "$env:APPDATA\zen") {
+    $ini = Join-Path $base "profiles.ini"
+    if (-not (Test-Path $ini)) { continue }
+    $cur = @{}
+    foreach ($line in (Get-Content $ini) + "[end]") {
+      if ($line -match '^\[') {
+        if ($cur.Path) {
+          $p = if ($cur.IsRelative -eq "1") { Join-Path $base ($cur.Path -replace '/', '\') } else { $cur.Path }
+          $out += [pscustomobject]@{ Name = $cur.Name; Path = $p }
+        }
+        $cur = @{}
+      } elseif ($line -match '^(\w+)=(.*)$') { $cur[$Matches[1]] = $Matches[2] }
+    }
   }
   return $out
 }
@@ -61,7 +70,7 @@ function Write-Text([string]$Path, [string]$Text) {
 }
 
 if ($ListProfiles -or -not $ProfileDir) {
-  Write-Host "Firefox profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
+  Write-Host "Firefox and Zen profiles (pass one as -ProfileDir; about:profiles shows which one is in use):"
   Get-Profiles | ForEach-Object { Write-Host ("  {0,-28} {1}" -f $_.Name, $_.Path) }
   if (-not $ListProfiles) { Write-Host "`nNo -ProfileDir given: nothing was changed." }
   return
@@ -88,7 +97,7 @@ function Remove-Fallback {
 function Clear-StartupCache {
   # Firefox caches autoconfig and chrome scripts; drop the cache so changes load.
   $name = Split-Path $ProfileDir -Leaf
-  foreach ($c in @((Join-Path $ProfileDir "startupCache"), "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles\$name\startupCache")) {
+  foreach ($c in @((Join-Path $ProfileDir "startupCache"), "$env:LOCALAPPDATA\Mozilla\Firefox\Profiles\$name\startupCache", "$env:LOCALAPPDATA\zen\Profiles\$name\startupCache")) {
     if (Test-Path $c) { Remove-Item $c -Recurse -Force -Confirm:$false -ErrorAction SilentlyContinue }
   }
 }
@@ -104,6 +113,11 @@ if ($Uninstall) {
 
 New-Item -ItemType Directory -Force $chrome | Out-Null
 
+# The shared loader goes first: <profile>\chrome\fmk and the autoconfig hook in the Firefox or Zen
+# folder (merged with any other autoconfig; older per-kit hooks are cleaned up). It stops here
+# without admin rights, instead of leaving a restyled player without PiP Plus's buttons.
+if (-not $CssOnly) { & (Join-Path $LoaderDir "install.ps1") -FirefoxDir $FirefoxDir -ProfileDir $ProfileDir }
+
 # The CSS-only restyle is installed in both modes: it switches itself off
 # whenever the full mod is running, and keeps PiP styled if the loader breaks.
 $css = Get-Content (Join-Path $Root "fallback\userChrome.css") -Raw
@@ -118,14 +132,12 @@ if ($CssOnly) {
   return
 }
 
-# 1. The mod (profile).
+# The mod (profile).
 if (Test-Path $modDst) { Remove-Item $modDst -Recurse -Force -Confirm:$false }
 Copy-Item (Join-Path $Root "profile\chrome\pipplus") $modDst -Recurse
 Write-Host "Installed the mod into $modDst"
 
-# 2. The shared loader: <profile>\chrome\fmk and the autoconfig hook in the Firefox folder
-#    (merged with any other autoconfig; older per-kit hooks are cleaned up).
-& (Join-Path $LoaderDir "install.ps1") -FirefoxDir $FirefoxDir -ProfileDir $ProfileDir
+Clear-StartupCache
 
 Write-Host "`nDone. Restart Firefox and open Picture-in-Picture on any video."
 Write-Host "Settings: the gear button in the PiP window, or pipplus.* in about:config."

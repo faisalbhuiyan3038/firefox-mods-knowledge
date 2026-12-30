@@ -2,16 +2,16 @@
 // Screenshots for the installer's mod cards, taken in the private test Firefox (a fresh profile per mod).
 //
 //   node dev/screenshots/capture.mjs [id,id,...]            -> dev/screenshots/out/<id>.png
-//   node dev/screenshots/capture.mjs [id,id,...] --install  -> also copies them to mods/<kind>/<id>/screenshot.png
+//   node dev/screenshots/capture.mjs [id,id,...] --install  -> also copies them into the repo: mods/kits/<kit>/screenshot.png,
+//                                                              or mods/kits/misc-mods/docs/<id>.png for a mod of Misc Mods
 //
-// 1280x720 (16:9). Scenes that compare two pictures also give <id>-before.png and <id>-after.png,
-// for the installer page's slider. See README.md next to this file.
+// 1280x720 (16:9). See README.md next to this file.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { Marionette } from '../../mods/kits/vivaldifox/test/lib/marionette.mjs';
 import { launchFirefox, defaultMode, waitGone, killTree } from '../../tools/incognifox/launch.mjs';
 
@@ -25,12 +25,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(new Date().toISOString().slice(11, 19), ...a);
 fs.mkdirSync(OUT, { recursive: true });
 
-// The mods, from the installer's own catalog.
 const py = process.platform === 'win32' ? 'python' : 'python3';
-const catalog = JSON.parse(execFileSync(py, ['-c', 'import sys, json; sys.path.insert(0, sys.argv[1]); import catalog; ' +
-  'print(json.dumps({m.id: {"name": m.name, "kind": m.kind, "folder": str(m.folder), "files": m.css_files() if m.kind == "css" else m.scripts, "variants": m.variants} for m in catalog.Catalog().mods.values()}))',
-  path.join(REPO, 'tools', 'installer')], { encoding: 'utf8' }));
-const fileUrl = (id, f) => pathToFileURL(path.join(catalog[id].folder, f)).href;
+// Misc Mods' own list: { id: title }.
+const MISC = Object.fromEntries([...fs.readFileSync(path.join(REPO, 'mods/kits/misc-mods/profile/chrome/miscmods/mods.sys.mjs'), 'utf8')
+  .matchAll(/id: "([^"]+)", cat: "[^"]+", title: "([^"]+)"/g)].map(([, id, title]) => [id, title]));
 
 // ---------------------------------------------------------------- local pages (no network, no personal data)
 const icon = (c) => `<link rel="icon" href="data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' rx='4' fill='${c}'/></svg>`)}">`;
@@ -120,14 +118,10 @@ async function snap(r, scale = 1) {
   const c = w.document.createElementNS('http://www.w3.org/1999/xhtml', 'canvas'); c.width = bmp.width; c.height = bmp.height;
   c.getContext('2d').drawImage(bmp, 0, 0); return c.toDataURL('image/png');
 }
-const sheets = (win().__shotSheets ||= []);
-function css(url) { const s = Cc['@mozilla.org/content/style-sheet-service;1'].getService(Ci.nsIStyleSheetService); const u = Services.io.newURI(url); s.loadAndRegisterSheet(u, s.USER_SHEET); sheets.push(u); }
-function uncss() { const s = Cc['@mozilla.org/content/style-sheet-service;1'].getService(Ci.nsIStyleSheetService); while (sheets.length) s.unregisterSheet(sheets.pop(), s.USER_SHEET); }
-// loadSubScript refuses file: URLs, so the repo is mapped to resource://shotrepo/ (trusted, like the loader's chrome://).
-function js(url) {
-  const res = Services.io.getProtocolHandler('resource').QueryInterface(Ci.nsIResProtocolHandler);
-  res.setSubstitution('shotrepo', Services.io.newURI(${JSON.stringify(pathToFileURL(REPO + path.sep).href)}));
-  Services.scriptloader.loadSubScript(url.replace(${JSON.stringify(pathToFileURL(REPO + path.sep).href)}, 'resource://shotrepo/'), win());
+// Switch a mod of Misc Mods on, with these options.
+async function mod(id, options = {}) {
+  for (const [k, v] of Object.entries(options)) Services.prefs[typeof v === 'string' ? 'setStringPref' : 'setIntPref']('miscmods.' + id + '.' + k, v);
+  Services.prefs.setBoolPref('miscmods.' + id + '.enabled', true); await sleep(500);
 }
 `;
 async function run(body, args = []) {
@@ -140,7 +134,7 @@ ${PRELUDE}
 
 // ---------------------------------------------------------------- composing (a canvas in the browser)
 // items: [{ src, label, accent, marker:{x,y} }]; layout: 'column' (wide strips), 'row', or 'grid'.
-async function compose(id, items, { title = catalog[id].name, layout = 'column', subtitle = '' } = {}) {
+async function compose(id, items, { title = MISC[id], layout = 'column', subtitle = '' } = {}) {
   const data = await run(`
     const [items, title, layout, subtitle] = A;
     const d = win().document, c = d.createElementNS('http://www.w3.org/1999/xhtml', 'canvas'); c.width = 1280; c.height = 720;
@@ -166,10 +160,6 @@ async function compose(id, items, { title = catalog[id].name, layout = 'column',
     });
     return c.toDataURL('image/png');`, [items, title, layout, subtitle]);
   save(id, data);
-  if (items.length === 2) {
-    save(`${id}-before`, items[0].src);
-    save(`${id}-after`, items[1].src);
-  }
 }
 // A plain 16:9 crop of the window, saved 1280 px wide (re-rendered at that size, not scaled up).
 async function shot(id, r) {
@@ -200,7 +190,7 @@ const SCENES = {
     const tabH = `return Math.round(rect(win().gBrowser.selectedTab).h);`;
     const before = await run(`return snap(A[0], 1.4);`, [region]);
     const h1 = await run(tabH);
-    await run(`for (const u of A[0]) css(u); await sleep(500); return 1;`, [catalog[id].files.map((f) => fileUrl(id, f))]);
+    await run(`await mod('compact-tabs'); return 1;`);
     const after = await run(`return snap(A[0], 1.4);`, [region]); // the same region, so the slider's halves line up
     const h2 = await run(tabH);
     await compose(id, [{ src: before, label: `Stock Firefox: tabs ${h1} px tall` }, { src: after, label: `With Compact Tabs: ${h2} px, tighter spacing`, accent: true }]);
@@ -209,8 +199,8 @@ const SCENES = {
     await run(`await setTabs(A[0], 0); return 1;`, [TABS3]);
     const strip = `return snap({ x: 0, y: rect('#TabsToolbar').y, w: 960, h: rect('#TabsToolbar').h }, 1.25);`;
     const items = [{ src: await run(strip), label: 'Stock Firefox: tabs stop at 225 px' }];
-    for (const [f, label] of [['tab_maxwidth.css', 'tab_maxwidth.css: up to 250 px (edit it for more)'], ['tabs_take_full_bar_width.css', 'tabs_take_full_bar_width.css: tabs fill the bar']]) {
-      await run(`uncss(); css(A[0]); await sleep(600); return 1;`, [fileUrl(id, f)]);
+    for (const [style, label] of [['max', 'Up to a maximum: 250 px, or your own'], ['full', 'Fill the tab bar']]) {
+      await run(`await mod('tab-width', { style: A[0] }); return 1;`, [style]);
       items.push({ src: await run(strip), label, accent: true });
     }
     await compose(id, items);
@@ -222,10 +212,9 @@ const SCENES = {
       t.querySelector('.tab-throbber')?.setAttribute('progress', 'true'); await sleep(300); return 1;`, [[P('notes'), `${LOCAL}/slow`, P('trails')]]);
     const region = `const t = win().gBrowser.tabs[1]; const r = rect(t); return snap({ x: r.x, y: r.y, w: 130, h: r.h }, 4);`;
     const items = [{ src: await run(region), label: 'Stock' }];
-    const names = catalog[id].variants;
-    for (const f of names) {
-      await run(`uncss(); css(A[0]); await sleep(900); return 1;`, [fileUrl(id, f)]);
-      items.push({ src: await run(region), label: f.replace(/\.css$/, '').replace(/^tab_throbber_/, ''), accent: true });
+    for (const [style, label] of [['chrome_tab_throbber', 'Chrome'], ['tab_throbber_blue', 'Blue'], ['tab_throbber_blue_fx56', 'Blue, Firefox 56'], ['tab_throbber_green', 'Green'], ['tab_throbber_grey_classic', 'Grey'], ['tab_throbber_orange_ubuntu', 'Orange, Ubuntu']]) {
+      await run(`await mod('tab-throbbers', { style: A[0] }); await sleep(400); return 1;`, [style]);
+      items.push({ src: await run(region), label, accent: true });
     }
     await compose(id, items, { layout: 'grid', subtitle: 'A loading tab with each style' });
   },
@@ -239,20 +228,19 @@ const SCENES = {
       await sleep(2500); return 1;`, [[`${LOCAL}/console`]]);
     const region = `const f = win().document.querySelector('.devtools-toolbox-bottom-iframe, #devtools-toolbox-bottom-iframe, .devtools-toolbox-browsercontainer-iframe') || win().document.querySelector('browser[src*="devtools"], iframe[src*="devtools"]'); const r = rect(f); return snap({ x: 0, y: r.y, w: 1100, h: Math.min(r.h, 300) }, 1);`;
     const before = await run(region);
-    const theme = catalog[id].variants.find((v) => v.includes('dracula'));
-    await run(`css(A[0]); css(A[1]); await sleep(1500); return 1;`, [fileUrl(id, theme), fileUrl(id, 'devtools-refined.css')]);
+    await run(`await mod('devtools-refined'); await sleep(1000); return 1;`);
     const after = await run(region);
     await compose(id, [{ src: before, label: 'Stock DevTools' }, { src: after, label: 'DevTools Refined: Dracula theme + animations', accent: true }]);
   },
   'back-forward-button': async (id) => {
     await run(`await setTabs(A[0]); const b = win().gBrowser.selectedBrowser; b.loadURI(Services.io.newURI(A[1]), { triggeringPrincipal: sp }); await sleep(1500); return 1;`, [[P('notes')], P('notes', '/one')]);
-    await run(`js(A[0]); await sleep(300); return 1;`, [fileUrl(id, catalog[id].files[0])]);
+    await run(`await mod('back-forward-button'); return 1;`);
     const r = await run(`const b = rect('#back-button'), f = rect('#forward-button'); return { x: b.x, y: b.y, w: f.x + f.w - b.x, h: b.h };`);
     await film(id, r, `win().document.getElementById('back-button').dispatchEvent(new (win().MouseEvent)('mousedown', { button: 0, bubbles: true }));`,
       [10, 150, 300], ['Press', '+150 ms', '+300 ms'], { scale: 5 });
   },
   'firefox-lock': async (id) => {
-    await run(`await setTabs(A[0]); js(A[1]); await sleep(1200); return 1;`, [[P('notes')], fileUrl(id, catalog[id].files[0])]);
+    await run(`await setTabs(A[0]); await mod('firefox-lock'); await sleep(700); return 1;`, [[P('notes')]]);
     await shot(id, { x: 0, y: 0, w: 1440, h: 810 });
   },
   'minimal-url': async (id) => {
@@ -260,18 +248,18 @@ const SCENES = {
     await run(`await setTabs(A[0]); await sleep(2500); return 1;`, [[url]]);
     const strip = `const n = rect('#nav-bar'); return snap({ x: 0, y: n.y, w: 1100, h: n.h }, 1.1);`;
     const before = await run(strip);
-    await run(`js(A[0]); const w = win(); w.gURLBar.setURI(); await sleep(500); return 1;`, [fileUrl(id, catalog[id].files[0])]);
+    await run(`await mod('minimal-url'); return 1;`);
     const after = await run(strip);
     await compose(id, [{ src: before, label: 'Stock Firefox' }, { src: after, label: 'With Minimal URL (click the address bar for the full address)', accent: true }]);
   },
   'page-transitions': async (id) => {
-    await run(`await setTabs(A[0]); js(A[1]); await sleep(500); return 1;`, [[P('notes')], fileUrl(id, catalog[id].files[0])]);
+    await run(`await setTabs(A[0]); await mod('page-transitions'); return 1;`, [[P('notes')]]);
     const r = await run(`const b = rect(win().gBrowser.selectedBrowser); return { x: 0, y: 0, w: 1440, h: b.y + b.h };`);
     await film(id, r, `win().gBrowser.selectedBrowser.loadURI(Services.io.newURI(${JSON.stringify(P('recipes'))}), { triggeringPrincipal: sp }); await new Promise(res => { const l = { onLocationChange(b) { if (b === win().gBrowser.selectedBrowser) { win().gBrowser.removeTabsProgressListener(l); res(); } } }; win().gBrowser.addTabsProgressListener(l); });`,
       [60, 160, 420], ['New page', '+100 ms', '+360 ms'], { scale: 0.27 });
   },
   'tab-switch-transition': async (id) => {
-    await run(`await setTabs(A[0], 0); const g = win().gBrowser; for (const t of [...g.tabs].reverse()) { g.selectedTab = t; await sleep(300); } js(A[1]); await sleep(500); return 1;`, [TABS5, fileUrl(id, catalog[id].files[0])]);
+    await run(`await setTabs(A[0], 0); const g = win().gBrowser; for (const t of [...g.tabs].reverse()) { g.selectedTab = t; await sleep(300); } await mod('tab-switch-transition'); return 1;`, [TABS5]);
     const r = await run(`const b = rect(win().gBrowser.selectedBrowser); return { x: 0, y: 0, w: 1440, h: b.y + b.h };`);
     await film(id, r, `const g = win().gBrowser; g.selectedTab = g.tabs[3];`, [110, 200, 450], ['Switch to a tab on the right', '+90 ms', '+340 ms'], { scale: 0.27 });
   },
@@ -281,7 +269,7 @@ const SCENES = {
       d.getElementById('downloads-indicator-progress-inner').style.setProperty('--download-progress-pcent', '62%'); await sleep(700);
       const r = rect(b); return snap({ x: r.x - 6, y: r.y - 4, w: r.w + 12, h: r.h + 8 }, 6);`;
     const before = await run(set);
-    await run(`js(A[0]); await sleep(1200); return 1;`, [fileUrl(id, catalog[id].files[0])]);
+    await run(`await mod('smooth-download-progress'); return 1;`);
     const after = await run(set);
     await compose(id, [{ src: before, label: 'Stock Firefox, 62%' }, { src: after, label: 'With Smooth Download Progress, 62%', accent: true }], { layout: 'row' });
   },
@@ -296,9 +284,8 @@ const SCENES = {
       EU.synthesizeMouseAtPoint(x, y, { type: 'mousemove' }, w); await sleep(900);
       return { img: await snap({ x: 0, y: br.y, w: 1440, h: br.h }, 0.55), mx: x * 0.55, my: (y - br.y) * 0.55 };`;
     const before = await run(hover);
-    // The script waits for DOMContentLoaded (the loader runs it then); injected later, it needs that event again.
-    await run(`js(A[0]); win().dispatchEvent(new (win().Event)('DOMContentLoaded')); await sleep(400);
-      EU.synthesizeMouseAtPoint(10, 10, { type: 'mousemove' }, win()); await sleep(400); return 1;`, [fileUrl(id, catalog[id].files[0])]);
+    await run(`await mod('status-panel-under-cursor');
+      EU.synthesizeMouseAtPoint(10, 10, { type: 'mousemove' }, win()); await sleep(400); return 1;`);
     const after = await run(hover);
     await compose(id, [{ src: before.img, label: 'Stock Firefox: bottom corner', marker: { x: before.mx, y: before.my } },
       { src: after.img, label: 'With Status Panel Under Cursor', accent: true, marker: { x: after.mx, y: after.my } }], { layout: 'row', subtitle: 'Hovering a link' });
@@ -307,8 +294,14 @@ const SCENES = {
     await run(`await setTabs(A[0], 1); await sleep(2500); return 1;`, [TABS5]);
     await shot(id, { x: 0, y: 0, w: 1440, h: 810 });
   }, { start: { install: ['lumen'], prefs: { 'lumen.enabled': true, 'lumen.theme.enabled': true, 'lumen.theme.concept': 'prism' } } }),
-  // No picture: nothing visible in a still (agent-author-sheets, scroll-in-browser-margins), or a native menu
-  // that page snapshots can't show (context-menu-slide-down). Kits have their own pictures.
+  // The kit's page in Settings, with a few mods on.
+  'misc-mods': async (id) => {
+    await run(`for (const m of ['compact-tabs', 'tab-width']) await mod(m);
+      win().openPreferences('paneMiscmods'); await sleep(3500); return 1;`);
+    await shot(id, { x: 0, y: 0, w: 1280, h: 720 });
+  },
+  // No picture: nothing visible in a still (agent-author-sheets, scroll-in-browser-margins), a native menu
+  // that page snapshots can't show (context-menu-slide-down), or Zen (zen-extension-row).
 };
 
 // ---------------------------------------------------------------- main
@@ -319,18 +312,13 @@ let failed = 0;
 for (const id of wanted) {
   if (!SCENES[id]) { log(`skip ${id}: no scene`); continue; }
   log(id);
-  await start(SCENES[id].start);
+  await start(SCENES[id].start || { install: ['misc-mods'] });
   try {
     await SCENES[id](id);
     const file = path.join(OUT, `${id}.png`);
     log(`  -> ${path.relative(REPO, file)} (${Math.round(fs.statSync(file).size / 1024)} KB)`);
     if (install) {
-      const kindDir = { css: 'css', js: 'js', kit: 'kits' }[catalog[id].kind];
-      fs.copyFileSync(file, path.join(REPO, 'mods', kindDir, id, 'screenshot.png'));
-      for (const half of ['before', 'after']) {
-        const f = path.join(OUT, `${id}-${half}.png`);
-        if (fs.existsSync(f)) fs.copyFileSync(f, path.join(REPO, 'mods', kindDir, id, `${half}.png`));
-      }
+      fs.copyFileSync(file, path.join(REPO, 'mods/kits', MISC[id] ? `misc-mods/docs/${id}.png` : `${id}/screenshot.png`));
     }
   } catch (e) {
     failed++;

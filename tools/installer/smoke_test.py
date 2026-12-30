@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Smoke test for the installer: the page's server and API, and an apply/remove round trip.
 
-    python tools/installer/smoke_test.py [--firefox PATH] [--expect-install] [--roundtrip compact-tabs,lumen]
+    python tools/installer/smoke_test.py [--firefox PATH] [--expect-install] [--roundtrip misc-mods,lumen]
 
 Used by CI on Windows, macOS and Linux. Never touches a real profile: it runs isolated
 (FIREFOX_MODS_ISOLATED=1) with a throwaway data folder and a throwaway profile. With --roundtrip
@@ -206,7 +206,7 @@ def main():
             return 1
         check(request(url + "/api/state")[0] == 403, "API refuses a request without the token")
         status, mods = request(url + "/api/mods", token)
-        check(status == 200 and len(mods.get("mods", [])) > 10, f"lists mods ({len(mods.get('mods', []))})")
+        check(status == 200 and len(mods.get("mods", [])) >= 5, f"lists mods ({len(mods.get('mods', []))})")
         check(not mods.get("problems"), "no README problems: " + "; ".join(mods.get("problems", [])))
         check(all(m.get("category") in mods.get("categories", []) for m in mods.get("mods", [])), "every mod has a category")
         for name, kind in (("", "text/html"), ("app.js", "text/javascript"), ("rules.js", "text/javascript"),
@@ -233,8 +233,8 @@ def main():
                 q = urllib.request.quote
                 status, pst = request(f"{url}/api/profile?firefox={q(loc)}&profile={q(str(prof))}", token)
                 check(status == 200 and pst.get("mods") == [], "profile status for a fresh profile")
-                status, res = request(url + "/api/apply", token, {"firefox": loc, "profile": str(prof), "mods": ["compact-tabs"], "variants": {}})
-                check(status == 200 and res.get("mods") == ["compact-tabs"], f"applies a CSS mod through the page: {res.get('error', '')}")
+                status, res = request(url + "/api/apply", token, {"firefox": loc, "profile": str(prof), "mods": ["misc-mods"], "variants": {}})
+                check(status == 200 and res.get("mods") == ["misc-mods"], f"applies a kit through the page: {res.get('error', '')}")
                 status, res = request(url + "/api/remove", token, {"firefox": loc, "profile": str(prof)})
                 check(status == 200, f"removes it through the page: {res.get('error', '')}")
     finally:

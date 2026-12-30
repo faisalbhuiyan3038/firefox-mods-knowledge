@@ -14,6 +14,7 @@ config/             user.js snippets for desktop and Android
 forks/<browser>/    things specific to Firefox forks (Floorp, …)
 docs/               getting started, tips, troubleshooting, reference
 tools/              the installer (tools/installer) and Incognifox (test mods with AI agents)
+dev/install.ps1     runs the installer on this checkout or on a branch
 dev/screenshots/    takes the mods' pictures
 _template/          copy this to start a new mod
 ```
@@ -21,8 +22,9 @@ _template/          copy this to start a new mod
 ## Adding a mod
 
 1. Copy [`_template/`](_template/) to the right place:
-   - `mods/css/<mod-name>/` for CSS only
-   - `mods/js/<mod-name>/` for uc.js scripts
+   - a small mod joins [Misc Mods](mods/kits/misc-mods/README.md), so it gets a switch that works without a restart: add it to `mods.sys.mjs`, its files to `mods/<mod-name>/`, a check to `test/cases.js` and a row to the kit's README
+   - `mods/css/<mod-name>/` for CSS that must work without the loader
+   - `mods/js/<mod-name>/` for a uc.js script that can't be a kit feature
    - `mods/kits/<kit-name>/` for multi-file setups with their own installer
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
@@ -42,6 +44,7 @@ The [installer page](docs/getting-started/install-mods.md) has no list of mods t
 | `\| **Category** \| Tabs \|` | where the page lists it: Tabs, Look, Pages and media, Bars and panels, Kits or Tools. Lint fails without it |
 | `\| **Requires** \| [other](../other/README.md) \|` | mods switched on along with yours. Link them; a name without a link is ignored. Across kinds: `../../kits/<id>/README.md` |
 | `\| **Conflicts** \| [halo](../../kits/devtools-skins/README.md): … \|` | mods that can't be on with yours |
+| `\| **Zen** \| Yes \|` | also offered to people who use Zen Browser. `Only` offers it to them and not to Firefox users. Without the row, the mod isn't offered for Zen |
 | `\| **Tested on** \| Firefox 161.0, Windows 11 (…) \|` | shown in the details |
 | `![...](screenshot.png)` | the picture (the first image in the README, else `screenshot.*`) |
 | `\| **Compare** \| [before](before.png), [after](after.png) \|` | a slider between the two, instead of the picture |
@@ -61,7 +64,7 @@ Don't ask people to edit your file: their change is gone with the next update. A
 - **uc.js mods** use a pref, `uc.<mod folder>.<name>`, and read it with the default built in: `Services.prefs.getIntPref("uc.my-mod.ring-width", 6)` for a number, `getStringPref` for the rest.
 - **CSS mods** use a variable, `--uc-<mod folder>-<name>`, also with the default: `height: var(--uc-my-mod-height, 29px)`. The page adds the unit from the Type column.
 - **Types:** `number A to B` (whole numbers, with an optional unit), `choice a / b / c`, and `text` (letters, digits, spaces, `-` and `_`).
-- Write the key out in full in the mod's file, because lint looks for it there. Add the setting to [test-settings.mjs](tools/installer/test-settings.mjs), which measures in a real Firefox that it does something.
+- Write the key out in full in the mod's file, because lint looks for it there.
 - **Kits** bring their own settings page.
 
 What gets copied into the profile:
@@ -95,6 +98,25 @@ Keep it short, link to it from [docs/README.md](docs/README.md), and say which F
 ## Fixing a broken mod
 
 Open an issue with the **Bug** template, or send a PR that fixes it and updates **Tested on**.
+
+## Testing the installer before it's on main
+
+On Windows, from the repo root:
+
+```powershell
+.\dev\install.ps1                  # this checkout, uncommitted changes included
+.\dev\install.ps1 -Branch feat/x   # a branch pushed to GitHub, with its own install.ps1
+```
+
+It runs the real installer with its files and your picks in `%LOCALAPPDATA%\firefox-mods-dev`, so your normal Firefox Mods folder and shortcut stay as they are. **Apply still changes the profile you pick on the page**, and for uc.js mods and kits also that Firefox's program folder. Use a throwaway profile, and a separate copy of Firefox for uc.js mods and kits.
+
+On macOS and Linux, from the repo root:
+
+```sh
+FIREFOX_MODS_SOURCE="$PWD" FIREFOX_MODS_HOME="$HOME/.firefox-mods-dev" FIREFOX_MODS_NO_SHORTCUT=1 sh install.sh
+```
+
+For a branch, check it out first.
 
 ## Testing
 

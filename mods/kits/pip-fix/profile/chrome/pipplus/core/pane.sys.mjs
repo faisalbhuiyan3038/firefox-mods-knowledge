@@ -8,7 +8,8 @@
  */
 import { Settings, resetItem } from "chrome://fmk/content/settings.sys.mjs";
 import { PREFIX, DEFAULTS } from "chrome://pipplus/content/core/prefs.sys.mjs";
-import { FONTS } from "chrome://pipplus/content/player/settings.sys.mjs";
+import { FONTS, PINS } from "chrome://pipplus/content/player/settings.sys.mjs";
+import { FALLBACK_ACCENT } from "chrome://pipplus/content/player/theme.sys.mjs";
 
 const off = () => !Services.prefs.getBoolPref(PREFIX + "enabled", true);
 const names = [];
@@ -48,8 +49,10 @@ const GROUPS = [
     item("remaining", "Show the remaining time"),
     item("snap", "Ctrl and the arrow keys snap the window to an edge"),
   ] },
+  { id: "pins", label: "Always visible in the quiet layout", items: PINS.map(([key, label]) => item("pin." + key, label)) },
   { id: "look", label: "Look", items: [
-    item("accent", "Accent colour", { form: "color" }),
+    item("layout", "Layout", { type: "enum", values: ["quiet", "bar"], valueLabels: { quiet: "Quiet: controls on the picture", bar: "Classic: control bar" } }),
+    item("accent", "Accent colour", { form: "namedColor", named: [["", "Match the browser"]], custom: FALLBACK_ACCENT }),
     item("compact", "Compact controls"),
     item("title", "Show the page title"),
   ] },

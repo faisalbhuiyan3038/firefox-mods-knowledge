@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Test harness CLI. Drives a private copy of Firefox through Marionette.
 //
-//   node test/fx.mjs start [stable|nightly] [--keep] [--no-mod]
+//   node test/fx.mjs start [stable|nightly|zen] [--keep] [--no-mod]
 //   node test/fx.mjs eval  "<chrome-context JS function body>"   (or @file.js)
 //   node test/fx.mjs aeval "<async body; call resolve(v)>"       (or @file.js)
 //   node test/fx.mjs shot  out.png
@@ -69,6 +69,7 @@ if (cmd === "start") {
     `user_pref("app.update.enabled", false);`,
     `user_pref("termsofuse.bypassNotification", true);`,
     `user_pref("browser.preonboarding.enabled", false);`,
+    `user_pref("zen.welcome-screen.seen", true);`,
     `user_pref("media.autoplay.default", 0);`,
     `user_pref("media.autoplay.blocking_policy", 0);`,
     `user_pref("toolkit.legacyUserProfileCustomizations.stylesheets", true);`,
@@ -82,7 +83,7 @@ if (cmd === "start") {
   // --wait-for-browser keeps the launched process alive as long as Firefox, so stop and the reaper can find it.
   // (In hidden mode Firefox's output can't be redirected, so the log stays empty.)
   const { pid } = await launchFirefox({
-    binary: path.join(appDir, "firefox.exe"), mode: MODE, stdio: ["ignore", out, out],
+    binary: path.join(appDir, channel === "zen" ? "zen.exe" : "firefox.exe"), mode: MODE, stdio: ["ignore", out, out],
     args: ["--wait-for-browser", "-profile", profile, "-no-remote", "-marionette", "-purgecaches", "about:blank"],
     env: { ...process.env, MOZ_CRASHREPORTER_DISABLE: "1", MOZ_REMOTE_ALLOW_SYSTEM_ACCESS: "1" },
   });

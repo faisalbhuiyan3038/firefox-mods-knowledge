@@ -28,17 +28,27 @@
  *              when: { key: value | [values] }  shown only while another option has that value
  *              internal: true                   never shown (the feature manages it)
  *
+ * In Zen Browser (a Firefox fork; Firefox ignores all of this):
+ *   zen        reason the feature can't be used there: it never starts, and Settings
+ *              shows its switch disabled with this text
+ *   zenNative  like native, for Zen's own prefs
+ *   options    { key: { zen: { value } } } fixes the option to that value and hides it
+ *
  * Feature module (default export, every member optional):
  *   start(scope, ctx)        once, when the feature turns on (may be async)
  *   window(win, scope, ctx)  for every browser window, existing and future
  * Teardown is implicit: register everything on `scope` (see scope.sys.mjs).
  */
+import { AppConstants } from "resource://gre/modules/AppConstants.sys.mjs";
 import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { Health } from "chrome://fmk/content/health.sys.mjs";
 import { setDefaultPref, readPref, writePref } from "chrome://fmk/content/prefs.sys.mjs";
 import { Settings, resetItem } from "chrome://fmk/content/settings.sys.mjs";
 
 export { setDefaultPref };
+
+export const IS_ZEN = AppConstants.MOZ_APP_NAME === "zen";
+const blockedReason = def => (IS_ZEN && def.zen) || null;
 
 export function loadSheet(win, url, tag = "fmk") {
   const u = win.windowUtils;
@@ -67,6 +77,7 @@ export function browserWindows() {
  * @param {Function} [kit.normalizeCombo] (typed shortcut) => shortcut name
  * @param {string} [kit.menuLabel]  Tools menu item label ("" = no item)
  * @param {string} [kit.menuId]
+ * @param {string} [kit.optionsURL] page to use when Firefox Settings can't show the pane (default: <base>options/options.html)
  * @param {string} [kit.widgetClass] class on the kit's toolbar widgets (default <tag>-widget)
  * @param {string[]} [kit.sheets]   kit-wide sheets (relative to base) for every window
  * @param {Function} [kit.extraCtx]      (st) => extra ctx members for a feature
@@ -79,7 +90,7 @@ export function createKit(kit) {
   const { tag, prefRoot: PREF, base: BASE, dir, defs } = kit;
   const MASTER = PREF + "enabled";
   /** The kit's own page: used when Firefox Settings can't show the pane. */
-  const optionsURL = BASE + "options/options.html";
+  const optionsURL = kit.optionsURL || BASE + "options/options.html";
   const title = kit.title || tag;
   const paneId = tag.toLowerCase().replace(/[^a-z0-9]/g, "");
   /** id -> { def, scope, wins: Map<win, Scope>, error, running, ready, mod, ctx } */
@@ -90,7 +101,7 @@ export function createKit(kit) {
   function readOpt(def, key) {
     const o = def.options?.[key];
     if (!o) throw new Error(`${def.id}: unknown option ${key}`);
-    return readPref(`${PREF}${def.id}.${key}`, o);
+    return IS_ZEN && o.zen ? o.zen.value : readPref(`${PREF}${def.id}.${key}`, o);
   }
 
   function writeOpt(def, key, value) {
@@ -176,7 +187,7 @@ export function createKit(kit) {
     }
   }
 
-  const wanted = def => Services.prefs.getBoolPref(MASTER, true) && Services.prefs.getBoolPref(`${PREF}${def.id}.enabled`, false);
+  const wanted = def => !blockedReason(def) && Services.prefs.getBoolPref(MASTER, true) && Services.prefs.getBoolPref(`${PREF}${def.id}.enabled`, false);
 
   function start(st) {
     if (st.running) return;
@@ -194,7 +205,8 @@ export function createKit(kit) {
       }
     };
     try {
-      for (const [name, value] of Object.entries(st.def.native || {})) scope.nativePref(name, value);
+      const native = { ...st.def.native, ...(IS_ZEN && st.def.zenNative) };
+      for (const [name, value] of Object.entries(native)) scope.nativePref(name, value);
       st.ready = false;
       let pending = null;
       if (st.def.module) {
@@ -236,7 +248,7 @@ export function createKit(kit) {
     status() {
       return defs.map(def => {
         const st = state.get(def.id);
-        return { id: def.id, enabled: Services.prefs.getBoolPref(`${PREF}${def.id}.enabled`, false), running: !!st.running, error: st.error || null };
+        return { id: def.id, enabled: Services.prefs.getBoolPref(`${PREF}${def.id}.enabled`, false), running: !!st.running, error: st.error || null, blocked: blockedReason(def) };
       });
     },
     opt: (id, key) => readOpt(state.get(id).def, key),
@@ -264,13 +276,15 @@ export function createKit(kit) {
     };
     const categories = new Map();
     for (const def of defs) {
+      const blocked = blockedReason(def);
       const cat = def.cat || "Features";
       if (!categories.has(cat)) categories.set(cat, { id: `cat-${categories.size}`, label: cat, items: [] });
       categories.get(cat).items.push({
         type: "bool", toggle: true, default: false, pref: `${PREF}${def.id}.enabled`,
-        label: def.title || def.id, description: def.desc, watch: [MASTER], disabled: kitOff,
+        label: def.title || def.id, description: blocked ? `Not available in Zen: ${blocked}` : def.desc,
+        watch: [MASTER], disabled: () => !!blocked || kitOff(),
         error: () => state.get(def.id).error && `This feature was switched off for this session after an error: ${state.get(def.id).error.split("\n")[0]}`,
-        items: Object.entries(def.options || {}).filter(([, o]) => !o.internal).map(([key, o]) => optionItem(def, key, o)),
+        items: Object.entries(def.options || {}).filter(([, o]) => !blocked && !o.internal && !(IS_ZEN && o.zen)).map(([key, o]) => optionItem(def, key, o)),
       });
     }
     const extra = kit.extraGroups || [];

@@ -6,10 +6,9 @@
 //
 // 1. fixtures: loader/test/chrome/JS/*.uc.js|uc.mjs|sys.mjs check headers, load order,
 //    isolation, UC_API and that kits still boot.
-// 2. real mods: every mods/js script loads without an injection failure.
-// 3. hand-off: with an fx-autoconfig utils/ folder present, the loader runs it
+// 2. hand-off: with an fx-autoconfig utils/ folder present, the loader runs it
 //    and leaves chrome/JS alone.
-// 4. settings: kit panes in Firefox Settings (settings.js), then all four kits
+// 3. settings: kit panes in Firefox Settings (settings.js), then five kits
 //    side by side (settings-kits.js).
 //   node loader/test/run.mjs stable settings    runs one suite
 import { execFileSync } from "node:child_process";
@@ -82,14 +81,6 @@ lib.close(); w2.close();
 resolve(out.join("\\n"));
 `;
 
-const REAL = `
-const win = Services.wm.getMostRecentWindow("navigator:browser");
-await waitFor(() => win.gBrowserInit?.delayedStartupFinished);
-await sleep(1500);
-for (const s of UC.Scripts.getScriptData()) check(!s.injectionFailed && (s.isRunning || !s.isEnabled), "mods/js: " + s.filename, s.error || undefined);
-resolve(out.join("\\n"));
-`;
-
 const HANDOFF = `
 await sleep(500);
 check(Loader.fxAutoconfig, "fx-autoconfig utils/ detected");
@@ -112,31 +103,17 @@ function suite(name, env, body, startArgs = []) {
   }
 }
 
-// mods/js scripts, flattened into one JS folder, plus one of the sheets agent-author-sheets
-// reads. userChrome.au.css is left out on purpose: a fresh install has no sheets, and a
-// missing one must not make its script fail.
-const realChrome = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-chrome-"));
-fs.mkdirSync(path.join(realChrome, "JS"));
-fs.mkdirSync(path.join(realChrome, "resources"));
-fs.writeFileSync(path.join(realChrome, "resources", "userChrome.ag.css"), "/* test */");
-for (const mod of fs.readdirSync(path.join(repo, "mods", "js"))) {
-  for (const f of fs.readdirSync(path.join(repo, "mods", "js", mod))) {
-    if (/\.(uc\.js|uc\.mjs|sys\.mjs)$/.test(f)) fs.copyFileSync(path.join(repo, "mods", "js", mod, f), path.join(realChrome, "JS", f));
-  }
-}
 const fixtures = path.join(here, "chrome");
 
 let ok = true;
 ok = suite("fixtures", { FX_CHROME: fixtures }, FIXTURES, ["--pref=userChromeJS.scriptsDisabled=\"disabled.uc.js\""]) && ok;
-ok = suite("real-mods", { FX_CHROME: realChrome }, REAL) && ok;
 ok = suite("handoff", { FX_CHROME: fixtures, FX_KIT: path.join(here, "fake-fxac") }, HANDOFF) && ok;
 ok = suite("settings", {}, fs.readFileSync(path.join(here, "settings.js"), "utf8")) && ok;
 // VivaldiFox comes from fx.mjs; the other kits are merged into the same profile.
 const allKits = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-kits-"));
-for (const dir of ["lumen/profile/chrome/lumen", "pip-fix/profile/chrome/pipplus", "devtools-skins/chrome/halo"]) {
+for (const dir of ["lumen/profile/chrome/lumen", "pip-fix/profile/chrome/pipplus", "devtools-skins/chrome/halo", "misc-mods/profile/chrome/miscmods"]) {
   fs.cpSync(path.join(repo, "mods", "kits", dir), path.join(allKits, path.basename(dir)), { recursive: true });
 }
 ok = suite("settings-kits", { FX_CHROME: allKits }, fs.readFileSync(path.join(here, "settings-kits.js"), "utf8")) && ok;
 fs.rmSync(allKits, { recursive: true, force: true });
-fs.rmSync(realChrome, { recursive: true, force: true });
 process.exitCode = ok ? 0 : 1;

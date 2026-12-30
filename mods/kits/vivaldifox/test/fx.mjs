@@ -26,7 +26,8 @@ const IDLE_MIN = Number(process.env.FX_IDLE_MIN ?? 15);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const T = path.join(ROOT, ".test");
 const STATE = path.join(T, "state.json");
-const PORT = 2829;
+// FX_PORT: another port, when some program happens to hold this one.
+const PORT = Number(process.env.FX_PORT) || 2829;
 
 const [cmd, ...rest] = process.argv.slice(2);
 
@@ -43,8 +44,8 @@ function installMod(appDir, profile) {
   // The shared loader itself (kits import its runtime from chrome://fmk/).
   fs.rmSync(path.join(dst, "fmk"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "..", "..", "..", "loader", "fmk"), path.join(dst, "fmk"), { recursive: true });
-  // FX_CHROME=<folder> is merged into chrome/ (loader tests: JS/ scripts, resources/).
-  for (const name of ["JS", "resources"]) fs.rmSync(path.join(dst, name), { recursive: true, force: true });
+  // FX_CHROME=<folder> is merged into chrome/ (loader tests: JS/ scripts, resources/, CSS mods).
+  for (const name of ["JS", "resources", "firefox-mods", "userChrome.css"]) fs.rmSync(path.join(dst, name), { recursive: true, force: true });
   if (process.env.FX_CHROME) fs.cpSync(path.resolve(process.env.FX_CHROME), dst, { recursive: true });
 }
 

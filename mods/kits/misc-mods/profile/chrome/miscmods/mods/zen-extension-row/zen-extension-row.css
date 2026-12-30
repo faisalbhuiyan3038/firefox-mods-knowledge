@@ -1,0 +1,66 @@
+/* Zen, Single Toolbar: extension icons in a row below the address bar instead of inside it. */
+
+/* Zen measures the address bar now and then and keeps the result. Without this, it would count the row too. */
+:root[zen-single-toolbar="true"] #navigator-toolbox #urlbar-container {
+  --urlbar-container-height: 40px !important;
+}
+
+:root[zen-single-toolbar="true"] #navigator-toolbox #nav-bar:has(#urlbar :is(.urlbar-addon-page-action, .unified-extensions-item)) {
+  /* The address bar (38px), a gap and one row. Kept while you type, when Zen lifts the address bar out of the layout. */
+  height: auto !important;
+  min-height: 74px !important;
+  max-height: none !important;
+  flex-shrink: 0 !important;
+  align-items: flex-start !important;
+
+  #nav-bar-customization-target {
+    align-items: flex-start !important;
+  }
+
+  #urlbar:not([breakout-extend]) {
+    .urlbar-background {
+      bottom: auto !important;
+      height: 36px !important;
+    }
+
+    .urlbar-input-container {
+      flex-wrap: wrap !important;
+      row-gap: 4px !important;
+      overflow: visible !important;
+    }
+
+    .urlbar-input-box {
+      height: 36px !important;
+    }
+
+    /* Line break: what comes after it in order starts below the address bar. */
+    .urlbar-input-container::after {
+      content: "";
+      flex: 0 0 100%;
+      order: 4;
+    }
+
+    /* Lets the page icons take part in the wrapping. Firefox hides them while you type. */
+    &:not([usertyping]) #page-action-buttons {
+      display: contents !important;
+    }
+
+    /* Same look as the row Zen itself makes when the sidebar is too narrow for the icons. */
+    :is(.urlbar-addon-page-action, .unified-extensions-item) {
+      order: 5;
+      flex: 1 1 32px !important;
+      height: 26px !important;
+      justify-content: center !important;
+      margin-inline: 2px !important;
+      padding: 0 !important;
+      border-radius: calc(var(--border-radius-medium) - 2px) !important;
+      background-color: var(--zen-toolbar-element-bg) !important;
+      opacity: 1 !important;
+      visibility: visible !important;
+
+      &:hover {
+        background-color: var(--zen-toolbar-element-bg-hover) !important;
+      }
+    }
+  }
+}

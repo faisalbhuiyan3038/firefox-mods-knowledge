@@ -2,17 +2,17 @@ name: Installer
 
 on:
   push:
-    paths: [install.ps1, install.sh, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+    paths: [install.ps1, install.sh, dev/install.ps1, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
   pull_request:
-    paths: [install.ps1, install.sh, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
+    paths: [install.ps1, install.sh, dev/install.ps1, .gitattributes, 'tools/installer/**', 'tools/incognifox/**', 'loader/**', 'mods/**', .github/workflows/test-installer.yml]
   workflow_dispatch:
 
 permissions:
   contents: read
 
 env:
-  # Mods applied by the round trips: CSS, a uc.js mod, a kit, and a kit that adds a userContent line.
-  ROUNDTRIP: compact-tabs,tab-throbbers:tab_throbber_green.css,minimal-url,page-transitions,lumen,devtools-skins
+  # Kits applied by the round trips. Halo DevTools adds a userContent line.
+  ROUNDTRIP: misc-mods,lumen,devtools-skins
 
 jobs:
   lint:
@@ -68,8 +68,10 @@ jobs:
         run: python3 "$RUNNER_TEMP/fm/repo/tools/installer/smoke_test.py" --firefox "$RUNNER_TEMP/firefox" --expect-install --roundtrip "$ROUNDTRIP"
       - name: The page in a real browser (headless)
         run: node tools/installer/test-page.mjs --firefox="$RUNNER_TEMP/firefox"
-      - name: Every mod setting does what it says (headless)
-        run: node tools/installer/test-settings.mjs --firefox="$RUNNER_TEMP/firefox"
+      - name: Every mod of Misc Mods and its options (headless)
+        run: |
+          node mods/kits/vivaldifox/test/fx.mjs setup stable --from "$RUNNER_TEMP/firefox"
+          node mods/kits/misc-mods/test/run.mjs stable
       - name: Private Python when none is installed
         env:
           FIREFOX_MODS_SOURCE: ${{ github.workspace }}
@@ -124,6 +126,14 @@ jobs:
         run: |
           & "${{ runner.temp }}\fm\python\python.exe" "${{ runner.temp }}\fm\repo\tools\installer\smoke_test.py" --firefox "C:\Program Files\Mozilla Firefox" --expect-install --roundtrip $env:ROUNDTRIP
           if ($LASTEXITCODE -ne 0) { throw "smoke test failed ($LASTEXITCODE)" }
+      - name: Dev installer (this checkout)
+        shell: powershell
+        env:
+          FIREFOX_MODS_NO_UI: '1'
+        run: |
+          .\dev\install.ps1
+          if (-not (Test-Path "$env:LOCALAPPDATA\firefox-mods-dev\repo\tools\installer\firefox_mods.py")) { throw 'project not set up' }
+          if ($env:FIREFOX_MODS_HOME -or $env:FIREFOX_MODS_SOURCE) { throw 'left its settings behind' }
       - name: One-line installer with the installed Python
         shell: powershell
         env:

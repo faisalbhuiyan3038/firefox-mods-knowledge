@@ -6,9 +6,9 @@ A full redesign of the Firefox DevTools with **five switchable looks**. Pick one
 |---|---|
 | **Type** | kit (CSS in `userContent.css`, plus an optional privileged JS module on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161, Windows 11 (145 checks with the real browser, see [Testing](#testing)) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
-| **Conflicts** | [DevTools Refined](../../css/devtools-refined/README.md): both restyle the same DevTools parts |
 
 ## Presets
 

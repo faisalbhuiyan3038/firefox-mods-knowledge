@@ -93,7 +93,7 @@ const mouse = (target, type, o) => target.dispatchEvent(new win.MouseEvent(type,
 const wrap = body => `${PRELUDE()}
 (async () => { ${body} })().then(v => resolve({ ok: true, v }), e => resolve({ ok: false, err: String(e) + "\\n" + (e.stack || "") }));`;
 
-const m = await Marionette.connect(2829);
+const m = await Marionette.connect(Number(process.env.FX_PORT) || 2829);
 await m.newSession();
 await m.setContext("chrome");
 const run = (body, a = []) => m.exec(wrap(body), a, { async: true, timeout: 60000 });

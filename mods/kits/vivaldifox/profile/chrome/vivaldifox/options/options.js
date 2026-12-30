@@ -82,6 +82,7 @@ function render() {
     const toggleId = `feature-${def.id}`.replace(/\./g, "-");
     const toggle = el("input", { type: "checkbox", id: toggleId, "data-feature": def.id });
     toggle.checked = st.enabled;
+    toggle.disabled = !!st.blocked;
     toggle.addEventListener("change", () => {
       P.setBoolPref(`${PREF}${def.id}.enabled`, toggle.checked);
       // The loader reacts synchronously for most features; async ones need a tick.
@@ -90,7 +91,7 @@ function render() {
     const card = el("div", { class: "feature", "data-id": def.id, "data-running": String(st.running), "data-error": String(!!st.error) }, [
       el("div", { class: "head" }, [
         toggle,
-        el("label", { for: toggleId }, [el("div", { class: "title", text: def.title }), el("div", { class: "desc", text: def.desc })]),
+        el("label", { for: toggleId }, [el("div", { class: "title", text: def.title }), el("div", { class: "desc", text: st.blocked ? `Not available in Zen: ${st.blocked}` : def.desc })]),
         el("code", { class: "id", text: `${def.id}.enabled`, title: `${PREF}${def.id}.enabled` }),
       ]),
       st.error ? el("div", { class: "error", text: `This feature failed to start and was switched off for this session:\n${st.error}` }) : null,

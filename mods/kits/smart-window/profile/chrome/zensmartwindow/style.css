@@ -1,0 +1,60 @@
+/* Smart Window in Zen. Loaded in every browser window while the kit is on. */
+
+/* Zen hides the switcher; Mozilla's code still hides it (hidden) when AI controls block Smart Window. */
+#ai-window-toggle:not([hidden]) {
+  display: flex !important;
+}
+
+/* The chat sidebar is a card beside the page, like Zen's own bookmarks sidebar. */
+#ai-window-box {
+  border-radius: var(--zen-native-inner-radius);
+  box-shadow: var(--zen-big-shadow);
+  background: light-dark(rgba(255, 255, 255, .6), rgba(0, 0, 0, .45));
+  overflow: clip;
+}
+
+/* The gap between the two cards is the handle. */
+#ai-window-splitter {
+  width: var(--zen-element-separation);
+  min-width: 6px;
+  margin: 0;
+  border: none;
+  opacity: 0;
+}
+
+/* In Zen's sidebar the switcher is a row like "Organize Tabs" below it. */
+#TabsToolbar #ai-window-toggle {
+  box-shadow: none;
+
+  & > .toolbarbutton-badge-stack {
+    padding: 0;
+    background: none !important;
+    box-shadow: none !important;
+  }
+
+  & .toolbarbutton-badge:not([value]) {
+    display: none !important;
+  }
+
+  & > .toolbarbutton-text {
+    text-overflow: ellipsis;
+  }
+}
+
+/* The address bar is narrow in the single toolbar: keep only the button's icon. */
+:root[zen-single-toolbar="true"] #smartwindow-ask-button-inner > .toolbarbutton-text {
+  display: none;
+}
+
+/* First run hides the address bar; Zen's own rules would leave its icons showing. */
+:root[ai-window][aiwindow-first-run] #urlbar,
+:root[ai-window][aiwindow-first-run] #urlbar * {
+  visibility: hidden !important;
+}
+
+/* Form fill's dialogs cover the whole page, but Zen rounds and frames every dialog as a small card. */
+:root[ai-window] .dialogBox.spotlightBox[sizeto="available"] {
+  border: none !important;
+  border-radius: var(--zen-native-inner-radius) !important;
+  box-shadow: none !important;
+}

@@ -1,0 +1,16 @@
+/* Back's arrow is anchored on its right edge, Forward's on its left, so each squeezes toward the other button. */
+@keyframes fmk-nav-squeeze {
+  0%   { transform: scaleX(1); }
+  30%  { transform: scaleX(0.7); }
+  60%  { transform: scaleX(1.1); }
+  80%  { transform: scaleX(0.98); }
+  100% { transform: scaleX(1); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #back-button.fmk-nav-press > .toolbarbutton-icon,
+  #forward-button.fmk-nav-press > .toolbarbutton-icon {
+    animation: fmk-nav-squeeze 0.5s cubic-bezier(0.55, 0.55, 0, 1);
+  }
+}
+#back-button > .toolbarbutton-icon { transform-origin: right center; }
+#forward-button > .toolbarbutton-icon { transform-origin: left center; }

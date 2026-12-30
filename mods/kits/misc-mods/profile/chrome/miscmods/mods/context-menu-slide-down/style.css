@@ -1,0 +1,43 @@
+:root[animate-menupopups]
+  :not(menulist)
+  > menupopup:not([position], [type="arrow"], [animate="false"]) {
+  opacity: 1;
+  clip-path: var(--animate-clip-initial, inset(75% 0 0 0));
+  transform: var(--animate-transform-initial, translateY(-75%));
+  transform-origin: var(--animate-origin, top);
+  transition-property: transform, clip-path;
+  transition-duration: 333ms;
+  transition-timing-function: cubic-bezier(0, 0, 0, 1);
+  transform-style: flat;
+  backface-visibility: hidden;
+}
+
+:root[animate-menupopups]
+  menu > menupopup:not([position], [type="arrow"], [animate="false"]) {
+    --animate-clip-initial: inset(75% 0 0 0);
+    --animate-transform-initial: translateY(-75%);
+    --animate-origin: top;
+}
+
+:root[animate-menupopups]
+  :not(menulist)
+  > menupopup:not([position], [type="arrow"])[animate][animate="open"] {
+  clip-path: inset(0 0 0 0);
+  transform: none !important;
+}
+
+:root[animate-menupopups]
+  :not(menulist)
+  > menupopup:not([position], [type="arrow"])[animate][animate="cancel"] {
+  transform: none;
+}
+:root[animate-menupopups] :not(menulist) > menupopup:not([position], [type="arrow"])[animating] {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  :root[animate-menupopups] :not(menulist) > menupopup:not([position], [type="arrow"]) {
+    clip-path: none !important;
+    transform: none !important;
+    transition: none !important;
+  }
+}

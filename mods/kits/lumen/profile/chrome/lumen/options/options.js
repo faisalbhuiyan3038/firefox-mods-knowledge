@@ -64,10 +64,11 @@ function render() {
     const tid = `mod-${def.id}`;
     const toggle = el("input", { type: "checkbox", id: tid, role: "switch" });
     toggle.checked = st.enabled;
+    toggle.disabled = !!st.blocked;
     toggle.addEventListener("change", () => { P.setBoolPref(`${PREF}${def.id}.enabled`, toggle.checked); setTimeout(render, 200); });
     section.append(el("article", { class: "card", "data-on": String(st.running), "data-error": String(!!st.error) }, [
       el("div", { class: "head" }, [
-        el("label", { for: tid, class: "text" }, [el("h3", { text: def.title }), el("p", { text: def.desc })]),
+        el("label", { for: tid, class: "text" }, [el("h3", { text: def.title }), el("p", { text: st.blocked ? `Not available in Zen: ${st.blocked}` : def.desc })]),
         el("span", { class: "switch" }, [toggle]),
       ]),
       st.error ? el("pre", { class: "error", text: `Switched off for this session after an error:\n${st.error}` }) : null,

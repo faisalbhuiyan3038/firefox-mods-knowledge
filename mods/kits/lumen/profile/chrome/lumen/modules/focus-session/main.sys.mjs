@@ -1,7 +1,7 @@
 /* MPL-2.0. Focus session: a toolbar timer. While it runs, sites on your list
  * are covered by a calm screen (Go back / Allow 5 min) and, optionally, tab
  * groups other than the current one collapse (restored afterwards). */
-import { h, toast } from "../../core/ui.sys.mjs";
+import { h, isPlainGroup, toast } from "../../core/ui.sys.mjs";
 
 const ID = "lumen-focus-button";
 let until = 0, total = 0, tick = 0;
@@ -98,7 +98,7 @@ export default {
     let collapsed = null; // groups we collapsed, to restore
     const groups = on => {
       if (on && !collapsed && ctx.opt("collapseGroups")) {
-        collapsed = gB.tabGroups.filter(g => !g.collapsed && !g.tabs.includes(gB.selectedTab));
+        collapsed = gB.tabGroups.filter(g => isPlainGroup(g) && !g.collapsed && !g.tabs.includes(gB.selectedTab));
         for (const g of collapsed) g.collapsed = true;
       } else if (!on && collapsed) {
         for (const g of collapsed) if (g.isConnected) g.collapsed = false;

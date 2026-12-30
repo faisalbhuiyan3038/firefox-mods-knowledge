@@ -6,6 +6,7 @@ A userChrome.css + chrome JS mod for Firefox's Picture-in-Picture window. It giv
 |---|---|
 | **Type** | kit (CSS + privileged JS, on the [shared loader](../../../loader/README.md)); a userscript version of the subtitle fix is included |
 | **Category** | Kits |
+| **Zen** | Yes |
 | **Tested on** | Firefox 161.0, Windows 11 (49 of 51 automated checks headless, see [Testing](#testing)); Firefox 160 and Nightly 162 (51/51); goplay.su by hand on Firefox 160 |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
@@ -17,7 +18,8 @@ It loads through the repo's [shared loader](../../../loader/README.md), the same
 
 | | |
 |---|---|
-| **Look** | Frosted control bar, round buttons, accent-colored play button, page title, smooth auto-hide, compact mode |
+| **Look** | Quiet layout: play and skip on the picture, a thin timeline on the bottom edge and one row of buttons next to Close. **More** (`…`) opens every button; you choose which ones stay visible, and a changed speed or a running loop always shows. The frosted control bar is still there as the Classic layout, with a compact mode |
+| **Theme match** | The accent follows Zen's workspace color or Firefox's theme while PiP is open, lightened if it would be hard to read. Pick a color to override it |
 | **Timeline** | Full-width scrubber with hover time, buffered range and loop region; click the time to switch between elapsed and remaining; LIVE badge with jump-to-live |
 | **Speed** | 0.25–3× panel with presets and slider; `[` `]` step, `\` resets |
 | **Skipping** | Configurable step (5/10/15/30 s) for the seek buttons and ←/→; double-click the left or right third of the window to skip; mouse wheel = volume, Shift+wheel = seek |
@@ -61,6 +63,8 @@ Close Firefox, then run from an **Administrator** PowerShell. The hook goes into
 ```
 
 - The hook is the repo's shared [`loader/`](../../../loader/README.md), which also serves VivaldiFox, Lumen and Halo. If a `config.js` already exists (fx-autoconfig, Sine…), the shared block is appended between `// >>> fmk-loader-begin` / `// <<< fmk-loader-end` markers. A `config.js.fmk-backup` copy is kept, and the file is written as UTF-8 without a BOM (Firefox needs it to start with `//`). An old `pipplus-begin` block from earlier versions is removed.
+- Without `-FirefoxDir`, the script installs the hook into the browser that last used the profile (Firefox or Zen). The hook goes in first, so without Administrator rights the script stops before it changes the player.
+- **Buttons missing, for example only in Zen?** Then only the CSS restyle is running. The hook is per browser: run the installer again for that browser's profile, and restart it.
 - `-Uninstall` removes the mod and the userChrome.css section. The shared loader stays, because other kits may use it; it does nothing without `<profile>/chrome/pipplus`.
 - `-CssOnly` installs only the userChrome.css restyle, with no privileged JS and no new features. Set `toolkit.legacyUserProfileCustomizations.stylesheets = true`. The CSS also stays installed in full mode as a fallback, and switches itself off while the JS is running.
 
@@ -73,8 +77,11 @@ Close Firefox, then run from an **Administrator** PowerShell. The hook goes into
 | Pref | Default | |
 |---|---|---|
 | `pipplus.enabled` | true | Master switch (live; restores the stock player) |
-| `pipplus.accent` | `#8b7cff` | Accent color |
-| `pipplus.compact` / `pipplus.title` | false / true | Compact bar / show page title |
+| `pipplus.layout` | `quiet` | `quiet`, or `bar` for the Classic control bar |
+| `pipplus.pin.cc` / `.speed` | true / true | Keep Subtitles / Speed visible in the quiet layout |
+| `pipplus.pin.loop` / `.snapshot` / `.volume` / `.fullscreen` / `.unpip` | false | The same for the other buttons |
+| `pipplus.accent` | empty | Accent color; empty follows the browser's theme |
+| `pipplus.compact` / `pipplus.title` | false / true | Smaller buttons / show page title |
 | `pipplus.skip` | 10 | Seek step in seconds |
 | `pipplus.wheel` / `pipplus.dblseek` | true / true | Wheel volume/seek; double-click sides to skip |
 | `pipplus.speed` / `pipplus.loop` / `pipplus.snapshot` | true | Show those buttons |
@@ -104,7 +111,7 @@ fallback/           userChrome.css (CSS-only restyle)
 profile/chrome/pipplus/
   boot.sys.mjs      prefs, native PiP prefs, attaches to every player.xhtml
   core/             prefs.sys.mjs, pane.sys.mjs (the pane in Firefox Settings); the undo-stack Scope comes from the shared loader
-  player/           controller.sys.mjs, settings.sys.mjs, pip.css, expose.js
+  player/           controller.sys.mjs, settings.sys.mjs, theme.sys.mjs, pip.css, expose.js
   content/          player-frame.js (frame script), subtitle-core.js (shared)
   icons/
 userscript/         glue.js + built pipplus-subtitles.user.js
@@ -117,6 +124,7 @@ test/               Marionette harness, fixtures, run.mjs
 node test/serve.mjs              # fixture server on :8811
 node test/run.mjs stable         # needs .test/fx-stable (a private Firefox copy)
 node test/run.mjs nightly
+node test/run.mjs zen            # needs .test/fx-zen (a private copy of the Zen Browser folder)
 ```
 
 The suite opens PiP on four fixture pages and checks that the subtitle line reaches PiP from each source:
@@ -125,7 +133,7 @@ The suite opens PiP on four fixture pages and checks that the subtitle line reac
 - an SRT drawn on a canvas
 - a cross-site iframe player
 
-It then runs 38 feature checks: seeking, skip step, speed, A-B loop, wheel volume, settings, live prefs, snapshot, corner snap, and disable/re-enable without leftovers.
+It then runs 38 feature checks: seeking, skip step, speed, A-B loop, wheel volume, settings, live prefs, snapshot, corner snap, and disable/re-enable without leftovers. Another 22 cover the quiet layout at three window sizes, pins, Theme Match and the Classic layout.
 
 Current result: **51/51 on Firefox 160 (Release) and 51/51 on Firefox 162 (Nightly).**
 
@@ -148,6 +156,8 @@ Until Mozilla fixes it, run the full suite on Firefox 161.
 
 ## Changes
 
+- **2026-12-30:** new quiet layout (the control bar stays as Classic) and an accent that follows the browser's theme. Skip and fullscreen icons are now the same in Firefox and Zen. The install script finds the right browser from the profile and installs the loader first. The CSS-only restyle no longer runs off the window's edge.
+- **2026-12-29:** works in Zen Browser, whose extra minimize button now sits in line with the others.
 - **2026-12-23:** PiP Plus has a pane in Firefox Settings with the same options as the panel in the PiP window.
 
 ## Roadmap (from the design concepts)

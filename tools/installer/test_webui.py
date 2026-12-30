@@ -81,6 +81,22 @@ class Base(unittest.TestCase):
 
 
 class SettingsTest(Base):
+    def test_mods_that_moved_into_a_kit(self):
+        """A profile with a small mod from before gets the kit at the next Apply, and the old files go."""
+        self.apply(["tall", "ring"])
+        with mock.patch.object(fm, "MOVED", {"tall": "bundle", "ring": "bundle"}):
+            write(self.repo / "mods/kits/bundle/README.md", "# Bundle\n\nBoth.\n\n| | |\n|---|---|\n| **Type** | kit |\n| **Category** | Kits |\n")
+            write(self.repo / "mods/kits/bundle/profile/chrome/bundle/boot.sys.mjs", "// kit")
+            for old in ("css/tall", "js/ring"):
+                fm.shutil.rmtree(self.repo / "mods" / old)
+            st = self.status()
+            self.assertEqual((st["mods"], st["outdated"], st["found"]), (["bundle"], ["bundle"], []))
+            self.apply(st["mods"])
+        self.assertTrue((self.chrome / "bundle" / "boot.sys.mjs").is_file())
+        for old in ("JS/ring.uc.js", "firefox-mods/tall", "userChrome.css"):
+            self.assertFalse((self.chrome / old).exists(), old)
+        self.assertFalse((self.chrome / "firefox-mods-backup").exists())
+
     def test_script_settings_go_into_user_js_and_stay(self):
         write(self.prof / "user.js", 'user_pref("my.own", 1);\n')
         self.apply(["ring"], settings={"uc.ring.width": 8, "uc.ring.style": "fade"})
@@ -145,6 +161,53 @@ class SettingsTest(Base):
             # A CSS setting's key starts with dashes, which the command line would take for an option.
             self.assertEqual(fm.main(["apply", "--select", "ring,tall", "--set", "uc-tall-height=40", *common]), 0)
         self.assertEqual(self.status()["settings"], {"uc.ring.width": 3, "uc.ring.style": "fade", "--uc-tall-height": 40})
+
+
+class ZenTest(Base):
+    def setUp(self):
+        super().setUp()
+        for name in ("firefox.exe", "firefox"):
+            (self.fx / name).unlink()
+        for name in ("zen.exe", "zen"):
+            write(self.fx / name, "")
+        self.inst = locate.resolve_install(self.fx)
+
+    def test_recognises_zen(self):
+        self.assertTrue(self.inst.zen)
+        self.assertEqual(self.inst.label, "Zen")
+        self.assertTrue(self.inst.to_json()["zen"])
+
+    def test_only_mods_made_for_zen(self):
+        with self.assertRaisesRegex(fm.ModsError, "Not available for Zen: Ring"):
+            self.apply(["ring"])
+        readme = self.repo / "mods/js/ring/README.md"
+        write(readme, readme.read_text(encoding="utf-8").replace("| **Type**", "| **Zen** | Yes |\n| **Type**", 1))
+        self.catalog = Catalog(self.repo)
+        self.assertEqual(self.apply(["ring"])["mods"], ["ring"])
+
+    def test_mods_only_for_zen(self):
+        readme = self.repo / "mods/js/ring/README.md"
+        write(readme, readme.read_text(encoding="utf-8").replace("| **Type**", "| **Zen** | Only |\n| **Type**", 1))
+        self.catalog = Catalog(self.repo)
+        self.assertEqual(self.apply(["ring"])["mods"], ["ring"])
+        for name in ("zen.exe", "zen"):
+            (self.fx / name).unlink()
+        for name in ("firefox.exe", "firefox"):
+            write(self.fx / name, "")
+        self.inst = locate.resolve_install(self.fx)
+        with self.assertRaisesRegex(fm.ModsError, "Only for Zen: Ring"):
+            self.apply(["ring"])
+
+    def test_profiles_go_with_their_browser(self):
+        root = Path(self.tmp.name).resolve() / "zen"
+        mine = root / "Profiles" / "x.Default (release)"
+        with mock.patch.object(locate, "zen_root", lambda: root):
+            self.assertTrue(locate.is_zen_profile(mine))
+            self.assertFalse(locate.is_zen_profile(self.prof))
+            self.assertIn("zen", locate.local_profile_dir(mine).parts)
+            self.assertNotIn("zen", locate.local_profile_dir(self.prof).parts)
+            profiles = [{"name": "default-release", "path": str(self.prof), "zen": False}, {"name": "z", "path": str(mine), "zen": True}]
+            self.assertEqual(locate.suggested_profile(self.inst, profiles), str(mine))
 
 
 class OwnFilesTest(Base):
@@ -235,6 +298,23 @@ class AppTest(Base):
                 mock.patch.object(webui, "run_elevated", refuse), self.assertRaises(fm.ModsError):
             self.app.remove(str(self.fx), str(self.prof))
         self.assertEqual(self.app.profile_state(str(self.fx), str(self.prof))["selection"]["mods"], [])
+
+    def test_the_command_run_with_admin_rights_works(self):
+        run = webui.subprocess.run
+
+        def without_asking(cmd, **kw):
+            self.assertEqual(cmd[0], "pkexec")
+            return run(cmd[1:], **kw)
+        with mock.patch.object(locate, "IS_WIN", False), mock.patch.object(locate, "IS_MAC", False), \
+                mock.patch.object(webui.shutil, "which", lambda name: name), \
+                mock.patch.dict(os.environ, {"DISPLAY": ":0"}), \
+                mock.patch.object(webui.subprocess, "run", without_asking), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            webui.run_elevated(["hook", "install", "--firefox", str(self.fx)])
+            self.assertIn("Installed", out.getvalue())      # its output comes back through the log
+            self.assertTrue((self.fx / "config.js").is_file())
+            webui.run_elevated(["hook", "remove", "--firefox", str(self.fx)])
+            self.assertFalse((self.fx / "config.js").exists())
 
     def test_forgets_folders_added_by_hand(self):
         self.app.add_install(str(self.fx))

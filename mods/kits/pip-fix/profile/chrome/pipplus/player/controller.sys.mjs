@@ -13,6 +13,7 @@
 import { Scope } from "chrome://fmk/content/scope.sys.mjs";
 import { pref, setPref, DEFAULTS, PREFIX } from "chrome://pipplus/content/core/prefs.sys.mjs";
 import { buildSettings } from "chrome://pipplus/content/player/settings.sys.mjs";
+import { FALLBACK_ACCENT, browserAccent, onColor, toRGB } from "chrome://pipplus/content/player/theme.sys.mjs";
 
 const BASE = "chrome://pipplus/content/";
 const XHTML = "http://www.w3.org/1999/xhtml";
@@ -104,6 +105,7 @@ export class PlayerController {
 
     this.buildUI(scope);
     this.bindInput(scope);
+    this.followTheme(scope);
     this.apply("*");
     this.whenPlayerReady(scope, () => this.connect(scope));
   }
@@ -263,6 +265,13 @@ export class PlayerController {
     ui.loop = add("pp-loop", "A-B loop  (L)");
     ui.shot = add("pp-shot", "Snapshot to clipboard + Downloads  (S)");
 
+    // Quiet layout: end-controls becomes a row in the top corner. This opens the rest of it.
+    ui.end = end;
+    ui.more = scope.node(this.el("button", "pp-more control-item control-button tooltip-under-controls", null, end));
+    ui.more.setAttribute("tooltip", "All controls");
+    ui.more.setAttribute("aria-label", "All controls");
+    ui.more.setAttribute("aria-expanded", "false");
+
     // Speed panel.
     ui.speedPanel = scope.node(this.el("div", "pp-panel pp-speed-panel", null, controls));
     ui.speedPanel.hidden = true;
@@ -296,13 +305,86 @@ export class PlayerController {
     this.toastTimer = this.win.setTimeout(() => t.removeAttribute("show"), ms);
   }
 
+  /** Quiet layout: show every button, or only the pinned and active ones. */
+  toggleMore(show = !this.moreOpen) {
+    this.moreOpen = show;
+    this.doc.documentElement.toggleAttribute("pp-more", show);
+    this.ui.more.setAttribute("aria-expanded", show);
+    this.doc.getElementById("controls").toggleAttribute("donthide", show || this.panelOpen);
+    this.fitTitle();
+  }
+
+  get panelOpen() {
+    return !this.ui.speedPanel.hidden || !this.ui.settings.hidden;
+  }
+
+  /** The quiet layout keeps every button in one row; the control bar has some at the window's top. */
+  setQuiet(on) {
+    const { doc, ui } = this;
+    const controls = doc.getElementById("controls");
+    const native = ["minimize", "unpip"].map(id => doc.getElementById(id)).filter(Boolean); // minimize: Zen only
+    doc.documentElement.toggleAttribute("pp-quiet", on);
+    if (on) {
+      ui.more.before(ui.gear, ...native);
+    } else {
+      if (this.moreOpen) this.toggleMore(false);
+      controls.prepend(...native);
+      ui.title.after(ui.gear);
+      ui.title.style.removeProperty("right");
+    }
+  }
+
+  setPins() {
+    const { doc, ui } = this;
+    const byId = id => doc.getElementById(id);
+    const buttons = {
+      cc: byId("closed-caption"), speed: ui.speed, loop: ui.loop, snapshot: ui.shot,
+      volume: byId("audio"), fullscreen: byId("fullscreen"), unpip: byId("unpip"),
+    };
+    for (const [key, b] of Object.entries(buttons)) b?.toggleAttribute("pp-pin", pref("pin." + key));
+  }
+
+  /** End the title where the quiet layout's button row starts. */
+  fitTitle() {
+    const { doc, ui, win } = this;
+    if (!doc.documentElement.hasAttribute("pp-quiet")) return;
+    ui.title.style.right = `${Math.round(win.innerWidth - ui.end.getBoundingClientRect().left + 4)}px`;
+  }
+
+  followTheme(scope) {
+    // shortcut: follows the browser window that was active when PiP opened, track focus if windows need their own colours.
+    const browserWin = Services.wm.getMostRecentWindow("navigator:browser");
+    if (!browserWin) return;
+    this.browserWin = browserWin;
+    // Zen's workspace colours and Firefox's themes both land on the root element.
+    const obs = new this.win.MutationObserver(() => {
+      if (!pref("accent")) this.apply("accent");
+    });
+    obs.observe(browserWin.document.documentElement, { attributes: true });
+    scope.add(() => {
+      obs.disconnect();
+      this.browserWin = null;
+    });
+  }
+
+  accentRGB() {
+    const own = pref("accent") && toRGB(this.win, pref("accent"));
+    if (own) return own;
+    try {
+      if (this.browserWin && !this.browserWin.closed) return browserAccent(this.browserWin) || toRGB(this.win, FALLBACK_ACCENT);
+    } catch (e) {
+      this.report(e, "theme");
+    }
+    return toRGB(this.win, FALLBACK_ACCENT);
+  }
+
   togglePanel(panel, force) {
     const ui = this.ui;
     const show = force ?? panel.hidden;
     for (const p of [ui.speedPanel, ui.settings]) if (p !== panel) p.hidden = true;
     panel.hidden = !show;
     const controls = this.doc.getElementById("controls");
-    if (!ui.speedPanel.hidden || !ui.settings.hidden) {
+    if (this.panelOpen) {
       controls.setAttribute("donthide", "true");
       // Close Firefox's own panels so they don't overlap ours.
       try {
@@ -310,7 +392,7 @@ export class PlayerController {
         this.Player?.togglePlaybackRatePanel?.({ forceHide: true });
       } catch {}
       controls.setAttribute("donthide", "true");
-    } else {
+    } else if (!this.moreOpen) {
       controls.removeAttribute("donthide");
     }
   }
@@ -355,6 +437,7 @@ export class PlayerController {
 
     ui.title.textContent = info.title || info.host || "";
     ui.shot.disabled = !!info.drm;
+    this.fitTitle();
     this.settingsRefresh?.();
   }
 
@@ -476,7 +559,11 @@ export class PlayerController {
     if (!ui) return;
 
     // Our buttons.
-    scope.listen(ui.gear, "click", () => this.togglePanel(ui.settings));
+    scope.listen(ui.more, "click", () => this.toggleMore());
+    scope.listen(ui.gear, "click", () => {
+      if (this.moreOpen) this.toggleMore(false);
+      this.togglePanel(ui.settings);
+    });
     scope.listen(ui.speed, "click", () => this.togglePanel(ui.speedPanel));
     scope.listen(ui.loop, "click", () => this.cycleLoop());
     scope.listen(ui.shot, "click", () => this.snapshot());
@@ -486,7 +573,7 @@ export class PlayerController {
     for (const c of ui.speedChips) scope.listen(c, "click", () => this.setRate(Number(c.dataset.rate)));
 
     // Keep mousedown on our controls from starting a window drag / focus steal.
-    for (const n of [ui.gear, ui.speed, ui.loop, ui.shot, ui.time, ui.live, ui.tl]) {
+    for (const n of [ui.more, ui.gear, ui.speed, ui.loop, ui.shot, ui.time, ui.live, ui.tl]) {
       scope.listen(n, "mousedown", e => e.preventDefault());
     }
 
@@ -546,7 +633,8 @@ export class PlayerController {
       }
       // Clicking anywhere outside our panels closes them.
       if (!e.target.closest?.(".pp-panel, .pp-gear, .pp-speed")) {
-        if (!ui.speedPanel.hidden || !ui.settings.hidden) this.togglePanel(ui.settings, false);
+        if (this.panelOpen) this.togglePanel(ui.settings, false);
+        if (this.moreOpen && !ui.end.contains(e.target)) this.toggleMore(false);
       }
     }, true);
 
@@ -593,6 +681,10 @@ export class PlayerController {
     if (e.key === "Escape" && this.ui && (!this.ui.speedPanel.hidden || !this.ui.settings.hidden)) {
       consume();
       return this.togglePanel(this.ui.settings, false);
+    }
+    if (e.key === "Escape" && this.moreOpen) {
+      consume();
+      return this.toggleMore(false);
     }
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.startsWith("Arrow") && pref("snap")) {
       consume();
@@ -656,9 +748,18 @@ export class PlayerController {
     const root = this.doc.documentElement;
     const s = this.scope;
     if (all || name === "accent") {
-      const a = /^#[0-9a-f]{3,8}$/i.test(pref("accent")) ? pref("accent") : DEFAULTS.accent;
-      root.style.setProperty("--pp-accent", a);
-      if (all) s.add(() => root.style.removeProperty("--pp-accent"));
+      const rgb = this.accentRGB();
+      root.style.setProperty("--pp-accent", `rgb(${rgb.join(", ")})`);
+      root.style.setProperty("--pp-on-accent", onColor(rgb));
+      if (all) s.add(() => ["--pp-accent", "--pp-on-accent"].forEach(p => root.style.removeProperty(p)));
+    }
+    if (this.ui && (all || name === "layout")) this.setQuiet(pref("layout") !== "bar");
+    if (this.ui && (all || name.startsWith("pin."))) this.setPins();
+    if (this.ui && all) {
+      s.add(() => {
+        this.setQuiet(false);
+        for (const b of this.doc.querySelectorAll("[pp-pin]")) b.removeAttribute("pp-pin");
+      });
     }
     if (all || name === "compact") root.toggleAttribute("pp-compact", pref("compact"));
     if (all || name === "title") root.toggleAttribute("pp-notitle", !pref("title"));
@@ -669,7 +770,7 @@ export class PlayerController {
       this.ui.shot.hidden = !pref("snapshot");
       if (!pref("loop") && this.info?.loop) this.tell("loop", null);
     }
-    if (!all && (name.startsWith("subs.") || name === "fit" || name === "zoom" || name === "compact")) {
+    if (!all && (name.startsWith("subs.") || name === "fit" || name === "zoom" || name === "compact" || name === "layout")) {
       this.sendStyle();
       if (name === "subs.bridge" || name === "subs.offset") this.sendSubs();
     }
@@ -687,6 +788,10 @@ export class PlayerController {
     const fit = ["contain", "cover", "fill"].includes(pref("fit")) ? pref("fit") : "contain";
     const zoom = Math.min(300, Math.max(100, pref("zoom"))) / 100;
     const compact = pref("compact");
+    // What the subtitles have to clear while the controls show: the quiet layout's time readout,
+    // or the bar: timeline + 1.2x play button + padding + gap (same --pp-btn formula as pip.css;
+    // both documents fill the window).
+    const clear = pref("layout") !== "bar" ? "40px" : `clamp(${compact ? "22px, 7vmin, 28px" : "24px, 8.5vmin, 34px"}) * 1.2 + ${compact ? 40 : 52}px`;
     return `
 #texttracks {
   background-color: rgba(0, 0, 0, ${bg}) !important;
@@ -702,9 +807,7 @@ export class PlayerController {
   bottom: calc(var(--texttracks-bottom) + ${lift}vh) !important;
 }
 #texttracks[overlap-video-controls] {
-  /* Clear the PiP Plus bar: timeline + 1.2x play button + padding + gap
-     (same --pp-btn formula as pip.css; both documents fill the window). */
-  bottom: calc(clamp(${compact ? "22px, 7vmin, 28px" : "24px, 8.5vmin, 34px"}) * 1.2 + ${compact ? 40 : 52}px + ${lift}vh) !important;
+  bottom: calc(${clear} + ${lift}vh) !important;
 }
 @media screen and (max-width: 319px) {
   #texttracks { display: block !important; }

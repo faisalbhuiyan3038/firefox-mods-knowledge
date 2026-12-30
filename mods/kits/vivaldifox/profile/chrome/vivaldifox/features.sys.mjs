@@ -8,6 +8,8 @@
  *   module   features/<id>/main.sys.mjs exists
  *   css      features/<id>/style.css exists
  *   cssOnly  the CSS is useful on its own (included in the userChrome.css fallback)
+ *   zen      reason the feature is unavailable in Zen Browser; zenNative: Zen prefs
+ *            overridden there; an option's zen: { value } fixes it there (kit.sys.mjs)
  *   native   Firefox prefs overridden (default branch only) while enabled
  *   options  per-feature settings -> vivaldifox.<id>.<key>
  *            type: bool | int | string | enum | json ; `live: true` means the
@@ -57,6 +59,7 @@ export const FEATURES = [
   },
   {
     id: "tabs.rename", cat: "Tabs", title: "Rename tab",
+    zen: "Zen has its own: double-click a tab's title.",
     desc: "Give a tab a custom title (tab context menu). Persists across navigation and restart.",
     module: true,
   },
@@ -74,20 +77,22 @@ export const FEATURES = [
       closeButton: { type: "enum", values: ["default", "hover", "left", "hidden"], default: "hover", label: "Close button", valueLabels: { default: "Firefox default", hover: "Show on hover", left: "On the left", hidden: "Never show" } },
       unreadIndicator: { type: "bool", default: true, label: "Mark unread background tabs" },
       activeBold: { type: "bool", default: false, label: "Bold title on the active tab" },
-      minWidth: { type: "int", default: 0, label: "Minimum tab width", unit: "px", min: 0, max: 1000, description: "0 uses Firefox’s own width." },
-      verticalStyle: { type: "enum", values: ["arc", "compact", "default"], default: "arc", label: "Vertical tabs style", valueLabels: { arc: "Roomy, rounded", compact: "Compact", default: "Firefox default" } },
-      floatingPage: { type: "bool", default: true, label: "Show the page as a rounded card", description: "Only with vertical tabs." },
-      favoritesGrid: { type: "bool", default: true, label: "Show pinned tabs as large tiles", description: "Only with vertical tabs." },
+      minWidth: { zen: { value: 0 }, type: "int", default: 0, label: "Minimum tab width", unit: "px", min: 0, max: 1000, description: "0 uses Firefox’s own width." },
+      verticalStyle: { zen: { value: "default" }, type: "enum", values: ["arc", "compact", "default"], default: "arc", label: "Vertical tabs style", valueLabels: { arc: "Roomy, rounded", compact: "Compact", default: "Firefox default" } },
+      floatingPage: { zen: { value: false }, type: "bool", default: true, label: "Show the page as a rounded card", description: "Only with vertical tabs." },
+      favoritesGrid: { zen: { value: false }, type: "bool", default: true, label: "Show pinned tabs as large tiles", description: "Only with vertical tabs." },
     },
   },
   {
     id: "tabs.position", cat: "Tabs", title: "Tab bar position",
+    zen: "Zen's tabs are always at the side; choose left or right in Zen's settings.",
     desc: "Tab bar at the bottom, left or right. Left/right use Firefox's native vertical tabs; bottom moves the tab bar below the page.",
     module: true, css: true,
     options: { position: { type: "enum", values: ["bottom", "left", "right", "top"], default: "bottom", label: "Position" } },
   },
   {
     id: "tabs.sidebarAutohide", cat: "Tabs", title: "Auto-hide vertical tabs",
+    zen: "use Zen's Compact Mode.",
     desc: "Arc-style auto-hide for Firefox's vertical tabs: the sidebar slides in from the window edge as a floating card (or keeps a strip of icons and expands over the page on hover). Ctrl+Alt+S or the sidebar button pins / unpins it. Replaces Firefox's own expand-on-hover while on.",
     module: true,
     options: {
@@ -101,11 +106,13 @@ export const FEATURES = [
   },
   {
     id: "tabs.tiling", cat: "Tabs", title: "Tab tiling (side by side)",
+    zen: "use Zen's Split View.",
     desc: "Commands, a button and a tab-menu item to tile two tabs side by side, on top of Firefox's Split View.",
     module: true,
   },
   {
     id: "tabs.workspaces", cat: "Tabs", title: "Workspaces",
+    zen: "use Zen's Spaces: both would hide and show the same tabs.",
     desc: "Named sets of tabs; only the active workspace's tabs are shown. Tabs are hidden, never closed. Tab groups stay in their workspace. Scroll over the workspace button to switch.",
     module: true, css: true,
     options: {
@@ -118,6 +125,7 @@ export const FEATURES = [
   },
   {
     id: "tabs.tree", cat: "Tabs", title: "Tree tabs",
+    zen: "it needs Firefox's own vertical tabs; use Zen's folders.",
     desc: "With vertical tabs, a tab opened from another tab is indented under it. Hover a parent and click its arrow to collapse the branch. Survives restarts.",
     module: true, css: true,
     options: {
@@ -138,12 +146,14 @@ export const FEATURES = [
   },
   {
     id: "tabs.workspaceSlide", cat: "Tabs", title: "Workspace slide",
+    zen: "Zen animates its own Spaces.",
     desc: "Switching workspace slides the tabs in from that workspace's side and briefly names it (\"Home · 2 of 3\"). Needs Workspaces.",
     module: true, css: true,
     options: { overlay: { type: "bool", default: true, label: "Show the workspace name overlay", live: true } },
   },
   {
     id: "tabs.workspaceThemes", cat: "Tabs", title: "Workspace themes",
+    zen: "each Zen Space has its own theme.",
     desc: "Give a workspace its own Firefox theme (workspace button menu → Theme for This Workspace). Switching workspace switches the theme; others keep your normal theme. Needs Workspaces.",
     module: true,
   },
@@ -154,6 +164,7 @@ export const FEATURES = [
   },
   {
     id: "tabs.twoLevel", cat: "Tabs", title: "Two-level tab stacks",
+    zen: "it needs horizontal tabs.",
     desc: "Tab groups act as stacks: a second row under the tab bar lists the tabs of the active stack. With vertical tabs, the active stack unfolds in the sidebar instead.",
     module: true, css: true,
     options: { collapseStacks: { type: "bool", default: true, label: "Keep stacks folded in the main tab bar", description: "With vertical tabs, all but the active stack." } },
@@ -375,6 +386,7 @@ export const FEATURES = [
   // ───────────────────────────── Start page ─────────────────────────────
   {
     id: "startpage", cat: "Start page", title: "Start Page with Speed Dial",
+    zenNative: { "zen.urlbar.replace-newtab": false },
     desc: "Replaces the new-tab page with a Speed Dial (bookmarks in a \"Speed Dial\" folder; subfolders are groups) plus Bookmarks and History sections.",
     module: true,
     options: {
@@ -390,6 +402,7 @@ export const FEATURES = [
   // ───────────────────────────── Look & feel ─────────────────────────────
   {
     id: "look.accent", cat: "Look & feel", title: "Accent colour from the page",
+    zen: "Zen colours its window itself.",
     desc: "The tab bar takes the colour of the active page (theme-color, else favicon).",
     module: true, css: true,
     options: {
@@ -400,6 +413,7 @@ export const FEATURES = [
   },
   {
     id: "look.themeSchedule", cat: "Look & feel", title: "Scheduled themes",
+    zenNative: { "zen.theme.disable-lightweight": false },
     desc: "Switch between a light and a dark Firefox theme at set times of day.",
     module: true,
     options: {
@@ -423,6 +437,7 @@ export const FEATURES = [
   },
   {
     id: "look.background", cat: "Look & feel", title: "Window background image",
+    zen: "Zen paints its own background over the image.",
     desc: "Show an image behind the tab bar and toolbars.",
     module: true, css: true,
     options: {
@@ -434,6 +449,7 @@ export const FEATURES = [
   },
   {
     id: "look.autohide", cat: "Look & feel", title: "Hide the user interface",
+    zen: "use Zen's Compact Mode.",
     desc: "Shortcut and command to hide all toolbars, optionally revealing them on hover at the top edge.",
     module: true, css: true,
     options: {
