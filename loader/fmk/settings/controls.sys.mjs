@@ -18,6 +18,7 @@
  *   error         () => text: shows an error bar under the setting
  *   visible, disabled   () => bool, re-evaluated when `watch` prefs change
  *   watch         [pref names]
+ *   get, set      how to read and store the value, when the pref doesn't hold it as it is
  * or a button: { action, label, description, button, confirm: { title, text }, run }
  *
  * form: color, namedColor (`named`: [[value, label]], `custom`: first custom colour),
@@ -91,8 +92,8 @@ class Builder {
     return id;
   }
 
-  read(item) { return readPref(item.pref, item); }
-  write(item, v) { writePref(item.pref, item, v); }
+  read(item) { return item.get ? item.get() : readPref(item.pref, item); }
+  write(item, v) { item.set ? item.set(v) : writePref(item.pref, item, v); }
 
   attrs(item, extra) {
     return { label: item.label + (item.unit ? ` (${item.unit})` : ""), ...(item.description && { description: item.description }), ...extra };

@@ -11,6 +11,7 @@
 //    and leaves chrome/JS alone.
 // 4. settings: kit panes in Firefox Settings (settings.js), then all four kits
 //    side by side (settings-kits.js).
+// 5. misc: the Misc Mods page, with switches for CSS mods and scripts (misc.js).
 //   node loader/test/run.mjs stable settings    runs one suite
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -137,6 +138,19 @@ for (const dir of ["lumen/profile/chrome/lumen", "pip-fix/profile/chrome/pipplus
   fs.cpSync(path.join(repo, "mods", "kits", dir), path.join(allKits, path.basename(dir)), { recursive: true });
 }
 ok = suite("settings-kits", { FX_CHROME: allKits }, fs.readFileSync(path.join(here, "settings-kits.js"), "utf8")) && ok;
+// What the installer leaves in chrome/ for one CSS mod and one script, plus two scripts of the user's own.
+const misc = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-misc-"));
+const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(misc, file)), { recursive: true }); fs.writeFileSync(path.join(misc, file), text); };
+put("userChrome.css", '@import url("firefox-mods/test-style/a.css") not -moz-pref("fmk.misc.test-style.off");');
+put("firefox-mods/test-style/a.css", ":root { --fmktest-style: on; }");
+put("firefox-mods/installed.json", JSON.stringify({ misc: [
+  { id: "test-style", name: "Test Style", description: "A style", scripts: [] },
+  { id: "test-script", name: "Test Script", description: "From the README", scripts: ["test.uc.js"] },
+] }));
+for (const name of ["test", "own", "off"]) put(`JS/${name}.uc.js`, `// ==UserScript==\n// @name  ${name[0].toUpperCase() + name.slice(1)} Script\n// ==/UserScript==\n`);
+ok = suite("misc", { FX_CHROME: misc }, fs.readFileSync(path.join(here, "misc.js"), "utf8"), [
+  "--pref=toolkit.legacyUserProfileCustomizations.stylesheets=true", "--pref=fmk.misc.gone.off=true", '--pref=userChromeJS.scriptsDisabled="off.uc.js,gone.uc.js"']) && ok;
+fs.rmSync(misc, { recursive: true, force: true });
 fs.rmSync(allKits, { recursive: true, force: true });
 fs.rmSync(realChrome, { recursive: true, force: true });
 process.exitCode = ok ? 0 : 1;

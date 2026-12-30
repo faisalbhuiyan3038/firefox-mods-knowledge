@@ -11,11 +11,13 @@
  * 2. uc.js scripts in <profile>/chrome/JS run through scripts.sys.mjs. If real
  *    fx-autoconfig is installed (<profile>/chrome/utils/boot.sys.mjs), it runs
  *    them instead and this loader leaves JS/ alone, so nothing loads twice.
+ * 3. "Misc Mods" in Firefox Settings: switches for CSS mods and scripts (misc.sys.mjs).
  *
  * Living in the profile means a loader update never needs admin rights: the
  * config.js hook only ever imports this file.
  */
 import { startScripts } from "chrome://fmk/content/scripts.sys.mjs";
+import { startMisc } from "chrome://fmk/content/misc.sys.mjs";
 import { Health } from "chrome://fmk/content/health.sys.mjs";
 
 // Folders that are never kits: this loader, uc.js scripts and fx-autoconfig's layout.
@@ -71,4 +73,5 @@ const chromeDir = Services.dirsvc.get("UChrm", Ci.nsIFile);
 if (chromeDir.exists()) {
   try { bootKits(chromeDir); } catch (e) { console.error("[fmk] kits", e); }
   try { bootScripts(chromeDir); } catch (e) { console.error("[fmk] uc.js", e); }
+  try { startMisc(chromeDir); } catch (e) { Health.report("fmk", e, "Misc Mods"); }
 }

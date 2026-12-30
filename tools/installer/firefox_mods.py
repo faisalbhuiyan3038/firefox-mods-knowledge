@@ -299,19 +299,22 @@ class Profile:
 def plan_files(catalog, ids, variants):
     """[(source, destination relative to chrome/)] for these mods, and the sheet lines."""
     copies, sheets = [], {"userChrome.css": [], "userContent.css": []}
+    needs_loader = any(catalog[i].needs_loader for i in ids)
     for mod_id in ids:
         mod = catalog[mod_id]
         if mod.kind == "css":
             copies.append((mod.folder, f"{MANAGED}/{mod.id}"))
             for f in mod.css_files(variants.get(mod.id)):
-                sheets[mod.sheet].append(f'@import url("{MANAGED}/{mod.id}/{f}");')
+                # The switch in Settings > Misc Mods. Without the loader there is no such page to turn it on again.
+                switch = f' not -moz-pref("fmk.misc.{mod.id}.off")' if needs_loader else ""
+                sheets[mod.sheet].append(f'@import url("{MANAGED}/{mod.id}/{f}"){switch};')
         elif mod.kind == "js":
             copies += [(mod.folder / s, f"JS/{s}") for s in mod.scripts]
         else:
             copies += [(mod.kit_chrome / d, d) for d in mod.kit_dirs]
             for sheet, lines in mod.kit_sheets.items():
                 sheets[sheet] += lines
-    if any(catalog[i].needs_loader for i in ids):
+    if needs_loader:
         copies.append((LOADER / "fmk", "fmk"))
     return copies, sheets
 
@@ -543,6 +546,9 @@ def apply(catalog, profile, install, selected, variants=None, settings=None, dro
         "files": new_files,
         "hashes": {f: h for _, dest in copies for f, h in fingerprints(profile.chrome, dest).items()},
         "settings": settings,
+        # For the loader's Misc Mods page (loader/fmk/misc.sys.mjs).
+        "misc": [{"id": m.id, "name": m.name, "description": m.description, "scripts": m.scripts}
+                 for m in (catalog[i] for i in ids) if m.kind in ("css", "js")],
         "firefox": str(install.location) if install else state.get("firefox"),
         "appliedAt": int(time.time()),
     })

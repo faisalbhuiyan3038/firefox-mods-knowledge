@@ -43,8 +43,8 @@ function installMod(appDir, profile) {
   // The shared loader itself (kits import its runtime from chrome://fmk/).
   fs.rmSync(path.join(dst, "fmk"), { recursive: true, force: true });
   fs.cpSync(path.join(ROOT, "..", "..", "..", "loader", "fmk"), path.join(dst, "fmk"), { recursive: true });
-  // FX_CHROME=<folder> is merged into chrome/ (loader tests: JS/ scripts, resources/).
-  for (const name of ["JS", "resources"]) fs.rmSync(path.join(dst, name), { recursive: true, force: true });
+  // FX_CHROME=<folder> is merged into chrome/ (loader tests: JS/ scripts, resources/, CSS mods).
+  for (const name of ["JS", "resources", "firefox-mods", "userChrome.css"]) fs.rmSync(path.join(dst, name), { recursive: true, force: true });
   if (process.env.FX_CHROME) fs.cpSync(path.resolve(process.env.FX_CHROME), dst, { recursive: true });
 }
 

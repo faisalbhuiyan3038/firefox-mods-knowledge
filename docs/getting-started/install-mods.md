@@ -5,6 +5,7 @@ You paste one line into a terminal once. A page opens in your web browser; there
 - [Windows](#windows) · [macOS](#macos) · [Linux](#linux)
 - [Using the page](#using-the-page)
 - [Switch on a kit's features](#switch-on-a-kits-features)
+- [Switch other mods on and off](#switch-other-mods-on-and-off)
 - [Change a mod's settings](#change-a-mods-settings)
 - [The permission prompt](#the-permission-prompt)
 - [Update your mods](#update-your-mods)
@@ -82,6 +83,17 @@ Lumen and VivaldiFox install with every feature off, so Firefox looks the same a
 3. Switch on what you want. Changes take effect right away.
 
 PiP Plus and Halo DevTools are on as soon as Firefox restarts. They have their own entries in the same sidebar.
+
+## Switch other mods on and off
+
+CSS and script mods share one page: in Firefox, open **Settings** and click **Misc Mods** near the bottom of the sidebar. They are all on at first.
+
+- **Styles** change right away.
+- **Scripts** change after a restart. A **Restart…** button appears when one is needed. Scripts you put in `chrome/JS` yourself are listed too.
+
+The page comes with the loader, so you have it once a script mod or a kit is installed. With only CSS mods there is no such page; switch those on and off in the installer. If you installed your mods before this page existed, press **Apply** once and restart Firefox.
+
+A mod you switch off here stays installed, so the installer still shows it switched on. If you use the real fx-autoconfig, it runs the scripts and only styles are listed.
 
 ## Change a mod's settings
 

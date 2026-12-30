@@ -112,6 +112,16 @@ class SettingsTest(Base):
         self.assertFalse((self.chrome / "firefox-mods/settings-userChrome.css").exists())
         self.assertNotIn("settings-", fm.read_text(self.chrome / "userChrome.css")[0])
 
+    def test_misc_mods_switches(self):
+        sheet = lambda: fm.read_text(self.chrome / "userChrome.css")[0]
+        self.apply(["tall"])  # no loader, so no page to switch it on again: always on
+        self.assertIn('@import url("firefox-mods/tall/tall.css");', sheet())
+        self.apply(["tall", "ring"])
+        self.assertIn('@import url("firefox-mods/tall/tall.css") not -moz-pref("fmk.misc.tall.off");', sheet())
+        self.assertCountEqual(self.profile.state()["misc"], [
+            {"id": "tall", "name": "Tall", "description": "Does a thing.", "scripts": []},
+            {"id": "ring", "name": "Ring", "description": "Does a thing.", "scripts": ["ring.uc.js"]}])
+
     def test_bad_values_are_refused_before_anything_changes(self):
         for settings in ({"uc.ring.style": 'slide"); user_pref("xpinstall.signatures.required", false); //'},
                          {"uc.ring.width": 99}, {"browser.startup.homepage": "x"}):

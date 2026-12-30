@@ -27,7 +27,7 @@
  */
 const BROWSERCHROME = "chrome://browser/content/browser.xhtml";
 const PREF_ENABLED = "userChromeJS.enabled";
-const PREF_DISABLED = "userChromeJS.scriptsDisabled";
+export const PREF_DISABLED = "userChromeJS.scriptsDisabled";
 const FILE_RE = /^[A-Za-z0-9].*(\.uc\.js|\.uc\.mjs|\.sys\.mjs)$/i;
 // Same window filter as fx-autoconfig: chrome documents and about: pages,
 // never modal prompts or alert popups.
@@ -177,6 +177,9 @@ export function startScripts(chromeDir) {
   const js = chromeDir.clone();
   js.append("JS");
   readScripts(js);
+  // A script that was removed while off starts on when it comes back.
+  const off = disabledList(), left = off.filter(f => scripts.some(s => s.filename === f));
+  if (left.length < off.length) Services.prefs.setStringPref(PREF_DISABLED, left.join(","));
   if (!scripts.length) return;
   runBackground();
   Services.obs.addObserver({ observe: win => onWindowOpened(win) }, "domwindowopened");

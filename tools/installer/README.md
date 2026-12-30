@@ -50,7 +50,7 @@ In the profile (only what it adds, recorded in `chrome/firefox-mods/installed.js
 | Path | What |
 |---|---|
 | `chrome/firefox-mods/<id>/` | CSS mods (the folder, without README and screenshot) |
-| `chrome/userChrome.css`, `chrome/userContent.css` | a block between `/* >>> firefox-mods… */` and `/* <<< firefox-mods */` at the top, with one `@import` per file |
+| `chrome/userChrome.css`, `chrome/userContent.css` | a block between `/* >>> firefox-mods… */` and `/* <<< firefox-mods */` at the top, with one `@import` per file. With the loader installed, each has a condition that follows the mod's switch in Settings → Misc Mods |
 | `chrome/JS/<file>` | uc.js mods |
 | `chrome/<folder>/` | kits (`lumen`, `vivaldifox`, `pipplus`, `halo`) |
 | `chrome/fmk/` | the [shared loader](../../loader/README.md), while a uc.js mod or kit is on |
