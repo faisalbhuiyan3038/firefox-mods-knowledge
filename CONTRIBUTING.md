@@ -22,8 +22,9 @@ _template/          copy this to start a new mod
 ## Adding a mod
 
 1. Copy [`_template/`](_template/) to the right place:
-   - `mods/css/<mod-name>/` for CSS only
-   - `mods/js/<mod-name>/` for uc.js scripts
+   - a small mod joins [Misc Mods](mods/kits/misc-mods/README.md), so it gets a switch that works without a restart: add it to `mods.sys.mjs`, its files to `mods/<mod-name>/`, a check to `test/cases.js` and a row to the kit's README
+   - `mods/css/<mod-name>/` for CSS that must work without the loader
+   - `mods/js/<mod-name>/` for a uc.js script that can't be a kit feature
    - `mods/kits/<kit-name>/` for multi-file setups with their own installer
    - `forks/<browser>/` if it only works in one Firefox fork
 2. Fill in its `README.md`. Every field matters, **Tested on** most of all.
@@ -63,7 +64,7 @@ Don't ask people to edit your file: their change is gone with the next update. A
 - **uc.js mods** use a pref, `uc.<mod folder>.<name>`, and read it with the default built in: `Services.prefs.getIntPref("uc.my-mod.ring-width", 6)` for a number, `getStringPref` for the rest.
 - **CSS mods** use a variable, `--uc-<mod folder>-<name>`, also with the default: `height: var(--uc-my-mod-height, 29px)`. The page adds the unit from the Type column.
 - **Types:** `number A to B` (whole numbers, with an optional unit), `choice a / b / c`, and `text` (letters, digits, spaces, `-` and `_`).
-- Write the key out in full in the mod's file, because lint looks for it there. Add the setting to [test-settings.mjs](tools/installer/test-settings.mjs), which measures in a real Firefox that it does something.
+- Write the key out in full in the mod's file, because lint looks for it there.
 - **Kits** bring their own settings page.
 
 What gets copied into the profile:

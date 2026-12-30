@@ -3,6 +3,8 @@
 // headless without one). Isolated: a throwaway data folder and profile, and the Firefox given by
 // --firefox (default: the private copy the kit tests use). Never touches a real profile.
 //
+// The mods on the page are made up (below), so every kind of mod, style and setting is there to test.
+//
 //   node tools/installer/test-page.mjs [--firefox=<folder>] [--shots=<folder>]
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -28,8 +30,31 @@ fs.writeFileSync(path.join(prof, 'prefs.js'), '// prefs\n');
 fs.writeFileSync(path.join(prof, 'chrome', 'userChrome.css'), '/* mine */\n#nav-bar { color: red; }\n');
 const home = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-page-home-'));
 
+// --- a small collection of mods, next to a copy of the installer and the loader
+const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'fm-page-repo-'));
+const put = (file, text) => { fs.mkdirSync(path.dirname(path.join(repo, file)), { recursive: true }); fs.writeFileSync(path.join(repo, file), text); };
+for (const dir of ['tools/installer', 'loader', 'mods/kits/devtools-skins']) fs.cpSync(path.join(REPO, dir), path.join(repo, dir), { recursive: true, filter: (f) => !/[\\/](\.test|test|docs|__pycache__)$/.test(f) });
+const mod = (folder, name, { type = 'uc.js', category, rows = [], text = '', settings = [], files }) => {
+  put(`mods/${folder}/README.md`, [`# ${name}`, '', `What ${name} does.`, '', '| | |', '|---|---|', `| **Type** | ${type} |`, `| **Category** | ${category} |`, '| **Tested on** | Nothing, it is made up |', ...rows, '', text, '',
+    ...(settings.length ? ['## Options', '', '| Setting | Key | Type | Default | Meaning |', '|---|---|---|---|---|', ...settings] : [])].join('\n'));
+  for (const [file, content] of Object.entries(files)) put(`mods/${folder}/${file}`, content);
+};
+mod('css/tab-width', 'Tab Width', { type: 'CSS (`userChrome.css`)', category: 'Tabs', text: 'Pick **one** file: `tab_maxwidth.css` or `tabs_take_full_bar_width.css`.',
+  settings: ['| Maximum width | `--uc-tab-width-max` | number 80 to 2000 px | `250` | Widest |'],
+  files: { 'tab_maxwidth.css': ':root { --w: var(--uc-tab-width-max, 250px); }', 'tabs_take_full_bar_width.css': ':root { --w: 100vw; }' } });
+mod('css/devtools-refined', 'DevTools Refined', { type: 'CSS (`userContent.css`)', category: 'Tools', rows: ['| **Conflicts** | [Halo DevTools](../../kits/devtools-skins/README.md): same parts |'], files: { 'dt.css': '/* */' } });
+mod('js/smooth-download-progress', 'Smooth Download Progress', { category: 'Bars and panels', settings: ['| Ring width | `uc.smooth-download-progress.ring-width` | number 1 to 20 | `6` | Thickness |'],
+  files: { 'smoothDownloadProgress.uc.js': '// uc.smooth-download-progress.ring-width\n' } });
+mod('js/minimal-url', 'Minimal URL', { category: 'Bars and panels', files: { 'minimalURL.uc.js': '// minimal' } });
+mod('js/context-menu-slide-down', 'Animate Context Menus', { category: 'Look', files: { 'menus.uc.js': '// menus' } });
+mod('js/page-transitions', 'Page Transitions', { category: 'Pages and media', files: { 'pages.uc.js': '// pages' } });
+for (let i = 1; i <= 6; i++) mod(`js/filler-${i}`, `Filler ${i}`, { category: 'Tabs', files: { [`filler${i}.uc.js`]: '// filler' } });
+// These ids belong to Misc Mods now; here they are mods of their own.
+const installer = path.join(repo, 'tools/installer/firefox_mods.py');
+fs.writeFileSync(installer, fs.readFileSync(installer, 'utf8').replace(/^MOVED = dict\.fromkeys\([\s\S]*?"misc-mods"\)$/m, 'MOVED = {}'));
+
 // --- the installer page server
-const py = spawn(process.platform === 'win32' ? 'python' : 'python3', [path.join(HERE, 'firefox_mods.py'), 'ui', '--no-browser'],
+const py = spawn(process.platform === 'win32' ? 'python' : 'python3', [installer, 'ui', '--no-browser'],
   { env: { ...process.env, FIREFOX_MODS_ISOLATED: '1', FIREFOX_MODS_HOME: home, PYTHONUNBUFFERED: '1' }, stdio: ['ignore', 'pipe', 'inherit'] });
 const pageUrl = await new Promise((resolve, reject) => {
   let out = '';
@@ -307,7 +332,7 @@ try {
   await sleep(3000);
   srv.kill();
   py.kill();
-  for (const d of [prof, home]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
+  for (const d of [prof, home, repo]) fs.rmSync(d, { recursive: true, force: true, maxRetries: 5, retryDelay: 300 });
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 }

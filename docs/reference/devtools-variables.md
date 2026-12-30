@@ -1,6 +1,6 @@
 # DevTools color variables
 
-Firefox DevTools' `--theme-highlight-*` variables are named after colors, but each one actually maps to a **syntax role**. This table shows what each variable colors, and which Dracula color it maps to in [devtools-refined](../../mods/css/devtools-refined/README.md)'s Dracula theme.
+Firefox DevTools' `--theme-highlight-*` variables are named after colors, but each one actually maps to a **syntax role**. This table shows what each variable colors, and which Dracula color it maps to in the Dracula theme of DevTools Refined, in [Misc Mods](../../mods/kits/misc-mods/README.md).
 
 | Variable | Colors | Dracula theme uses |
 |---|---|---|

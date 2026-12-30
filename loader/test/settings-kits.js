@@ -5,9 +5,9 @@ await waitFor(() => win.gBrowserInit?.delayedStartupFinished);
 const P = Services.prefs;
 const { Health } = ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs");
 const errors = [];
-const listener = { observe(m) { try { if (m instanceof Ci.nsIScriptError && !(m.flags & Ci.nsIScriptError.warningFlag) && /fmk|preferences|vivaldifox|lumen|halo|pipplus/i.test(m.sourceName + m.errorMessage)) errors.push(m.errorMessage + " @" + m.sourceName + ":" + m.lineNumber); } catch {} } };
+const listener = { observe(m) { try { if (m instanceof Ci.nsIScriptError && !(m.flags & Ci.nsIScriptError.warningFlag) && /fmk|preferences|vivaldifox|lumen|halo|pipplus|miscmods/i.test(m.sourceName + m.errorMessage)) errors.push(m.errorMessage + " @" + m.sourceName + ":" + m.lineNumber); } catch {} } };
 Services.console.registerListener(listener);
-check(Loader.kits.length === 4 && Loader.kits.every(k => !k.error), "all four kits boot", Loader.kits);
+check(Loader.kits.length === 5 && Loader.kits.every(k => !k.error), "all five kits boot", Loader.kits);
 
 win.openPreferences("paneHalo");
 const tab = await waitFor(() => win.gBrowser.selectedBrowser.currentURI.spec === "about:preferences#halo" && win.gBrowser.selectedTab);
@@ -16,9 +16,9 @@ const pane = name => [...D().querySelectorAll("setting-pane")].find(e => e.name 
 const go = id => D().getElementById(id).shadowRoot.querySelector("button, a").click();
 await waitFor(() => D().getElementById("category-fmk-vivaldifox"));
 const order = [...D().querySelectorAll('[id^="category-fmk-"]')].map(n => n.textContent);
-check(order.join() === "Halo DevTools,Lumen,PiP Plus,VivaldiFox", "one sidebar entry per kit, by title", order);
+check(order.join() === "Halo DevTools,Lumen,Misc Mods,PiP Plus,VivaldiFox", "one sidebar entry per kit, by title", order);
 
-for (const [id, title, least] of [["halo", "Halo DevTools", 35], ["lumen", "Lumen", 60], ["pipplus", "PiP Plus", 20], ["vivaldifox", "VivaldiFox", 150]]) {
+for (const [id, title, least] of [["halo", "Halo DevTools", 35], ["lumen", "Lumen", 60], ["miscmods", "Misc Mods", 14], ["pipplus", "PiP Plus", 20], ["vivaldifox", "VivaldiFox", 150]]) {
   const name = "pane" + id[0].toUpperCase() + id.slice(1);
   go("category-fmk-" + id);
   const p = await waitFor(() => { const e = pane(name); return e?.checkVisibility() && e.querySelectorAll("setting-control").length >= least && e; });

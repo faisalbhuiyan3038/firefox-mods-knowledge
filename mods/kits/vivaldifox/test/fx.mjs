@@ -26,7 +26,8 @@ const IDLE_MIN = Number(process.env.FX_IDLE_MIN ?? 15);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const T = path.join(ROOT, ".test");
 const STATE = path.join(T, "state.json");
-const PORT = 2829;
+// FX_PORT: another port, when some program happens to hold this one.
+const PORT = Number(process.env.FX_PORT) || 2829;
 
 const [cmd, ...rest] = process.argv.slice(2);
 

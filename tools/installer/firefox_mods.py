@@ -5,8 +5,7 @@
     python firefox_mods.py list                   the repo's mods
     python firefox_mods.py installs               Firefox installs and profiles found here
     python firefox_mods.py status  --profile P
-    python firefox_mods.py apply   --profile P --select compact-tabs,tab-throbbers:tab_throbber_green.css
-    python firefox_mods.py apply   --profile P --select tab-width --set uc-tab-width-max=300
+    python firefox_mods.py apply   --profile P --select misc-mods,lumen
     python firefox_mods.py remove  --profile P [--keep-loader]
     python firefox_mods.py hook install|remove --firefox F     (the part that may need admin rights)
 
@@ -44,6 +43,10 @@ LOADER = REPO / "loader"
 MANAGED = "firefox-mods"                 # <profile>/chrome/firefox-mods/
 BACKUP = "firefox-mods-backup"           # <profile>/chrome/firefox-mods-backup/<time>/
 STATE = "installed.json"
+# Mods that became part of a kit: a profile that has one gets the kit at its next Apply.
+MOVED = dict.fromkeys(("agent-author-sheets", "back-forward-button", "compact-tabs", "context-menu-slide-down", "devtools-refined",
+                       "firefox-lock", "minimal-url", "page-transitions", "scroll-in-browser-margins", "smooth-download-progress",
+                       "status-panel-under-cursor", "tab-switch-transition", "tab-throbbers", "tab-width", "zen-extension-row"), "misc-mods")
 CSS_BEGIN = "/* >>> firefox-mods: added by the Firefox Mods page. Changes inside this block are replaced. */"
 CSS_END = "/* <<< firefox-mods */"
 PREF_BEGIN = "// >>> firefox-mods: added by the Firefox Mods page. Changes inside this block are replaced."
@@ -239,7 +242,7 @@ class Profile:
             data = json.loads(self.state_file.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             data = {}
-        data.setdefault("mods", {})
+        data["mods"] = {MOVED.get(i, i): v if i not in MOVED else {} for i, v in data.get("mods", {}).items()}
         data.setdefault("files", [])
         data.setdefault("hashes", {})
         data.setdefault("settings", {})
@@ -299,22 +302,19 @@ class Profile:
 def plan_files(catalog, ids, variants):
     """[(source, destination relative to chrome/)] for these mods, and the sheet lines."""
     copies, sheets = [], {"userChrome.css": [], "userContent.css": []}
-    needs_loader = any(catalog[i].needs_loader for i in ids)
     for mod_id in ids:
         mod = catalog[mod_id]
         if mod.kind == "css":
             copies.append((mod.folder, f"{MANAGED}/{mod.id}"))
             for f in mod.css_files(variants.get(mod.id)):
-                # The switch in Settings > Misc Mods. Without the loader there is no such page to turn it on again.
-                switch = f' not -moz-pref("fmk.misc.{mod.id}.off")' if needs_loader else ""
-                sheets[mod.sheet].append(f'@import url("{MANAGED}/{mod.id}/{f}"){switch};')
+                sheets[mod.sheet].append(f'@import url("{MANAGED}/{mod.id}/{f}");')
         elif mod.kind == "js":
             copies += [(mod.folder / s, f"JS/{s}") for s in mod.scripts]
         else:
             copies += [(mod.kit_chrome / d, d) for d in mod.kit_dirs]
             for sheet, lines in mod.kit_sheets.items():
                 sheets[sheet] += lines
-    if needs_loader:
+    if any(catalog[i].needs_loader for i in ids):
         copies.append((LOADER / "fmk", "fmk"))
     return copies, sheets
 
@@ -546,9 +546,6 @@ def apply(catalog, profile, install, selected, variants=None, settings=None, dro
         "files": new_files,
         "hashes": {f: h for _, dest in copies for f, h in fingerprints(profile.chrome, dest).items()},
         "settings": settings,
-        # For the loader's Misc Mods page (loader/fmk/misc.sys.mjs).
-        "misc": [{"id": m.id, "name": m.name, "description": m.description, "scripts": m.scripts}
-                 for m in (catalog[i] for i in ids) if m.kind in ("css", "js")],
         "firefox": str(install.location) if install else state.get("firefox"),
         "appliedAt": int(time.time()),
     })

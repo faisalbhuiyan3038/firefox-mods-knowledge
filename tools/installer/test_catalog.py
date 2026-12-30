@@ -166,7 +166,7 @@ class CatalogTest(unittest.TestCase):
         left_out = {f for f in needed - shipped if not f.endswith(("/screenshot.png", "/before.png", "/after.png"))}
         self.assertGreater(len(needed), 100)
         self.assertEqual(left_out, set())
-        for f in ("tools/installer/firefox_mods.py", "install.ps1", "install.sh", "mods/css/tab-throbbers/image/tabthrobber_fx56_loading@2x.png"):
+        for f in ("tools/installer/firefox_mods.py", "install.ps1", "install.sh", "mods/kits/misc-mods/profile/chrome/miscmods/mods/tab-throbbers/image/tabthrobber_fx56_loading@2x.png"):
             self.assertIn(f, shipped)
         pictures = {m.screenshot.relative_to(REPO).as_posix() for m in catalog.mods.values() if m.screenshot}
         self.assertEqual(pictures & shipped, set())
@@ -174,7 +174,7 @@ class CatalogTest(unittest.TestCase):
     def test_this_repo(self):
         catalog, problems = lint_mods.lint()
         self.assertEqual(problems, [])
-        self.assertEqual({m.category for m in catalog.mods.values()}, set(CATEGORIES))
+        self.assertLessEqual({m.category for m in catalog.mods.values()}, set(CATEGORIES))
 
 
 if __name__ == "__main__":

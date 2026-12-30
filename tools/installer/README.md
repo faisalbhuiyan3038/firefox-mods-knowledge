@@ -13,7 +13,6 @@ Stdlib-only Python (3.8+) that installs this repo's mods into a Firefox profile,
 | `lint_mods.py` | checks that every mod README follows the pattern `catalog.py` reads |
 | `smoke_test.py` | the page's server and API, and an apply/remove round trip on a throwaway profile |
 | `test_catalog.py`, `test_webui.py`, `test_rules.mjs` | unit tests, on made-up mods, profiles and Firefox folders |
-| `test-settings.mjs` | every mod setting, measured in the private test Firefox |
 | `test-page.mjs` | the page in a real browser through [incognifox](../incognifox/README.md) |
 
 ## Usage
@@ -23,8 +22,7 @@ python firefox_mods.py ui                          browse and install mods in yo
 python firefox_mods.py list                        the repo's mods (and their styles)
 python firefox_mods.py installs                    Firefox installs and profiles found here
 python firefox_mods.py status  --profile P         what this tool installed there, and which of it is outdated
-python firefox_mods.py apply   --profile P --select compact-tabs,tab-throbbers:tab_throbber_green.css
-python firefox_mods.py apply   --profile P --select tab-width --set uc-tab-width-max=300
+python firefox_mods.py apply   --profile P --select misc-mods,lumen
 python firefox_mods.py remove  --profile P [--keep-loader]
 python firefox_mods.py hook install|remove --firefox F
 ```
@@ -33,7 +31,7 @@ python firefox_mods.py hook install|remove --firefox F
 |---|---|
 | `--profile P` | The profile folder (`about:support` → Profile Folder) |
 | `--firefox F` | The Firefox install: its folder, `firefox.exe`, or `Firefox.app`. Default: the install whose own profile is `P`, else the first one found |
-| `--select a,b` | With `apply`: exactly these mods (plus what they require) end up installed; anything this tool installed before and isn't listed is removed. Pick a style with `id:file`, e.g. `devtools-refined:themes/theme-ayu.css` |
+| `--select a,b` | With `apply`: exactly these mods (plus what they require) end up installed; anything this tool installed before and isn't listed is removed. Pick a style with `id:file` |
 | `--set KEY=VALUE` | With `apply`: change a setting from the mod's README (repeatable). Leave out the leading `--` of a CSS setting's key. Settings you don't name stay as they are |
 | `--keep-loader` | With `remove`: leave the loader's hook in Firefox's folder |
 | `--no-browser` | With `ui`: print the page's address instead of opening it |
@@ -50,9 +48,9 @@ In the profile (only what it adds, recorded in `chrome/firefox-mods/installed.js
 | Path | What |
 |---|---|
 | `chrome/firefox-mods/<id>/` | CSS mods (the folder, without README and screenshot) |
-| `chrome/userChrome.css`, `chrome/userContent.css` | a block between `/* >>> firefox-mods… */` and `/* <<< firefox-mods */` at the top, with one `@import` per file. With the loader installed, each has a condition that follows the mod's switch in Settings → Misc Mods |
+| `chrome/userChrome.css`, `chrome/userContent.css` | a block between `/* >>> firefox-mods… */` and `/* <<< firefox-mods */` at the top, with one `@import` per file |
 | `chrome/JS/<file>` | uc.js mods |
-| `chrome/<folder>/` | kits (`lumen`, `vivaldifox`, `pipplus`, `halo`) |
+| `chrome/<folder>/` | kits (`lumen`, `vivaldifox`, `miscmods`, `pipplus`, `halo`) |
 | `chrome/fmk/` | the [shared loader](../../loader/README.md), while a uc.js mod or kit is on |
 | `user.js` | a marked block turning on `toolkit.legacyUserProfileCustomizations.stylesheets` while a CSS mod is on, and holding the script mods' settings you changed |
 | `chrome/firefox-mods/settings-*.css` | the CSS mods' settings you changed. For `userContent.css` they apply to Firefox's own pages only, so websites can't read them |
@@ -67,6 +65,8 @@ In Firefox's program folder (only for uc.js mods and kits):
 - **The loader's hook**, exactly as [`loader/install.ps1`](../../loader/install.ps1) writes it: `config.js` and `defaults/pref/config-prefs.js`. Another autoconfig's `config.js` gets it merged in between `fmk-loader` markers, with a `.fmk-backup`.
 - `remove` takes it out again, unless another profile still has the loader.
 - Snap and Flatpak Firefox can't take the hook: there, only CSS mods are offered.
+
+**Renamed or moved mods:** `MOVED` in `firefox_mods.py` maps old ids to the kit that has them now, so a profile that had one gets the kit at its next Apply.
 
 ## How mods are found
 
@@ -117,11 +117,10 @@ python tools/installer/test_catalog.py
 python tools/installer/test_webui.py
 node --test tools/installer/test_rules.mjs                 # Node 22+
 python tools/installer/smoke_test.py                       # the page's server, isolated
-python tools/installer/smoke_test.py --firefox <test copy> --roundtrip compact-tabs,minimal-url,lumen,devtools-skins
-node tools/installer/test-settings.mjs [--firefox=<test copy>]
+python tools/installer/smoke_test.py --firefox <test copy> --roundtrip misc-mods,lumen,devtools-skins
 node tools/installer/test-page.mjs [--firefox=<test copy>] [--shots=<folder>]
 ```
 
 - **Isolated:** all of them use throwaway profiles and `FIREFOX_MODS_ISOLATED=1` (only folders added explicitly, never this computer's own installs or profiles).
-- **Use a test copy of Firefox:** the round trip and `test-settings.mjs` write the loader's hook into the Firefox folder they're given and remove it again. Give them a copy such as `mods/kits/vivaldifox/.test/fx-stable`, never your everyday Firefox.
-- **CI** (`.github/workflows/test-installer.yml`) runs the lint and unit tests on Linux, the smoke test with a round trip on Windows, macOS and Linux, and the settings and browser tests on Linux.
+- **Use a test copy of Firefox:** the round trip writes the loader's hook into the Firefox folder it's given and removes it again. Give it a copy such as `mods/kits/vivaldifox/.test/fx-stable`, never your everyday Firefox.
+- **CI** (`.github/workflows/test-installer.yml`) runs the lint and unit tests on Linux, the smoke test with a round trip on Windows, macOS and Linux, and the browser test and Misc Mods' own suite on Linux.

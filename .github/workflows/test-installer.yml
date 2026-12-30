@@ -11,8 +11,8 @@ permissions:
   contents: read
 
 env:
-  # Mods applied by the round trips: CSS, a uc.js mod, a kit, and a kit that adds a userContent line.
-  ROUNDTRIP: compact-tabs,tab-throbbers:tab_throbber_green.css,minimal-url,page-transitions,lumen,devtools-skins
+  # Kits applied by the round trips. Halo DevTools adds a userContent line.
+  ROUNDTRIP: misc-mods,lumen,devtools-skins
 
 jobs:
   lint:
@@ -68,8 +68,10 @@ jobs:
         run: python3 "$RUNNER_TEMP/fm/repo/tools/installer/smoke_test.py" --firefox "$RUNNER_TEMP/firefox" --expect-install --roundtrip "$ROUNDTRIP"
       - name: The page in a real browser (headless)
         run: node tools/installer/test-page.mjs --firefox="$RUNNER_TEMP/firefox"
-      - name: Every mod setting does what it says (headless)
-        run: node tools/installer/test-settings.mjs --firefox="$RUNNER_TEMP/firefox"
+      - name: Every mod of Misc Mods and its options (headless)
+        run: |
+          node mods/kits/vivaldifox/test/fx.mjs setup stable --from "$RUNNER_TEMP/firefox"
+          node mods/kits/misc-mods/test/run.mjs stable
       - name: Private Python when none is installed
         env:
           FIREFOX_MODS_SOURCE: ${{ github.workspace }}

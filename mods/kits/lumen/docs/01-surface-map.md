@@ -50,7 +50,7 @@ Each line: **surface** — hook — method — risk (L/M/H).
 
 ### Menus and panels
 - **85–87 named popups** (context menus, tab menu, places, app menu, downloads, extensions, etc.) — tokens `--panel-*`, `--popup-*`, `--panel-menuitem-*` on `menupopup`/`panel` — L
-- **Context menu entry animation** — `menupopup[open]`, `@starting-style`, existing `context-menu-slide-down` uc.js — L/M
+- **Context menu entry animation** — `menupopup[open]`, `@starting-style`, existing `context-menu-slide-down` in Misc Mods — L/M
 - **App menu** — `#appMenu-popup` > `panelmultiview` > `panelview` — tokens + CSS — L
 - **Panel sub-view slide** — `panelmultiview` transitions — CSS — M
 - **Native menu look on Windows** — popup host has `appearance: auto`; set `appearance: none !important` to own it — M

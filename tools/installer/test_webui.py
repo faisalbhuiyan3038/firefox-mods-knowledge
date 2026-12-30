@@ -81,6 +81,22 @@ class Base(unittest.TestCase):
 
 
 class SettingsTest(Base):
+    def test_mods_that_moved_into_a_kit(self):
+        """A profile with a small mod from before gets the kit at the next Apply, and the old files go."""
+        self.apply(["tall", "ring"])
+        with mock.patch.object(fm, "MOVED", {"tall": "bundle", "ring": "bundle"}):
+            write(self.repo / "mods/kits/bundle/README.md", "# Bundle\n\nBoth.\n\n| | |\n|---|---|\n| **Type** | kit |\n| **Category** | Kits |\n")
+            write(self.repo / "mods/kits/bundle/profile/chrome/bundle/boot.sys.mjs", "// kit")
+            for old in ("css/tall", "js/ring"):
+                fm.shutil.rmtree(self.repo / "mods" / old)
+            st = self.status()
+            self.assertEqual((st["mods"], st["outdated"], st["found"]), (["bundle"], ["bundle"], []))
+            self.apply(st["mods"])
+        self.assertTrue((self.chrome / "bundle" / "boot.sys.mjs").is_file())
+        for old in ("JS/ring.uc.js", "firefox-mods/tall", "userChrome.css"):
+            self.assertFalse((self.chrome / old).exists(), old)
+        self.assertFalse((self.chrome / "firefox-mods-backup").exists())
+
     def test_script_settings_go_into_user_js_and_stay(self):
         write(self.prof / "user.js", 'user_pref("my.own", 1);\n')
         self.apply(["ring"], settings={"uc.ring.width": 8, "uc.ring.style": "fade"})
@@ -111,16 +127,6 @@ class SettingsTest(Base):
         self.apply(["tall"], settings={})
         self.assertFalse((self.chrome / "firefox-mods/settings-userChrome.css").exists())
         self.assertNotIn("settings-", fm.read_text(self.chrome / "userChrome.css")[0])
-
-    def test_misc_mods_switches(self):
-        sheet = lambda: fm.read_text(self.chrome / "userChrome.css")[0]
-        self.apply(["tall"])  # no loader, so no page to switch it on again: always on
-        self.assertIn('@import url("firefox-mods/tall/tall.css");', sheet())
-        self.apply(["tall", "ring"])
-        self.assertIn('@import url("firefox-mods/tall/tall.css") not -moz-pref("fmk.misc.tall.off");', sheet())
-        self.assertCountEqual(self.profile.state()["misc"], [
-            {"id": "tall", "name": "Tall", "description": "Does a thing.", "scripts": []},
-            {"id": "ring", "name": "Ring", "description": "Does a thing.", "scripts": ["ring.uc.js"]}])
 
     def test_bad_values_are_refused_before_anything_changes(self):
         for settings in ({"uc.ring.style": 'slide"); user_pref("xpinstall.signatures.required", false); //'},

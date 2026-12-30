@@ -5,7 +5,6 @@ You paste one line into a terminal once. A page opens in your web browser; there
 - [Windows](#windows) · [macOS](#macos) · [Linux](#linux)
 - [Using the page](#using-the-page)
 - [Switch on a kit's features](#switch-on-a-kits-features)
-- [Switch other mods on and off](#switch-other-mods-on-and-off)
 - [Change a mod's settings](#change-a-mods-settings)
 - [The permission prompt](#the-permission-prompt)
 - [Update your mods](#update-your-mods)
@@ -52,17 +51,15 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 3. It downloads the mods into `~/.local/share/firefox-mods`, uses your system's Python 3 (or downloads a private copy if there is none), and offers to add **Firefox Mods** to your applications menu.
 
-**Snap and Flatpak:** Firefox's program folder is read-only in those packages. CSS mods work, because they live in your profile. Script mods and kits need the loader in the program folder, so the page doesn't let you switch them on there. For those, use the Firefox from [mozilla.org](https://www.mozilla.org/firefox/) or your distribution's regular package.
+**Snap and Flatpak:** Firefox's program folder is read-only in those packages, and kits need the loader there, so the page doesn't let you switch them on. Use the Firefox from [mozilla.org](https://www.mozilla.org/firefox/) or your distribution's regular package.
 
 ## Using the page
 
 ![The Firefox Mods page](../images/installer-page.png)
 
 - **At the top right** are the Firefox it found and the profile the mods go into. Press one to pick another, or to add a folder. The page starts with the profile Firefox opens by default (marked *This Firefox's own*). Mods are per profile: another profile stays untouched.
-- **On the left** are the categories. **Switched on** lists what you have, and the search box finds mods by name, description or setting. **Kits** are bigger packages, such as Lumen and VivaldiFox.
+- **On the left** are the categories. **Switched on** lists what you have, and the search box finds mods by name, description or setting. **Kits** are packages with their own page in Firefox's Settings, such as Lumen, VivaldiFox and Misc Mods.
 - **Tick a mod** to turn it on. Click its name to see a picture, its settings, what it was checked on and its description. Where there's a slider under the picture, drag it to compare Firefox without and with the mod.
-- A mod with several looks (Tab Throbbers, DevTools Refined…) has a **Style** list.
-- Two mods that change the same parts of Firefox (DevTools Refined and Halo DevTools) can't be on together. Turning one on turns the other off, and the bar at the bottom says so.
 - **Nothing changes until you press Apply.** **Review** shows your mods now beside your mods after a restart. **Undo** puts your choices back.
 
 ![Review: now beside after a restart](../images/installer-review.png)
@@ -76,44 +73,33 @@ You paste one line into a terminal once. A page opens in your web browser; there
 
 ## Switch on a kit's features
 
-Lumen and VivaldiFox install with every feature off, so Firefox looks the same at first. After the restart:
+Lumen, VivaldiFox and Misc Mods install with every feature off, so Firefox looks the same at first. After the restart:
 
 1. In Firefox, open the menu (☰) and choose **Settings**.
-2. Click **Lumen** or **VivaldiFox** near the bottom of the sidebar.
+2. Click **Lumen**, **VivaldiFox** or **Misc Mods** near the bottom of the sidebar.
 3. Switch on what you want. Changes take effect right away.
 
 PiP Plus and Halo DevTools are on as soon as Firefox restarts. They have their own entries in the same sidebar.
 
-## Switch other mods on and off
-
-CSS and script mods share one page: in Firefox, open **Settings** and click **Misc Mods** near the bottom of the sidebar. They are all on at first.
-
-- **Styles** change right away.
-- **Scripts** change after a restart. A **Restart…** button appears when one is needed. Scripts you put in `chrome/JS` yourself are listed too.
-
-The page comes with the loader, so you have it once a script mod or a kit is installed. With only CSS mods there is no such page; switch those on and off in the installer. If you installed your mods before this page existed, press **Apply** once and restart Firefox.
-
-A mod you switch off here stays installed, so the installer still shows it switched on. If you use the real fx-autoconfig, it runs the scripts and only styles are listed.
-
 ## Change a mod's settings
 
-![A mod's settings](../images/installer-details.png)
+Open **Settings** in Firefox and click the kit's name in the sidebar. A feature's options appear under it when it is on, and changes take effect right away.
 
-Some mods have a **Settings** section in their details: the tab height, the lockout time, the style of a transition. Change a value, press **Apply** and restart Firefox. Your values are kept when you apply again or a mod is updated. **Default** puts the original value back.
+You don't need to edit a mod's files. If you do, the mod shows **Edited by you** on the installer page, and the next Apply moves your version into `chrome/firefox-mods-backup` in your profile before it puts the original back.
 
-- A value you set for a script mod is set again each time Firefox starts, so change it on this page from then on, not in `about:config`. Settings you never touch here stay free.
-- Kits are set up in Firefox itself: open **Settings** and click the kit's name in the sidebar.
-- You don't need to edit a mod's files any more. If you do, the mod shows **Edited by you**, and the next Apply moves your version into `chrome/firefox-mods-backup` in your profile before it puts the original back.
+## If you had the separate small mods
+
+Compact Tabs, Page Transitions, Firefox Lock and the other small mods are now one kit, [Misc Mods](../../mods/kits/misc-mods/README.md). The page shows it switched on if you had one of them. Press **Apply**, restart, then switch on the ones you want in **Settings → Misc Mods**. You do this once; your Firefox Lock password stays.
 
 ## The permission prompt
 
-Script mods and kits run on this repo's [loader](../../loader/README.md), which needs a small hook in Firefox's program folder. Firefox usually lives in a folder that belongs to the system, so the **first** time you apply one of them, your computer asks for permission:
+Kits run on this repo's [loader](../../loader/README.md), which needs a small hook in Firefox's program folder. Firefox usually lives in a folder that belongs to the system, so the **first** time you apply one of them, your computer asks for permission:
 
 - **Windows:** a **"Do you want to allow this app to make changes?"** prompt. Press **Yes**.
 - **macOS:** your password. If macOS says **"Terminal was prevented from modifying apps on your Mac"**, open **System Settings → Privacy & Security → App Management**, switch on **Terminal** (or the terminal app you use), then press **Apply** again.
 - **Linux:** a system password dialog. Without one, the page shows the exact `sudo` command to run instead.
 
-CSS mods never ask: they only change your profile. Neither does a second script mod or kit, as long as the hook is still in place.
+A second kit doesn't ask, as long as the hook is still in place.
 
 ## Update your mods
 
@@ -124,7 +110,7 @@ Your settings are kept, and you don't need to switch anything off and on again.
 
 ## After a Firefox update
 
-Your mods live in your profile, so updates keep them. If an update or a reinstall replaces Firefox's program folder, the loader's hook can go with it, and script mods and kits stop. Then:
+Your mods live in your profile, so updates keep them. If an update or a reinstall replaces Firefox's program folder, the loader's hook can go with it, and kits stop. Then:
 
 1. Open **Firefox Mods** (Start menu, Desktop icon or apps menu), or paste the line again.
 2. The page says **"The loader that runs some of your mods is missing from this Firefox"**. Press **Re-apply**.
@@ -159,7 +145,7 @@ The page remembers both next time. The **✕** beside a folder you added takes i
 | A mod doesn't show up after Apply | Restart Firefox fully: close every window, and check no Firefox is left in the task manager. |
 | You installed Lumen or VivaldiFox and nothing changed | Their features start switched off. See [Switch on a kit's features](#switch-on-a-kits-features). |
 | A mod breaks Firefox or looks wrong | Switch it off and Apply, or **Remove all mods**. To get in while it's broken, start Firefox in [troubleshoot mode](https://support.mozilla.org/kb/diagnose-firefox-issues-using-troubleshoot-mode): no mods run there. Then [open an issue](https://github.com/faisalbhuiyan3038/firefox-mods-knowledge/issues/new/choose) and paste what **Show details** shows after Apply. |
-| "Admin permission was refused" | You pressed No on the permission prompt. CSS mods are installed anyway; press **Re-apply** and allow it for script mods and kits. On a Mac, see [the permission prompt](#the-permission-prompt). |
+| "Admin permission was refused" | You pressed No on the permission prompt. Press **Re-apply** and allow it: kits need it. On a Mac, see [the permission prompt](#the-permission-prompt). |
 | Windows: "running scripts is disabled" | That happens only if you saved the script and ran it as a file. Use the one-line command as written; it doesn't need that setting. |
 
 ## What the installer connects to

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Pictures of the installer page for the README and docs/getting-started/install-mods.md:
-//   docs/images/installer-page.png, installer-details.png, installer-review.png, installer-done.png
+//   docs/images/installer-page.png, installer-review.png, installer-done.png
 //
 //   node dev/screenshots/installer.mjs [--firefox=<folder>]     (default: the private test copy)
 //
@@ -39,7 +39,7 @@ const post = (p, body) => fetch(base + p, { method: 'POST', headers: { 'X-Token'
 await post('/api/installs', { path: FX });
 await post('/api/profiles', { path: prof });
 // A few mods already on, so the page shows a lived-in profile.
-await post('/api/apply', { firefox: FX, profile: prof, mods: ['tab-throbbers', 'compact-tabs', 'page-transitions'], variants: { 'tab-throbbers': 'tab_throbber_blue_fx56.css' } });
+await post('/api/apply', { firefox: FX, profile: prof, mods: ['misc-mods', 'lumen'], variants: {} });
 
 const srv = spawn(process.execPath, [path.join(REPO, 'tools', 'incognifox', 'server.mjs')], {
   stdio: ['pipe', 'pipe', 'inherit'],
@@ -85,22 +85,18 @@ try {
   // The same look on every machine: dark, and a window wide enough for the three panes.
   await tool('eval_chrome', { code: `Services.prefs.setIntPref('layout.css.prefers-color-scheme.content-override', 0); window.resizeTo(1440, 1000); return true` });
   // 1. The page: a mod's details, with one more switched on and waiting.
-  await tab('Tabs');
-  await clickWhere(`return ${row('Tab Width')}.querySelector('.check')`, 'tick');
-  await clickWhere(`return ${row('Compact Tabs')}.querySelector('.pick')`, 'details');
-  await waitFor(`!!document.querySelector('#pane .compare') && !!document.querySelector('#pane .md')`, 'details');
+  await tab('Kits');
+  await clickWhere(`return ${row('VivaldiFox')}.querySelector('.check')`, 'tick');
+  await clickWhere(`return ${row('Misc Mods')}.querySelector('.pick')`, 'details');
+  await waitFor(`!!document.querySelector('#pane .md')`, 'details');
   await sleep(1500);
   await shot('installer-page.png');
-  // 2. A mod's settings.
-  await js(`document.querySelector('.settings').scrollIntoView({ block: 'center' }); const f = document.querySelector('.settings input'); f.value = 33; f.dispatchEvent(new Event('input')); return true`);
-  await sleep(500);
-  await shot('installer-details.png');
-  // 3. Review: now beside after a restart.
+  // 2. Review: now beside after a restart.
   await clickWhere(`return document.querySelector('#review')`, 'review');
-  await waitFor(`!!document.querySelector('.also')`, 'review');
+  await waitFor(`!!document.querySelector('.flow')`, 'review');
   await sleep(1200);
   await shot('installer-review.png');
-  // 4. Done.
+  // 3. Done.
   await clickWhere(`return document.querySelector('#apply')`, 'apply');
   await waitFor(`!!document.querySelector('.result')`, 'result');
   await sleep(900);

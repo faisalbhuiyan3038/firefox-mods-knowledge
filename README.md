@@ -32,84 +32,40 @@ A page opens in your web browser:
 
 To change something later, open **Firefox Mods** from your Start menu, Desktop or app menu (the installer offers to add it), or paste the line again. The [step-by-step guide](docs/getting-started/install-mods.md) covers each system in detail.
 
-**Installed Lumen or VivaldiFox?** Their features start switched off. In Firefox, open **Settings**, click **Lumen** or **VivaldiFox** at the bottom of the sidebar, and switch on what you want.
+**Installed Lumen, VivaldiFox or Misc Mods?** Their features start switched off. In Firefox, open **Settings**, click the kit's name at the bottom of the sidebar, and switch on what you want.
 
 ## Mods
 
-New here? Try [Compact Tabs](mods/css/compact-tabs/README.md) or [Tab Width](mods/css/tab-width/README.md) first. They only change styling and need no Administrator permission.
+New here? Try [Misc Mods](mods/kits/misc-mods/README.md) first: small changes you switch on one by one.
 
-The categories are the same as on the installer page. **CSS** mods only change styling. **Script** mods and **kits** run code inside Firefox; see [Before you install](#before-you-install).
-
-### Kits
-
-Bigger packages with many features and their own settings.
+Every mod here is a **kit**: a package of features you switch on and off in Firefox's Settings, without a restart. Kits run code inside Firefox; see [Before you install](#before-you-install).
 
 | Mod | What it does | Type | By |
 |---|---|---|---|
 | [Lumen](mods/kits/lumen/README.md) | A full redesign in two looks, Islands or Prism, for tabs on top or at either side. Adds auto-hide, animations, and features such as Peek, Tab overview and Tab islands. | Kit | faisalbhuiyan3038 |
 | [VivaldiFox](mods/kits/vivaldifox/README.md) | Vivaldi's features in Firefox: workspaces, tiling, panels, two-level tabs, sessions, notes and more. | Kit | faisalbhuiyan3038 |
+| [Misc Mods](mods/kits/misc-mods/README.md) | Fifteen small mods: compact or wider tabs, tab loading animations, page and tab transitions, sliding menus, a short address bar, a download ring, a startup password, DevTools themes and more. | Kit | faisalbhuiyan3038, Lockframe, aris-t2, MrOtherGuy |
 | [PiP Plus](mods/kits/pip-fix/README.md) | A new look and more controls for the Picture-in-Picture window, plus subtitles that Firefox normally can't show there. | Kit | faisalbhuiyan3038 |
 | [Halo DevTools](mods/kits/devtools-skins/README.md) | For web developers: a DevTools redesign with five looks (Halo, Glass, Ember, Daylight, Terminal). | Kit | faisalbhuiyan3038 |
 | [Smart Window for Zen](mods/kits/smart-window/README.md) | Only for Zen Browser: turns on Firefox's AI assistant, Smart Window, and fits it into Zen. | Kit | faisalbhuiyan3038 |
-
-### Tabs
-
-| Mod | What it does | Type | By |
-|---|---|---|---|
-| [Compact Tabs](mods/css/compact-tabs/README.md) | Shorter tabs, less padding | CSS | aris-t2 |
-| [Tab Width](mods/css/tab-width/README.md) | Max tab width, or tabs that fill the bar | CSS | aris-t2 (max width) |
-| [Tab Throbbers](mods/css/tab-throbbers/README.md) | Classic loading animations on tabs | CSS | aris-t2 (most of the art) |
-| [Tab Switch Transition](mods/js/tab-switch-transition/README.md) | Switching tabs slides the page in from that tab's side; new tabs rise in | Script | faisalbhuiyan3038 |
-
-### Look
-
-| Mod | What it does | Type | By |
-|---|---|---|---|
-| [Back/Forward Button Animation](mods/js/back-forward-button/README.md) | Back and Forward arrows squeeze and bounce when pressed | Script | faisalbhuiyan3038 |
-| [Animate Context Menus](mods/js/context-menu-slide-down/README.md) | Right-click menus slide into place | Script | Lockframe & Gemini |
-
-### Pages and media
-
-| Mod | What it does | Type | By |
-|---|---|---|---|
-| [Page Transitions](mods/js/page-transitions/README.md) | New pages rise in; Back and Forward slide in from their side | Script | faisalbhuiyan3038 |
-| [Scroll in Browser Margins](mods/js/scroll-in-browser-margins/README.md) | Scroll the page with the pointer just outside it, e.g. over the sidebar's edge | Script | faisalbhuiyan3038 |
-
-### Bars and panels
-
-| Mod | What it does | Type | By |
-|---|---|---|---|
-| [Minimal URL](mods/js/minimal-url/README.md) | Address bar shows only the site's name until you click it | Script | faisalbhuiyan3038 |
-| [Smooth Download Progress](mods/js/smooth-download-progress/README.md) | Download progress as a smoothly animated ring | Script | Lockframe |
-| [Status Panel Under Cursor](mods/js/status-panel-under-cursor/README.md) | The hovered link's address shows next to the pointer | Script | Lockframe |
-| [Zen Extension Row](mods/css/zen-extension-row/README.md) | Only for Zen Browser: extension icons in a row below the address bar instead of inside it (Single Toolbar layout) | CSS | faisalbhuiyan3038 |
-
-### Tools
-
-| Mod | What it does | Type | By |
-|---|---|---|---|
-| [Firefox Lock](mods/js/firefox-lock/README.md) | Password overlay at startup (a privacy screen) | Script | faisalbhuiyan3038 |
-| [DevTools Refined](mods/css/devtools-refined/README.md) | For web developers: 7 DevTools colour themes (Dracula, Ayu, Synthwave, …) plus optional animations | CSS | faisalbhuiyan3038 |
-| [Agent & Author Sheets](mods/js/agent-author-sheets/README.md) | For people who write their own CSS: loads two extra stylesheets that reach parts `userChrome.css` can't | Script | MrOtherGuy |
 
 ## Zen Browser
 
 Some mods also work in [Zen](https://zen-browser.app/), a browser based on Firefox. Choose Zen at the top right of the installer page, and it lists only these:
 
 - [Smart Window for Zen](mods/kits/smart-window/README.md), which Firefox has built in and Zen leaves out
-- [Zen Extension Row](mods/css/zen-extension-row/README.md), which moves extension icons out of the address bar into a row below it
+- [Misc Mods](mods/kits/misc-mods/README.md#zen-browser): Zen Extension Row, which moves extension icons out of the address bar into a row below it, and four more
 - [Lumen](mods/kits/lumen/README.md#zen-browser) and [VivaldiFox](mods/kits/vivaldifox/README.md#zen-browser), without the features Zen already has or that clash with it. Settings shows those switched off, with the reason.
 - [PiP Plus](mods/kits/pip-fix/README.md) and [Halo DevTools](mods/kits/devtools-skins/README.md)
-- [DevTools Refined](mods/css/devtools-refined/README.md), [Firefox Lock](mods/js/firefox-lock/README.md), [Page Transitions](mods/js/page-transitions/README.md) and [Tab Switch Transition](mods/js/tab-switch-transition/README.md)
 
 Checked with Zen 1.28b on Windows 11.
 
 ## Before you install
 
-- **Permission.** Script mods and kits need a small file in Firefox's program folder, so the first one asks for Administrator permission. CSS mods never ask.
-- **Trust.** Script mods and kits run with full access to your browser. You can read all the code here first, including the installers: [install.ps1](install.ps1) and [install.sh](install.sh). Without Python, the installer downloads a private copy and changes nothing else on your system.
+- **Permission.** Kits need a small file in Firefox's program folder, so the first one asks for Administrator permission.
+- **Trust.** Kits run with full access to your browser. You can read all the code here first, including the installers: [install.ps1](install.ps1) and [install.sh](install.sh). Without Python, the installer downloads a private copy and changes nothing else on your system.
 - **Undo.** **Options → Remove all mods** gives your files back exactly as they were.
-- **Snap and Flatpak.** Only CSS mods work with these versions of Firefox.
+- **Snap and Flatpak.** Kits don't work with these versions of Firefox: their program folder is read-only.
 - **Firefox updates.** If your mods stop after an update, open **Firefox Mods** and press **Re-apply**. Every mod's page has a **Tested on** line that says which Firefox it was checked with.
 
 ## Help
@@ -120,7 +76,7 @@ Checked with Zen 1.28b on Windows 11.
 
 ## More
 
-- [Install mods by hand](docs/getting-started/userchrome-css.md)
+- [Add your own CSS](docs/getting-started/userchrome-css.md) or [scripts](docs/getting-started/uc-js.md)
 - [Settings files (`user.js`)](config/README.md) for Firefox on desktop and Android
 - [Fixes for Floorp](forks/floorp/README.md), a browser based on Firefox
 - [Contribute a mod or a tip](CONTRIBUTING.md). Small tips are as welcome as big mods.

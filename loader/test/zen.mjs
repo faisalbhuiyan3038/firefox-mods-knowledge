@@ -23,7 +23,7 @@ if (!fs.existsSync(binary)) { console.error(`No Zen in ${app}. See the top of th
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-zen-"));
 const chromeDir = path.join(profile, "chrome");
 fs.cpSync(path.join(REPO, "loader/fmk"), path.join(chromeDir, "fmk"), { recursive: true });
-for (const kit of ["lumen", "vivaldifox", "pip-fix", "smart-window"]) fs.cpSync(path.join(REPO, "mods/kits", kit, "profile/chrome"), chromeDir, { recursive: true });
+for (const kit of ["lumen", "vivaldifox", "pip-fix", "smart-window", "misc-mods"]) fs.cpSync(path.join(REPO, "mods/kits", kit, "profile/chrome"), chromeDir, { recursive: true });
 
 // ---- a fake AI server: every question gets the answer "Stub reply."
 const ai = http.createServer((req, res) => {
@@ -116,23 +116,22 @@ try {
   check(bars[1].below && bars[2].below, "the address bar goes below the page and stays there when Zen's layout changes", bars);
   check(bars[3].parent === "zen-appcontent-navbar-container" && bars[4].parent === bars[0].parent, "and goes back to where Zen wants it", bars);
 
-  // ---- Zen Extension Row (mods/css), with one extension of each kind. Zen puts a button in the address bar when the sidebar gets wide enough for it
+  // ---- Zen Extension Row (Misc Mods), with one extension of each kind. Zen puts a button in the address bar when the sidebar gets wide enough for it
   for (const [kind, action] of [["page_action", { show_matches: ["<all_urls>"] }], ["browser_action", { default_area: "navbar" }]]) {
     fs.mkdirSync(path.join(profile, kind));
     fs.writeFileSync(path.join(profile, kind, "manifest.json"), JSON.stringify({ manifest_version: 2, name: kind, version: "1", browser_specific_settings: { gecko: { id: `${kind}@test` } }, [kind]: action }));
   }
-  const rowCss = "data:text/css," + encodeURIComponent(fs.readFileSync(path.join(REPO, "mods/css/zen-extension-row/zen-extension-row.css"), "utf8"));
-  const row = await zen(`const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs"), css = ${JSON.stringify(rowCss)}, U = windowUtils, root = document.documentElement, was = gBrowser.selectedTab;
+  const row = await zen(`const { AddonManager } = ChromeUtils.importESModule("resource://gre/modules/AddonManager.sys.mjs"), row = on => turn("miscmods", "zen-extension-row", on), root = document.documentElement, was = gBrowser.selectedTab;
     const wide = async px => { for (const e of [root, gNavToolbox]) px ? e.style.setProperty("--zen-sidebar-width", px) : e.style.removeProperty("--zen-sidebar-width"); gNavToolbox.style.width = px; dispatchEvent(new Event("resize")); await sleep(1000); };
     const look = () => { const box = s => document.querySelector(s).getBoundingClientRect(), icons = [...document.querySelectorAll("#urlbar :is(.urlbar-addon-page-action, .unified-extensions-item)")];
       return { icons: icons.length, visible: icons.every(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })), below: icons.every(e => e.getBoundingClientRect().top >= box(".urlbar-background").bottom), clear: icons.every(e => e.getBoundingClientRect().bottom <= box("#TabsToolbar").top), height: box("#nav-bar").height }; };
     const width = gNavToolbox.style.width, addons = [];
     for (const kind of ["page_action", "browser_action"]) addons.push(await AddonManager.installTemporaryAddon(new FileUtils.File(PathUtils.join(PathUtils.profileDir, kind))));
     const t = gBrowser.addTab("http://127.0.0.1:${ai.address().port}/", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); gBrowser.selectedTab = t; await sleep(2000); await wide("300px");
-    const out = { stock: look() }; U.loadSheetUsingURIString(css, U.USER_SHEET); await sleep(500); out.on = look();
-    Services.prefs.setBoolPref("zen.view.use-single-toolbar", false); await sleep(1000); out.multi = look(); U.removeSheetUsingURIString(css, U.USER_SHEET); await sleep(300); out.multiStock = look();
-    U.loadSheetUsingURIString(css, U.USER_SHEET); Services.prefs.clearUserPref("zen.view.use-single-toolbar"); await sleep(1000); for (const a of addons) await a.uninstall(); await sleep(500); out.none = look();
-    U.removeSheetUsingURIString(css, U.USER_SHEET); gBrowser.selectedTab = was; gBrowser.removeTab(t); await wide(""); gNavToolbox.style.width = width; return out;`);
+    const out = { stock: look() }; await row(true); await sleep(500); out.on = look();
+    Services.prefs.setBoolPref("zen.view.use-single-toolbar", false); await sleep(1000); out.multi = look(); await row(false); await sleep(300); out.multiStock = look();
+    await row(true); Services.prefs.clearUserPref("zen.view.use-single-toolbar"); await sleep(1000); for (const a of addons) await a.uninstall(); await sleep(500); out.none = look();
+    await row(false); gBrowser.selectedTab = was; gBrowser.removeTab(t); await wide(""); gNavToolbox.style.width = width; return out;`);
   check(row.stock.icons === 2 && !row.stock.visible && !row.stock.below, "Zen keeps extension icons hidden in the address bar", row);
   check(row.on.icons === 2 && row.on.visible && row.on.below && row.on.clear, "Zen Extension Row shows them between the address bar and the tabs", row);
   check(row.none.icons === 0 && row.none.height === row.stock.height && JSON.stringify(row.multi) === JSON.stringify(row.multiStock), "and changes nothing without icons or with several toolbars", row);

@@ -77,6 +77,7 @@ export function browserWindows() {
  * @param {Function} [kit.normalizeCombo] (typed shortcut) => shortcut name
  * @param {string} [kit.menuLabel]  Tools menu item label ("" = no item)
  * @param {string} [kit.menuId]
+ * @param {string} [kit.optionsURL] page to use when Firefox Settings can't show the pane (default: <base>options/options.html)
  * @param {string} [kit.widgetClass] class on the kit's toolbar widgets (default <tag>-widget)
  * @param {string[]} [kit.sheets]   kit-wide sheets (relative to base) for every window
  * @param {Function} [kit.extraCtx]      (st) => extra ctx members for a feature
@@ -89,7 +90,7 @@ export function createKit(kit) {
   const { tag, prefRoot: PREF, base: BASE, dir, defs } = kit;
   const MASTER = PREF + "enabled";
   /** The kit's own page: used when Firefox Settings can't show the pane. */
-  const optionsURL = BASE + "options/options.html";
+  const optionsURL = kit.optionsURL || BASE + "options/options.html";
   const title = kit.title || tag;
   const paneId = tag.toLowerCase().replace(/[^a-z0-9]/g, "");
   /** id -> { def, scope, wins: Map<win, Scope>, error, running, ready, mod, ctx } */

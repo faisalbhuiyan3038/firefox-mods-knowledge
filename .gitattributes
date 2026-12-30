@@ -1,7 +1,7 @@
 # Left out of GitHub's archives (the zip/tar.gz the one-line installers download).
 # None of it is installed into Firefox; the installer page loads missing pictures from GitHub.
 #
-# Only pictures ABOUT mods. Some mods draw with their own (mods/css/tab-throbbers/image/), so never
+# Only pictures ABOUT mods. Some mods draw with their own (mods/kits/misc-mods/…/tab-throbbers/image/), so never
 # write a plain *.png here. tools/installer/test_catalog.py checks it.
 screenshot.png            export-ignore
 before.png                export-ignore

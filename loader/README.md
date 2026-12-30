@@ -15,7 +15,6 @@ At startup the loader:
 
 1. **Boots every kit.** Each `<profile>/chrome/<folder>` with a `chrome.manifest` and a `boot.sys.mjs` is registered, then `chrome://<folder>/content/boot.sys.mjs` is imported. An error in one kit goes to the Browser Console and the others still load.
 2. **Runs uc.js scripts** from `<profile>/chrome/JS/` (see below).
-3. **Adds Misc Mods to Firefox Settings**: a switch for every script and for every CSS mod the installer put in the profile.
 
 If real fx-autoconfig is installed too (its `<profile>/chrome/utils/` folder), the loader starts fx-autoconfig and leaves `chrome/JS/` to it, so nothing runs twice. Nothing runs in safe mode.
 
@@ -83,12 +82,8 @@ Header lines read from the `// ==UserScript==` block:
 | `@backgroundmodule` | for `.uc.mjs`: run once at startup, not per window |
 
 - **Errors:** a script that throws is marked failed, and the next one still runs.
-- **Switching scripts off:** use **Settings → Misc Mods**, or fx-autoconfig's prefs, after a restart: `userChromeJS.enabled = false` stops them all, and `userChromeJS.scriptsDisabled` takes a comma-separated list of file names. Names of files that are gone are dropped from the list at startup.
+- **Switching scripts off** uses fx-autoconfig's prefs, after a restart: `userChromeJS.enabled = false` stops them all, and `userChromeJS.scriptsDisabled` takes a comma-separated list of file names.
 - **Not supported:** `@startup`, `@shutdown`, `@stylemode`, `.uc.css` files, `@WindowActor`, and fx-autoconfig's "User Scripts" menu. Scripts that need these still work once you install real fx-autoconfig's `utils/` folder; the loader then hands `chrome/JS/` to it.
-
-### Misc Mods and CSS
-
-The installer imports a CSS mod with `not -moz-pref("fmk.misc.<mod id>.off")`, so its switch works without a restart, and lists the mods under `misc` in `chrome/firefox-mods/installed.json`. [`fmk/misc.sys.mjs`](fmk/misc.sys.mjs) builds the page from that. A missing pref means on.
 
 ### UC_API
 
@@ -158,7 +153,7 @@ node loader/test/run.mjs stable
 node loader/test/run.mjs stable settings             # one suite
 ```
 
-The run installs the loader into a private Firefox copy and checks the header rules, load order, failure isolation, UC_API, every script in `mods/js/`, the hand-off to fx-autoconfig, and the panes in Firefox Settings: every kind of control and form, keyboard use, a pane that fails, all four kits side by side, and the Misc Mods switches.
+The run installs the loader into a private Firefox copy and checks the header rules, load order, failure isolation, UC_API, the hand-off to fx-autoconfig, and the panes in Firefox Settings: every kind of control and form, keyboard use, a pane that fails, and all four kits side by side.
 
 `node loader/test/zen.mjs` checks the kits in a private copy of Zen Browser (setup at the top of the file).
 

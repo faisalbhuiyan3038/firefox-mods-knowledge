@@ -1,0 +1,17 @@
+#statuspanel {
+  position: fixed !important;
+  bottom: unset !important;
+  right: unset !important;
+  margin: 0 !important;
+  display: block !important;
+  z-index: 2147483647 !important;
+}
+#statuspanel-label {
+  opacity: 0;
+  transition: opacity 83ms ease-in-out !important;
+  pointer-events: none !important;
+  transform: translateY(-16px) !important;
+}
+#statuspanel-label:not([hidden]) {
+  opacity: 1 !important;
+}
