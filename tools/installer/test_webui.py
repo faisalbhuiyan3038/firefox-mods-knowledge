@@ -169,6 +169,19 @@ class ZenTest(Base):
         self.catalog = Catalog(self.repo)
         self.assertEqual(self.apply(["ring"])["mods"], ["ring"])
 
+    def test_mods_only_for_zen(self):
+        readme = self.repo / "mods/js/ring/README.md"
+        write(readme, readme.read_text(encoding="utf-8").replace("| **Type**", "| **Zen** | Only |\n| **Type**", 1))
+        self.catalog = Catalog(self.repo)
+        self.assertEqual(self.apply(["ring"])["mods"], ["ring"])
+        for name in ("zen.exe", "zen"):
+            (self.fx / name).unlink()
+        for name in ("firefox.exe", "firefox"):
+            write(self.fx / name, "")
+        self.inst = locate.resolve_install(self.fx)
+        with self.assertRaisesRegex(fm.ModsError, "Only for Zen: Ring"):
+            self.apply(["ring"])
+
     def test_profiles_go_with_their_browser(self):
         root = Path(self.tmp.name).resolve() / "zen"
         mine = root / "Profiles" / "x.Default (release)"

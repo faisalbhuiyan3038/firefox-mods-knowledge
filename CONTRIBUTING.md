@@ -43,6 +43,7 @@ The [installer page](docs/getting-started/install-mods.md) has no list of mods t
 | `\| **Category** \| Tabs \|` | where the page lists it: Tabs, Look, Pages and media, Bars and panels, Kits or Tools. Lint fails without it |
 | `\| **Requires** \| [other](../other/README.md) \|` | mods switched on along with yours. Link them; a name without a link is ignored. Across kinds: `../../kits/<id>/README.md` |
 | `\| **Conflicts** \| [halo](../../kits/devtools-skins/README.md): … \|` | mods that can't be on with yours |
+| `\| **Zen** \| Yes \|` | also offered to people who use Zen Browser. `Only` offers it to them and not to Firefox users. Without the row, the mod isn't offered for Zen |
 | `\| **Tested on** \| Firefox 161.0, Windows 11 (…) \|` | shown in the details |
 | `![...](screenshot.png)` | the picture (the first image in the README, else `screenshot.*`) |
 | `\| **Compare** \| [before](before.png), [after](after.png) \|` | a slider between the two, instead of the picture |

@@ -57,11 +57,12 @@ class CatalogTest(unittest.TestCase):
         self.assertEqual(cat.to_json()[0]["category"], "Pages and media")
 
     def test_zen_row(self):
-        for row, zen in (("| **Zen** | Yes |\n", True), ("| **Zen** | Yes, without 2 of its modules |\n", True),
-                         ("| **Zen** | No |\n", False), ("", False)):
+        for row, zen, only in (("| **Zen** | Yes |\n", True, False), ("| **Zen** | Yes, without 2 of its modules |\n", True, False),
+                               ("| **Zen** | Only |\n", True, True), ("| **Zen** | No |\n", False, False), ("", False, False)):
             cat = self.mod("| **Category** | Tabs |\n" + row)
             self.assertEqual(cat["some-mod"].zen, zen, row)
             self.assertEqual(cat.to_json()[0]["zen"], zen, row)
+            self.assertEqual(cat.to_json()[0]["zenOnly"], only, row)
 
     def test_missing_category_is_reported_and_still_shown(self):
         cat = self.mod("")

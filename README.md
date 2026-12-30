@@ -50,6 +50,7 @@ Bigger packages with many features and their own settings.
 | [VivaldiFox](mods/kits/vivaldifox/README.md) | Vivaldi's features in Firefox: workspaces, tiling, panels, two-level tabs, sessions, notes and more. | Kit | faisalbhuiyan3038 |
 | [PiP Plus](mods/kits/pip-fix/README.md) | A new look and more controls for the Picture-in-Picture window, plus subtitles that Firefox normally can't show there. | Kit | faisalbhuiyan3038 |
 | [Halo DevTools](mods/kits/devtools-skins/README.md) | For web developers: a DevTools redesign with five looks (Halo, Glass, Ember, Daylight, Terminal). | Kit | faisalbhuiyan3038 |
+| [Smart Window for Zen](mods/kits/smart-window/README.md) | Only for Zen Browser: turns on Firefox's AI assistant, Smart Window, and fits it into Zen. | Kit | faisalbhuiyan3038 |
 
 ### Tabs
 
@@ -94,6 +95,7 @@ Bigger packages with many features and their own settings.
 
 Some mods also work in [Zen](https://zen-browser.app/), a browser based on Firefox. Choose Zen at the top right of the installer page, and it lists only these:
 
+- [Smart Window for Zen](mods/kits/smart-window/README.md), which Firefox has built in and Zen leaves out
 - [Lumen](mods/kits/lumen/README.md#zen-browser) and [VivaldiFox](mods/kits/vivaldifox/README.md#zen-browser), without the features Zen already has or that clash with it. Settings shows those switched off, with the reason.
 - [PiP Plus](mods/kits/pip-fix/README.md) and [Halo DevTools](mods/kits/devtools-skins/README.md)
 - [DevTools Refined](mods/css/devtools-refined/README.md), [Firefox Lock](mods/js/firefox-lock/README.md), [Page Transitions](mods/js/page-transitions/README.md) and [Tab Switch Transition](mods/js/tab-switch-transition/README.md)
@@ -125,4 +127,4 @@ Checked with Zen 1.28b on Windows 11.
 
 Mods by other authors come from **aris-t2**'s [customcssforfx](https://github.com/aris-t2/customcssforfx), **Lockframe**, and **MrOtherGuy**'s [fx-autoconfig](https://github.com/MrOtherGuy/fx-autoconfig), whose script format the shared loader also reads. Some of my own mods build on an idea or code from another author; each mod's README names its authors.
 
-Original work is [MIT](LICENSE). Mods by other authors keep their authors' terms and credit (see each mod's README). VivaldiFox and Lumen are [MPL-2.0](mods/kits/vivaldifox/LICENSE).
+Original work is [MIT](LICENSE). Mods by other authors keep their authors' terms and credit (see each mod's README). VivaldiFox, Lumen and Smart Window for Zen are [MPL-2.0](mods/kits/vivaldifox/LICENSE).

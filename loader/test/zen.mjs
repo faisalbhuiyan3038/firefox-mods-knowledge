@@ -6,8 +6,10 @@
 //   python tools/installer/firefox_mods.py hook install --firefox mods/kits/vivaldifox/.test/zen
 // Uses a throwaway profile. Checks that features marked `zen: "<reason>"` can't run, that every
 // other one starts without an error, and the places where the kits act differently in Zen.
+// Smart Window talks to a fake AI server in this file, so it needs no account and sends nothing out.
 import { spawn } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,7 +23,28 @@ if (!fs.existsSync(binary)) { console.error(`No Zen in ${app}. See the top of th
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "fmk-zen-"));
 const chromeDir = path.join(profile, "chrome");
 fs.cpSync(path.join(REPO, "loader/fmk"), path.join(chromeDir, "fmk"), { recursive: true });
-for (const kit of ["lumen", "vivaldifox", "pip-fix"]) fs.cpSync(path.join(REPO, "mods/kits", kit, "profile/chrome"), chromeDir, { recursive: true });
+for (const kit of ["lumen", "vivaldifox", "pip-fix", "smart-window"]) fs.cpSync(path.join(REPO, "mods/kits", kit, "profile/chrome"), chromeDir, { recursive: true });
+
+// ---- a fake AI server: every question gets the answer "Stub reply."
+const ai = http.createServer((req, res) => {
+  let body = "";
+  req.on("data", d => body += d).on("end", () => {
+    let stream = false;
+    try { stream = JSON.parse(body).stream; } catch {}
+    const choice = part => JSON.stringify({ id: "x", object: stream ? "chat.completion.chunk" : "chat.completion", choices: [{ index: 0, ...part }] });
+    if (!stream) return res.setHeader("content-type", "application/json").end(choice({ message: { role: "assistant", content: "Stub reply." }, finish_reason: "stop" }));
+    res.setHeader("content-type", "text/event-stream");
+    res.end([choice({ delta: { role: "assistant", content: "Stub reply." }, finish_reason: null }), choice({ delta: {}, finish_reason: "stop" }), "[DONE]"].map(d => `data: ${d}\n\n`).join(""));
+  });
+});
+await new Promise(r => ai.listen(0, "127.0.0.1", r));
+const aiUrl = `http://127.0.0.1:${ai.address().port}/v1`;
+const AI_PREFS = {
+  "browser.smartwindow.endpoint": aiUrl, "browser.smartwindow.customEndpoint": aiUrl, "browser.smartwindow.searchQuery.endpointURL": aiUrl, "browser.smartwindow.apiKey": "stub", "browser.smartwindow.model": "stub",
+  "browser.smartwindow.firstrun.modelChoice": "0", "browser.smartwindow.firstrun.hasCompleted": true, "browser.smartwindow.tos.consentTime": Math.floor(Date.now() / 1000),
+  "browser.smartwindow.auth.impl": "guest", "browser.smartwindow.auth.guest.token": "stub",
+  "browser.smartwindow.memories.generateFromConversation": false, "browser.smartwindow.memories.generateFromHistory": false,
+};
 
 let failed = 0;
 const check = (ok, name, detail) => { if (!ok) failed++; console.log(`${ok ? "PASS" : "FAIL"} ${name}${ok || detail === undefined ? "" : " — " + JSON.stringify(detail).slice(0, 500)}`); };
@@ -103,10 +126,73 @@ try {
     _test.snooze(window, [a, b], { wakeAt: Date.now() + 100 }); await sleep(1200); const gone = !gBrowser.tabGroups.some(g => g.label === "Solo"); _test.wakeDue(); await sleep(1000);
     const g = gBrowser.tabGroups.find(g => g.label === "Solo"); return { gone, tabs: g?.tabs.length };`);
   check(regroup.gone && regroup.tabs === 2, "an archived tab group is rebuilt", regroup);
+
+  // ---- Smart Window
+  const SMART = `
+    const { AIWindow } = ChromeUtils.importESModule("moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs");
+    const { AIWindowUI } = ChromeUtils.importESModule("moz-src:///browser/components/aiwindow/ui/modules/AIWindowUI.sys.mjs");
+    const { BrowserWindowTracker } = ChromeUtils.importESModule("resource:///modules/BrowserWindowTracker.sys.mjs");
+    const until = async (f, ms = 8000) => { for (const end = Date.now() + ms; Date.now() < end; await sleep(80)) { try { const v = await f(); if (v) return v; } catch {} } return null; };
+    const smart = async (on, w = window) => { if (AIWindow.isAIWindowActive(w) !== on) AIWindow.toggleAIWindow(w, on); await sleep(600); };
+    const open = async aiWindow => { const w = await BrowserWindowTracker.promiseOpenWindow({ aiWindow, openerWindow: window }); await until(() => w.gBrowserInit?.delayedStartupFinished); await sleep(1200); return w; };
+    const page = tab => tab.linkedBrowser.currentURI?.spec;
+    const CHAT = AIWindow.newTabURL;
+  `;
+  const smart = code => zen(SMART + code);
+
+  await zen(`for (const [k, v] of Object.entries(${JSON.stringify(AI_PREFS)})) Services.prefs[{ string: "setStringPref", number: "setIntPref", boolean: "setBoolPref" }[typeof v]](k, v); return 1;`);
+  const tab = await smart(`await until(() => gBrowserInit.delayedStartupFinished && gZenWorkspaces._hasInitializedTabsStrip); await sleep(1000); await smart(false); const button = document.getElementById("ai-window-toggle").checkVisibility();
+    gURLBar.view.close(); gURLBar.blur(); await sleep(300); BrowserCommands.openTab(); await until(() => gURLBar.hasAttribute("zen-floating-urlbar"), 3000);
+    const plain = { floating: gURLBar.hasAttribute("zen-floating-urlbar"), chat: page(gBrowser.selectedTab) === CHAT }; gURLBar.handleRevert?.(); gURLBar.view?.close(); gURLBar.blur();
+    await smart(true); BrowserCommands.openTab(); await until(() => page(gBrowser.selectedTab) === CHAT); await sleep(300);
+    const t = gBrowser.selectedTab, clear = () => t.linkedBrowser.getAttribute("transparent"), chat = { page: page(t) === CHAT, floating: gURLBar.hasAttribute("zen-floating-urlbar"), clear: clear() };
+    t.linkedBrowser.loadURI(Services.io.newURI("about:robots"), { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); await until(() => page(t) === "about:robots"); await sleep(300);
+    const left = clear(); gBrowser.removeTab(t); return { button, plain, chat, left };`);
+  check(tab.button, "Smart Window's switcher is visible");
+  check(tab.plain.floating && !tab.plain.chat && tab.chat.page && !tab.chat.floating, "New Tab opens the chat page in a Smart Window and Zen's address bar elsewhere", tab);
+  check(tab.chat.clear === "true" && tab.left === null, "chat pages are transparent, and only those", tab);
+
+  const side = await smart(`await smart(true); gBrowser.selectedTab = add("side"); await sleep(700); if (!AIWindowUI.isSidebarOpen(window)) AIWindowUI.toggleSidebar(window); await sleep(900);
+    const box = document.getElementById("ai-window-box").getBoundingClientRect(), web = gBrowser.selectedBrowser.getBoundingClientRect(); AIWindowUI.closeSidebar(window); await sleep(700);
+    return { box: [box.left, box.right], web: [web.left, web.right], width: innerWidth, open: AIWindowUI.isSidebarOpen(window) };`);
+  check(side.box[1] - side.box[0] > 200 && side.box[1] <= side.width && (side.box[0] >= side.web[1] || side.box[1] <= side.web[0]) && !side.open, "the assistant opens beside the page and closes", side);
+
+  const types = await smart(`await smart(true); const a = await open(false), b = await open(undefined), out = [AIWindow.isAIWindowActive(a), AIWindow.isAIWindowActive(b)]; a.close(); b.close();
+    await smart(false); const c = await open(true); out.push(AIWindow.isAIWindowActive(c)); c.close(); return out;`);
+  check(String(types) === "false,true,true", "a new window is Smart or not as asked", types);
+
+  const chat = await smart(`await smart(true); window.focus(); BrowserCommands.openTab(); const id = await until(() => gBrowser.selectedTab.id);
+    const at = w => w.gBrowser.tabs.find(t => t.id === id), chat = w => at(w)?.linkedBrowser.contentDocument?.querySelector("ai-window")?.conversation, read = w => { const c = chat(w); return c && [c.id, c.messages.length].join(); };
+    await until(() => chat(window)); at(window).linkedBrowser.contentDocument.querySelector("ai-window").submitChatMessage({ text: "hi", submitType: "menu", contextPageUrl: null });
+    if (!await until(() => /Stub reply/.test(chat(window).messages.at(-1).content?.body))) return ["no reply"]; await sleep(500); const out = [read(window)];
+    const go = async w => { w.focus(); w.gBrowser.selectedTab = at(w); await until(() => chat(w)?.messages.length, 4000); await sleep(400); out.push(read(w) ?? null); };
+    const other = await open(true); await go(other); await go(window); await go(other); other.close(); await until(() => other.closed); await sleep(500); await go(window); return out;`);
+  check(chat.length === 5 && chat.every(c => c === chat[0]), "a chat keeps its messages when it moves between windows and its window closes", chat);
+
+  const group = await smart(`await smart(true); const a = add("g1"), b = add("g2"); await sleep(500); const g = gBrowser.addTabGroup([a, b], { label: "Smart" }); await sleep(300); const n = g?.tabs.length; g?.ungroupTabs(); await sleep(300);
+    return [n, !!a.group, !!b.group, a.isConnected];`);
+  check(String(group) === "2,false,false,true", "tabs can be grouped without giving a position, and ungrouped", group);
+
+  const restart = async on => {
+    await smart(`Services.prefs.setBoolPref("browser.smartwindow.isDefaultWindow", ${on}); await smart(${!on}); return 1;`);
+    const { result } = await rpc("tools/call", { name: "browser_restart", arguments: {} });
+    if (result?.isError) throw new Error(result.content[0]?.text);
+    return smart(`await until(() => gBrowserInit.delayedStartupFinished); const on = await until(() => AIWindow.isAIWindowActive(window), 5000); return !!on;`);
+  };
+  check(await restart(false), "a Smart Window comes back after a restart");
+  check(await restart(true), "\"Use Smart Window by default\" makes the first window Smart");
+
+  const off = await smart(`Services.prefs.clearUserPref("browser.smartwindow.isDefaultWindow"); await smart(true); const root = document.documentElement, P = Services.prefs, prefs = () => ["browser.smartwindow.enabled", "browser.ml.enable", "browser.preferences.aiControls"].map(n => P.getBoolPref(n, false));
+    const before = prefs(); P.setBoolPref("zensmartwindow.enabled", false); await sleep(1000); BrowserCommands.openTab(); await sleep(800);
+    const r = { before, after: prefs(), smart: root.hasAttribute("ai-window"), floating: gURLBar.hasAttribute("zen-floating-urlbar"), clear: document.querySelectorAll("browser[type=content][transparent]:not([zen-empty-tab] *)").length, own: Object.hasOwn(gBrowser, "addTabGroup"), button: document.getElementById("ai-window-toggle")?.checkVisibility() ?? false };
+    P.clearUserPref("zensmartwindow.enabled"); await sleep(1000); r.again = prefs(); r.errors = Health.errors.map(e => e.message); return r;`);
+  check(off.before.every(Boolean) && !off.after.some(Boolean) && !off.smart && off.floating && !off.own && !off.button, "switching the kit off gives stock Zen back", off);
+  check(off.again.every(Boolean) && !off.errors.length, "and on again, with no errors reported", off);
 } catch (e) {
   check(false, "no unexpected error", e.message);
 } finally {
   server.stdin.end();
+  ai.close(); ai.closeAllConnections();
   await new Promise(r => { server.once("exit", r); setTimeout(() => { server.kill(); r(); }, 15000); });
   try { fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch (e) { console.log(`left behind: ${profile} (${e.message})`); }
   console.log(failed ? `\n${failed} check(s) failed` : "\nAll checks passed");

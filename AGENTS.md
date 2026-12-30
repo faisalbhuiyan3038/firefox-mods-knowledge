@@ -10,7 +10,7 @@ If the checkout also has a machine-specific instruction file (for example an unt
 |---|---|---|
 | `mods/css/<mod>/` | `userChrome.css` / `userContent.css` mods | No JS, no loader |
 | `mods/js/<mod>/` | uc.js scripts | Must run on the shared loader (fx-autoconfig script format) |
-| `mods/kits/<kit>/` | Multi-file profile setups: `lumen`, `vivaldifox`, `pip-fix` (PiP Plus), `devtools-skins` (Halo DevTools) | Own README, installer and test suite each |
+| `mods/kits/<kit>/` | Multi-file profile setups: `lumen`, `vivaldifox`, `pip-fix` (PiP Plus), `devtools-skins` (Halo DevTools), `smart-window` (Zen only) | Own README, installer and test suite each |
 | `loader/` | The one shared autoconfig loader: `config.js`, `config-prefs.js`, `fmk/` (installed to `<profile>/chrome/fmk/`), installers, tests | Every kit and uc.js script depends on it |
 | `config/` | `user.js` snippets (`desktop/`, `android/`) | |
 | `forks/<browser>/` | Fork-specific material (Floorp) | |
@@ -97,7 +97,7 @@ For visual or interaction checks, and for any site that checks for bots (Cloudfl
 
 - `mods/kits/lumen/TASKS.md` and `mods/kits/vivaldifox/TASKS.md` track work (`[x]` done and tested in real Firefox, `[!]` done with a README-recorded limitation, `[ ]` open). Update them when you finish or change a tracked item; record limitations in the kit README's known-limits section.
 - Lumen design history is in `mods/kits/lumen/docs/01-…05-*.md`; visual references in `docs/results/`.
-- Licences: VivaldiFox and Lumen are MPL-2.0 (own `LICENSE`); bundled fonts are OFL with licence files beside them; the rest is MIT.
+- Licences: VivaldiFox, Lumen and Smart Window for Zen are MPL-2.0 (own `LICENSE`); bundled fonts are OFL with licence files beside them; the rest is MIT.
 
 ## Safety
 

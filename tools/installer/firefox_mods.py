@@ -481,6 +481,10 @@ def apply(catalog, profile, install, selected, variants=None, settings=None, dro
         not_zen = [catalog[i].name for i in ids if not catalog[i].zen]
         if not_zen:
             raise ModsError("Not available for Zen: " + ", ".join(not_zen))
+    elif install:
+        only_zen = [catalog[i].name for i in ids if catalog[i].zen_only]
+        if only_zen:
+            raise ModsError("Only for Zen: " + ", ".join(only_zen))
     clash = catalog.conflicts_in(ids)
     if clash:
         raise ModsError("These can't be on together: " + "; ".join(f"{catalog[a].name} and {catalog[b].name}" for a, b in clash))
@@ -654,7 +658,7 @@ def main(argv=None):
         if args.cmd == "list":
             for m in catalog.mods.values():
                 extra = f"  styles: {', '.join(m.variants)}" if m.variants else ""
-                say(f"{m.kind:4} {m.id:28} {m.name}{' (also for Zen)' if m.zen else ''}{extra}")
+                say(f"{m.kind:4} {m.id:28} {m.name}{' (only for Zen)' if m.zen_only else ' (also for Zen)' if m.zen else ''}{extra}")
             return 0
         if args.cmd == "installs":
             profiles = locate.find_profiles()

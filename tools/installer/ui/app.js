@@ -803,13 +803,13 @@
   }
   /** Profiles in Zen's own folder are for Zen, those in Firefox's for Firefox; ones added by hand fit both. */
   const fits = p => p.zen === undefined || !install() || p.zen === install().zen;
-  /** The mods on offer: all of them, or with Zen chosen the ones made to work there. */
+  /** The mods on offer: with Zen chosen the ones made to work there, else all but those only for Zen. */
   function offerMods() {
     const zen = !!(install() && install().zen);
     if (S.rules && S.zen === zen) return;
     const first = !S.rules;
     S.zen = zen;
-    S.rules = new Rules(S.mods.filter(m => !zen || m.zen));
+    S.rules = new Rules(S.mods.filter(m => zen ? m.zen : !m.zenOnly));
     S.categories = S.allCategories.filter(c => S.rules.mods.some(m => m.category === c));
     if (first) return;
     S.tab = S.categories[0];
