@@ -27,7 +27,13 @@ param(
   [switch]$Uninstall
 )
 $ErrorActionPreference = "Stop"
-if (-not $PSBoundParameters.ContainsKey("FirefoxDir") -and $ProfileDir -like "$env:APPDATA\zen\*") { $FirefoxDir = "$env:ProgramFiles\Zen Browser" }
+if (-not $PSBoundParameters.ContainsKey("FirefoxDir") -and $ProfileDir) {
+  # The profile records the browser that last used it, wherever Firefox or Zen is installed.
+  $compat = Join-Path $ProfileDir "compatibility.ini"
+  $last = if (Test-Path $compat) { (Get-Content $compat) -match '^LastPlatformDir=' -replace '^LastPlatformDir=', '' | Select-Object -First 1 }
+  if ($last -and (Test-Path $last)) { $FirefoxDir = $last }
+  elseif ($ProfileDir -like "$env:APPDATA\zen\*") { $FirefoxDir = "$env:ProgramFiles\Zen Browser" }
+}
 $Root = Split-Path -Parent $PSScriptRoot
 $LoaderDir = Join-Path $Root "..\..\..\loader"
 $FallbackBegin = "/* pipplus-fallback */"
@@ -107,6 +113,11 @@ if ($Uninstall) {
 
 New-Item -ItemType Directory -Force $chrome | Out-Null
 
+# The shared loader goes first: <profile>\chrome\fmk and the autoconfig hook in the Firefox or Zen
+# folder (merged with any other autoconfig; older per-kit hooks are cleaned up). It stops here
+# without admin rights, instead of leaving a restyled player without PiP Plus's buttons.
+if (-not $CssOnly) { & (Join-Path $LoaderDir "install.ps1") -FirefoxDir $FirefoxDir -ProfileDir $ProfileDir }
+
 # The CSS-only restyle is installed in both modes: it switches itself off
 # whenever the full mod is running, and keeps PiP styled if the loader breaks.
 $css = Get-Content (Join-Path $Root "fallback\userChrome.css") -Raw
@@ -121,14 +132,12 @@ if ($CssOnly) {
   return
 }
 
-# 1. The mod (profile).
+# The mod (profile).
 if (Test-Path $modDst) { Remove-Item $modDst -Recurse -Force -Confirm:$false }
 Copy-Item (Join-Path $Root "profile\chrome\pipplus") $modDst -Recurse
 Write-Host "Installed the mod into $modDst"
 
-# 2. The shared loader: <profile>\chrome\fmk and the autoconfig hook in the Firefox folder
-#    (merged with any other autoconfig; older per-kit hooks are cleaned up).
-& (Join-Path $LoaderDir "install.ps1") -FirefoxDir $FirefoxDir -ProfileDir $ProfileDir
+Clear-StartupCache
 
 Write-Host "`nDone. Restart Firefox and open Picture-in-Picture on any video."
 Write-Host "Settings: the gear button in the PiP window, or pipplus.* in about:config."

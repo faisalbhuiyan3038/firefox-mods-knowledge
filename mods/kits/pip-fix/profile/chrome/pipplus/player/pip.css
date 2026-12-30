@@ -11,8 +11,9 @@
 
 :root[pipplus] {
   --pp-accent: #8b7cff;
+  --pp-on-accent: #101016;
   --pp-glass: rgba(16, 16, 22, 0.58);
-  --pp-glass-strong: rgba(20, 20, 28, 0.9);
+  --pp-glass-strong: color-mix(in srgb, var(--pp-accent) 10%, rgba(16, 16, 22, 0.98));
   --pp-line: rgba(255, 255, 255, 0.12);
   --pp-dim: rgba(255, 255, 255, 0.72);
   --pp-hover: rgba(255, 255, 255, 0.14);
@@ -224,13 +225,25 @@
   border-radius: 50% !important;
   background-color: var(--pp-accent) !important;
   background-size: 46% !important;
+  fill: var(--pp-on-accent);
   box-shadow: 0 2px 10px color-mix(in srgb, var(--pp-accent) 45%, transparent);
 }
 :root[pipplus] #playpause:hover {
   filter: brightness(1.12);
 }
-:root[pipplus] :is(#seekBackward, #seekForward) {
-  background-size: 62% !important;
+/* Own icons: Firefox and Zen draw these at different sizes, and the skip arrows
+   always say 5 seconds. */
+:root[pipplus] #seekBackward {
+  background-image: url("chrome://pipplus/content/icons/back.svg");
+}
+:root[pipplus] #seekForward {
+  background-image: url("chrome://pipplus/content/icons/forward.svg");
+}
+:root[pipplus] #fullscreen {
+  background-image: url("chrome://pipplus/content/icons/fullscreen.svg");
+}
+:root[pipplus] body:fullscreen #fullscreen {
+  background-image: url("chrome://pipplus/content/icons/fullscreen-exit.svg");
 }
 
 /* The native timestamp is replaced by .pp-time (elapsed/remaining toggle). */
@@ -616,7 +629,7 @@
 .pp-chip[active],
 .pp-seg button[active] {
   background: var(--pp-accent);
-  color: #fff;
+  color: var(--pp-on-accent);
 }
 .pp-chip {
   flex: 1 0 calc(20% - 4px);
@@ -723,15 +736,202 @@
   --pp-btn: clamp(22px, 7vmin, 28px);
   --pp-bar-gap: 6px;
 }
-:root[pp-compact] #controls-bottom {
+:root[pp-compact]:not([pp-quiet]) #controls-bottom {
   padding: 2px 6px 3px;
   border-radius: 12px;
 }
-:root[pp-compact] :is(#seekBackward, #seekForward, .pp-loop, .pp-shot, #audio-scrubber) {
+:root[pp-compact]:not([pp-quiet]) :is(#seekBackward, #seekForward, .pp-loop, .pp-shot, #audio-scrubber) {
   display: none !important;
 }
 :root[pp-compact] .pp-title {
   display: none;
+}
+
+/* ---------------------------------------------------------------- quiet layout */
+
+/*
+ * No bar: play and skip on the picture, the timeline along the bottom edge and
+ * every other button in one row next to Close (.end-controls). The row shows
+ * the pinned and active buttons; .pp-more opens the rest ([pp-more]).
+ */
+:root[pipplus]:not([pp-quiet]) .pp-more {
+  display: none;
+}
+:root[pp-quiet] {
+  --pp-edge: calc(8px + var(--resize-margin));
+  --pp-big: clamp(40px, 17vmin, 84px);
+}
+:root[pp-quiet] #controls-bottom {
+  opacity: 1;
+  transform: none;
+  left: 6px;
+  right: 6px;
+  bottom: 8px;
+  display: flex;
+  align-items: center;
+  padding: 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+:root[pp-quiet] .controls-bottom-upper {
+  width: auto;
+}
+:root[pp-quiet]:not([pp-timeline]) .controls-bottom-upper {
+  flex: 1;
+}
+:root[pp-quiet] :is(.controls-bottom-lower, .pp-live, .scrubber-no-drag) {
+  opacity: 0;
+  transition: opacity 180ms linear;
+}
+:root[pp-quiet] #controls:is([showing], [keying], [donthide]) :is(.controls-bottom-lower, .pp-live, .scrubber-no-drag),
+:root[pp-quiet] body:not(:fullscreen) #controls:hover :is(.controls-bottom-lower, .pp-live, .scrubber-no-drag) {
+  opacity: 1;
+}
+:root[pp-quiet] #controls-bottom-gradient {
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.6), transparent);
+  height: min(80px, 30vh);
+}
+:root[pp-quiet] .pp-time {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+/* Play and skip. */
+:root[pp-quiet] .center-controls {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: max-content;
+  height: max-content;
+  gap: clamp(10px, 9vw, 96px);
+}
+:root[pp-quiet] #controls-bottom .center-controls .control-button {
+  width: var(--pp-big) !important;
+  height: var(--pp-big) !important;
+  border-radius: 50% !important;
+  background-color: transparent !important;
+  background-size: 52% !important;
+  box-shadow: none;
+  fill: #fff;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.75));
+}
+:root[pp-quiet] #controls-bottom .center-controls #playpause {
+  background-size: 62% !important;
+}
+:root[pp-quiet] #controls-bottom .center-controls .control-button:is(:hover, :focus-visible) {
+  background-color: rgba(0, 0, 0, 0.4) !important;
+}
+
+/* Timeline: a line on the bottom edge, thicker under the pointer. It stays
+   visible at rest. The hit area leaves the window's resize edge free. */
+:root[pp-quiet] .pp-timeline {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: var(--resize-margin);
+  height: 12px;
+}
+:root[pp-quiet] .pp-tl-track {
+  top: auto;
+  bottom: calc(-1 * var(--resize-margin));
+  height: 3px;
+  margin: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+:root[pp-quiet] .pp-timeline:is(:hover, [dragging]) .pp-tl-track {
+  height: 12px;
+  margin: 0;
+}
+:root[pp-quiet] .pp-tl-thumb {
+  display: none;
+}
+:root[pp-quiet] body:fullscreen #controls:not([showing], [keying], [donthide]) .pp-timeline {
+  opacity: 0;
+}
+
+/* The button row. */
+:root[pp-quiet] .end-controls {
+  position: fixed;
+  top: var(--pp-edge);
+  right: calc(var(--pp-edge) + var(--pp-btn) + 6px);
+  max-width: calc(100vw - 2 * var(--pp-edge) - var(--pp-btn) - 6px);
+  flex-wrap: wrap;
+  gap: 6px;
+}
+:root[pp-quiet] #close[mac="true"] ~ #controls-bottom .end-controls {
+  right: var(--pp-edge);
+}
+:root[pp-quiet] #controls-bottom .end-controls > .control-button {
+  position: relative;
+  inset: auto;
+  border-radius: 50%;
+  background-color: var(--pp-glass);
+  background-size: 50%;
+  border: 1px solid var(--pp-line) !important;
+  fill: #fff;
+  backdrop-filter: blur(10px);
+}
+/* Firefox drops some of these in small windows; here the row wraps instead. */
+:root[pp-quiet] .end-controls > .control-button:not([hidden]) {
+  display: block !important;
+}
+:root[pp-quiet]:not([pp-more]) .end-controls > :is(.control-button, #audio-scrubber):not([pp-pin], .pp-more, [changed], [state="a"], [state="on"]) {
+  display: none !important;
+}
+:root[pp-quiet] #controls-bottom .end-controls > .control-button:is(:hover, :focus-visible):enabled {
+  background-color: rgba(70, 70, 82, 0.85);
+}
+:root[pp-quiet] #controls-bottom .end-controls > .pp-speed {
+  border-radius: calc(var(--pp-btn) / 2);
+}
+:root[pp-quiet] #controls-bottom .end-controls > :is([changed], [state="a"], [state="on"], [aria-expanded="true"]) {
+  color: var(--pp-on-accent);
+  fill: var(--pp-on-accent);
+  background-color: var(--pp-accent) !important;
+}
+.pp-more {
+  background-image: url("chrome://pipplus/content/icons/more.svg");
+}
+:root[pp-quiet] .end-controls > .control-button:is(:hover, :focus-visible)::after {
+  position: absolute;
+  inset: calc(100% + 6px) 0 auto auto;
+  float: none;
+  translate: none;
+  transform: none;
+  color: #fff;
+  font: menu;
+  font-size: 11px;
+}
+:root[pp-quiet] #close[mac="true"] ~ .pp-title {
+  display: block;
+  left: calc(8px + var(--pp-btn) + 10px);
+}
+:root[pp-quiet][pp-notitle] .pp-title {
+  display: none;
+}
+
+/* Panels open under the row. */
+:root[pp-quiet] .end-controls > .panel {
+  top: calc(100% + 8px);
+  bottom: auto;
+  inset-inline: auto 0;
+  transform: none;
+}
+:root[pp-quiet] .pp-speed-panel {
+  top: calc(var(--pp-btn) + 16px);
+  bottom: auto;
+  right: 8px;
+  max-height: calc(100vh - var(--pp-btn) - 32px);
+}
+.pp-pins .pp-chip {
+  flex: 0 1 auto;
+}
+@media (width <= 340px) {
+  :root[pp-quiet]:not([pp-more]) .end-controls > .control-button:not(.pp-more, [changed], [state="a"], [state="on"]) {
+    display: none !important;
+  }
 }
 
 /* ---------------------------------------------------------------- small windows */
@@ -742,12 +942,12 @@
   }
 }
 @media (width <= 560px) {
-  :root[pipplus] :is(.pp-loop, .pp-shot) {
+  :root[pipplus]:not([pp-quiet]) :is(.pp-loop, .pp-shot) {
     display: none !important;
   }
 }
 @media (width <= 420px) {
-  :root[pipplus] .pp-speed {
+  :root[pipplus]:not([pp-quiet]) .pp-speed {
     display: none !important;
   }
   :root[pipplus] .pp-time {
@@ -764,7 +964,7 @@
   }
 }
 @media (height <= 200px) {
-  :root[pipplus] .controls-bottom-upper {
+  :root[pipplus]:not([pp-quiet]) .controls-bottom-upper {
     display: none;
   }
 }

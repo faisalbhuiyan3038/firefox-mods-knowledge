@@ -10,6 +10,16 @@ import { pref, setPref, DEFAULTS } from "chrome://pipplus/content/core/prefs.sys
 
 const ACCENTS = ["#8b7cff", "#3fb6ff", "#2ed3a0", "#ffb020", "#ff5c7a", "#ffffff"];
 const SUB_COLORS = ["#ffffff", "#ffe45c", "#7df9ff", "#b8ff7a"];
+/** Buttons the quiet layout can keep visible: [pin.<key>, label]. */
+export const PINS = [
+  ["cc", "Subtitles"],
+  ["speed", "Speed"],
+  ["loop", "A-B loop"],
+  ["snapshot", "Snapshot"],
+  ["volume", "Mute"],
+  ["fullscreen", "Fullscreen"],
+  ["unpip", "Back to tab"],
+];
 export const FONTS = [
   ["system-ui", "System"],
   ["Georgia, serif", "Serif"],
@@ -83,6 +93,7 @@ export function buildSettings(ctl, panel, scope) {
     refreshers.push(() => {
       for (const [b, c] of items) b.toggleAttribute("active", pref(key).toLowerCase() === c);
     });
+    return box;
   };
 
   // ---- Subtitles
@@ -153,7 +164,22 @@ export function buildSettings(ctl, panel, scope) {
 
   // ---- Look
   const look = section("Look");
-  swatches(look, "Accent", "accent", ACCENTS);
+  segmented(look, "Layout", "layout", [["quiet", "Quiet"], ["bar", "Classic"]]);
+  const auto = el("button", "pp-chip", "Auto");
+  auto.title = "Match the browser's theme";
+  scope.listen(auto, "click", () => setPref("accent", ""));
+  refreshers.push(() => auto.toggleAttribute("active", !pref("accent")));
+  swatches(look, "Accent", "accent", ACCENTS).prepend(auto);
+  el("small", "pp-note", "Always visible in the quiet layout:", look);
+  const pins = el("div", "pp-chips pp-pins", null, look);
+  for (const [key, label] of PINS) {
+    const b = el("button", "pp-chip", label, pins);
+    scope.listen(b, "click", () => setPref("pin." + key, !pref("pin." + key)));
+    refreshers.push(() => {
+      b.toggleAttribute("active", pref("pin." + key));
+      b.setAttribute("aria-pressed", pref("pin." + key));
+    });
+  }
 
   // ---- Footer
   const foot = el("div", "pp-foot", null, panel);
