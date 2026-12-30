@@ -82,6 +82,7 @@ Bigger packages with many features and their own settings.
 | [Minimal URL](mods/js/minimal-url/README.md) | Address bar shows only the site's name until you click it | Script | faisalbhuiyan3038 |
 | [Smooth Download Progress](mods/js/smooth-download-progress/README.md) | Download progress as a smoothly animated ring | Script | Lockframe |
 | [Status Panel Under Cursor](mods/js/status-panel-under-cursor/README.md) | The hovered link's address shows next to the pointer | Script | Lockframe |
+| [Zen Extension Row](mods/css/zen-extension-row/README.md) | Only for Zen Browser: extension icons in a row below the address bar instead of inside it (Single Toolbar layout) | CSS | faisalbhuiyan3038 |
 
 ### Tools
 
@@ -96,6 +97,7 @@ Bigger packages with many features and their own settings.
 Some mods also work in [Zen](https://zen-browser.app/), a browser based on Firefox. Choose Zen at the top right of the installer page, and it lists only these:
 
 - [Smart Window for Zen](mods/kits/smart-window/README.md), which Firefox has built in and Zen leaves out
+- [Zen Extension Row](mods/css/zen-extension-row/README.md), which moves extension icons out of the address bar into a row below it
 - [Lumen](mods/kits/lumen/README.md#zen-browser) and [VivaldiFox](mods/kits/vivaldifox/README.md#zen-browser), without the features Zen already has or that clash with it. Settings shows those switched off, with the reason.
 - [PiP Plus](mods/kits/pip-fix/README.md) and [Halo DevTools](mods/kits/devtools-skins/README.md)
 - [DevTools Refined](mods/css/devtools-refined/README.md), [Firefox Lock](mods/js/firefox-lock/README.md), [Page Transitions](mods/js/page-transitions/README.md) and [Tab Switch Transition](mods/js/tab-switch-transition/README.md)
