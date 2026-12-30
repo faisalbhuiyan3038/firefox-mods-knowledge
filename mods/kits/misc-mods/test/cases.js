@@ -9,7 +9,7 @@ const turn = async (id, on) => { P.setBoolPref(`miscmods.${id}.enabled`, on); aw
 
 const status = kit.status();
 same(status.map(s => s.id).filter(id => id === "zen-extension-row"), [], "the Zen-only mod isn't listed in Firefox");
-check(status.length === 14 && status.every(s => !s.enabled && !s.running && !s.blocked), "all 14 mods start switched off", status);
+check(status.length === 13 && status.every(s => !s.enabled && !s.running && !s.blocked), "all 13 mods start switched off", status);
 
 // Everything a mod could leave behind in a window. NOISE: what Firefox itself changes while pages load.
 const NOISE = new Set(["disabled", "remote", "hidden", "type", "previoustype"]);
@@ -30,6 +30,8 @@ win.focus();
 const page = await open("/start");
 gBrowser.selectedTab = page;
 await sleep(800);
+// Firefox adds a few listeners of its own to every window some seconds after it starts. Not a mod's: wait for them.
+await waitFor(() => [win, w2].every(w => Services.els.getListenerInfoFor(w).some(l => l.type === "SSTabRestored")), 30000);
 
 /** What differs from before, as short strings. */
 const leftovers = before => [win, w2].flatMap((w, i) => Object.entries(traces(w)).flatMap(([k, v]) => [v].flat().flatMap((x, j) => {
@@ -51,18 +53,11 @@ async function mod(id, checks) {
   same(leftovers(before), [], `${id}: leaves nothing behind`);
 }
 
-const tab = () => page, stock = { height: css(doc.documentElement, "--tab-min-height"), max: css(page, "maxWidth", "paddingInlineStart") };
-const tabHeight = () => win.getComputedStyle(doc.documentElement).getPropertyValue("--tab-min-height").trim(), stockHeight = tabHeight();
-await mod("compact-tabs", async () => {
-  same([tabHeight(), css(page, "paddingInlineStart")[0]], ["29px", "1px"], "compact-tabs: height and spacing");
-  await opt("compact-tabs", "height", 37); same(tabHeight(), "37px", "compact-tabs: the height follows its setting");
-});
-same([tabHeight(), css(page, "maxWidth", "paddingInlineStart")], [stockHeight, stock.max], "compact-tabs: stock tabs are back");
-
+const tab = () => page, stock = { max: css(page, "maxWidth") };
 await mod("tab-width", async () => {
   same(css(page, "maxWidth"), ["250px"], "tab-width: maximum");
   await opt("tab-width", "max", 400); same(css(page, "maxWidth"), ["400px"], "tab-width: the maximum follows its setting");
-  await opt("tab-width", "style", "full"); check(parseFloat(css(page, "maxWidth")) >= win.innerWidth, "tab-width: fills the bar", css(page, "maxWidth"));
+  await opt("tab-width", "style", "full"); check(parseFloat(css(page, "maxWidth")) >= win.innerWidth - 0.01, "tab-width: fills the bar", [css(page, "maxWidth"), win.innerWidth]); // both are fractions on a scaled display
 });
 same(css(page, "maxWidth")[0], stock.max[0], "tab-width: stock width is back");
 
@@ -208,10 +203,10 @@ w2.close();
 // The page in Settings.
 P.clearUserPref("miscmods.enabled"); for (const id of ids) P.clearUserPref(`miscmods.${id}.enabled`);
 kit.openOptions(win);
-const pane = await waitFor(() => { const p = [...gBrowser.selectedBrowser.contentDocument.querySelectorAll("setting-pane")].find(e => e.name === "paneMiscmods"); return p?.checkVisibility() && p.querySelectorAll("moz-toggle").length >= 15 && p; });
+const pane = await waitFor(() => { const p = [...gBrowser.selectedBrowser.contentDocument.querySelectorAll("setting-pane")].find(e => e.name === "paneMiscmods"); return p?.checkVisibility() && p.querySelectorAll("moz-toggle").length >= 14 && p; });
 check(pane?.pageHeaderEl?.getAttribute("heading") === "Misc Mods", "its page opens in Settings");
-const toggle = [...pane.querySelectorAll("moz-toggle")].find(t => t.label === "Compact Tabs");
+const toggle = [...pane.querySelectorAll("moz-toggle")].find(t => t.label === "Tab Width");
 check(toggle && !toggle.pressed, "with the switches off"); toggle.click(); await sleep(400);
-check(toggle.pressed && tabHeight() === "37px", "a click switches a mod on, with its earlier settings", tabHeight()); toggle.click(); await sleep(400);
-check(tabHeight() === stockHeight, "and off");
+check(toggle.pressed && parseFloat(css(page, "maxWidth")) >= win.innerWidth - 0.01, "a click switches a mod on, with its earlier settings", css(page, "maxWidth")); toggle.click(); await sleep(400);
+same(css(page, "maxWidth"), stock.max, "and off");
 same(Health.errors.map(e => e.message), [], "no errors reported");

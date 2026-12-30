@@ -183,18 +183,6 @@ const TABS5 = ['notes', 'recipes', 'trails', 'garden', 'sky'].map((k) => P(k));
 const TABS3 = ['notes', 'recipes', 'trails'].map((k) => P(k));
 const toolbox = `return rect('#navigator-toolbox');`;
 const SCENES = {
-  'compact-tabs': async (id) => {
-    await run(`await setTabs(A[0], 1); return 1;`, [TABS5]);
-    const r = await run(toolbox);
-    const region = { x: 0, y: 0, w: 900, h: r.h };
-    const tabH = `return Math.round(rect(win().gBrowser.selectedTab).h);`;
-    const before = await run(`return snap(A[0], 1.4);`, [region]);
-    const h1 = await run(tabH);
-    await run(`await mod('compact-tabs'); return 1;`);
-    const after = await run(`return snap(A[0], 1.4);`, [region]); // the same region, so the slider's halves line up
-    const h2 = await run(tabH);
-    await compose(id, [{ src: before, label: `Stock Firefox: tabs ${h1} px tall` }, { src: after, label: `With Compact Tabs: ${h2} px, tighter spacing`, accent: true }]);
-  },
   'tab-width': async (id) => {
     await run(`await setTabs(A[0], 0); return 1;`, [TABS3]);
     const strip = `return snap({ x: 0, y: rect('#TabsToolbar').y, w: 960, h: rect('#TabsToolbar').h }, 1.25);`;
@@ -296,7 +284,7 @@ const SCENES = {
   }, { start: { install: ['lumen'], prefs: { 'lumen.enabled': true, 'lumen.theme.enabled': true, 'lumen.theme.concept': 'prism' } } }),
   // The kit's page in Settings, with a few mods on.
   'misc-mods': async (id) => {
-    await run(`for (const m of ['compact-tabs', 'tab-width']) await mod(m);
+    await run(`await mod('tab-width');
       win().openPreferences('paneMiscmods'); await sleep(3500); return 1;`);
     await shot(id, { x: 0, y: 0, w: 1280, h: 720 });
   },

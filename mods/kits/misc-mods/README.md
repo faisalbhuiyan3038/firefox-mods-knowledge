@@ -1,6 +1,6 @@
 # Misc Mods
 
-Sixteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
+Fifteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
 
 | | |
 |---|---|
@@ -21,7 +21,6 @@ After installing, open **Settings** and click **Misc Mods** near the bottom of t
 | Mod | What it does | By |
 |---|---|---|
 | [Zen Horizontal Tabs](docs/zen-horizontal-tabs.png) | Zen only: a classic tab bar above or below the address bar, in place of the sidebar. See [below](#zen-horizontal-tabs) | faisalbhuiyan3038 |
-| [Compact Tabs](docs/compact-tabs.png) | Shorter tabs with less space between them. You choose the height | aris-t2 |
 | [Tab Width](docs/tab-width.png) | Wider tabs: up to a width you choose, or filling the tab bar. For tabs on top | aris-t2 (maximum width) |
 | [Tab Throbbers](docs/tab-throbbers.png) | Another loading animation: Chrome's ring, or classic blue, green, grey and orange ones | aris-t2 (all but the ring) |
 | [Tab Switch Transition](docs/tab-switch-transition.png) | Switching tabs slides the page in from that tab's side (from above or below with vertical tabs). New tabs rise in | faisalbhuiyan3038 |
@@ -107,7 +106,7 @@ Then restart. `-Uninstall` / `--uninstall` removes the kit.
 
 ## Coming from the separate mods
 
-These were mods of their own before 2026-12-30. The installer replaces the ones you had with this kit at your next **Apply**. After the restart, switch on the ones you want in **Settings → Misc Mods**. Your Firefox Lock password stays. Other settings you had changed start at their defaults again.
+These were mods of their own before 2026-12-30. The installer replaces the ones you had with this kit at your next **Apply**. After the restart, switch on the ones you want in **Settings → Misc Mods**. Compact Tabs is gone: it broke in Firefox's Compact density, which Firefox 162 picks by itself in small windows. Your Firefox Lock password stays. Other settings you had changed start at their defaults again.
 
 Installed by hand? Delete the old files from `chrome/JS/` and their `@import` lines from `userChrome.css` or `userContent.css`, or both versions run.
 

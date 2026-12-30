@@ -21,14 +21,6 @@ export const MODS = [
     options: { position: { type: "enum", values: ["above", "below"], default: "above", label: "Position", valueLabels: { above: "Above the address bar", below: "Below the address bar" } } },
   }] : []),
   {
-    id: "compact-tabs", cat: "Tabs", title: "Compact Tabs",
-    desc: "Shorter tabs with less space between them.",
-    zen: "Zen sizes its tabs itself.",
-    sheets: () => ["default_tabs_reduce_height.css", "default_tabs_reduce_spaces.css"],
-    vars: opt => ({ "--uc-compact-tabs-height": opt("height") + "px" }),
-    options: { height: px("Tab height", 29, 20, 60, { description: "Used with Firefox’s normal density." }) },
-  },
-  {
     id: "tab-width", cat: "Tabs", title: "Tab Width",
     desc: "Wider tabs: up to a width you choose, or as wide as the tab bar allows. For tabs on top.",
     zen: "Zen's tabs are in the sidebar.",

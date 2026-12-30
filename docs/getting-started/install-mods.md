@@ -89,7 +89,7 @@ You don't need to edit a mod's files. If you do, the mod shows **Edited by you**
 
 ## If you had the separate small mods
 
-Compact Tabs, Page Transitions, Firefox Lock and the other small mods are now one kit, [Misc Mods](../../mods/kits/misc-mods/README.md). The page shows it switched on if you had one of them. Press **Apply**, restart, then switch on the ones you want in **Settings → Misc Mods**. You do this once; your Firefox Lock password stays.
+Tab Width, Page Transitions, Firefox Lock and the other small mods are now one kit, [Misc Mods](../../mods/kits/misc-mods/README.md). The page shows it switched on if you had one of them. Press **Apply**, restart, then switch on the ones you want in **Settings → Misc Mods**. You do this once; your Firefox Lock password stays.
 
 ## The permission prompt
 
