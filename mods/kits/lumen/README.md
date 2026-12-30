@@ -87,7 +87,7 @@ To **uninstall**, run `.\install.ps1 -ProfileDir <path> -Uninstall` or `install.
 
 ## Zen Browser
 
-Lumen works in Zen, apart from five modules. Their switches are off and greyed out in Settings:
+Lumen works in Zen, apart from six modules. Their switches are off and greyed out in Settings:
 
 | Module | Why |
 |---|---|
@@ -96,9 +96,10 @@ Lumen works in Zen, apart from five modules. Their switches are off and greyed o
 | Peek | Zen has Glance |
 | Now playing | Zen has media controls |
 | Pinned home | Zen resets pinned tabs itself |
+| Auto-archive | Can lose tabs when it brings back an archived group. Tabs you archived earlier stay in `<profile>/lumen/archive.json` |
 
-- **Tab overview** and **Auto-archive** see only the tabs of the Space you are in.
-- **Tab islands**, **Auto-archive** and **Focus session** leave split views and folders alone.
+- **Tab overview** sees only the tabs of the Space you are in.
+- **Tab islands** and **Focus session** leave split views and folders alone.
 - **Motion** and Zen can both animate a tab as it opens or closes.
 
 ## How it fits together

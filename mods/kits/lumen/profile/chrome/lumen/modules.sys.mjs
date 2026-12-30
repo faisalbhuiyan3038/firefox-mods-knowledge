@@ -97,6 +97,7 @@ export const MODULES = [
   },
   {
     id: "auto-archive", cat: "Tabs", title: "Auto-archive",
+    zen: "it can lose tabs when it brings back an archived group.",
     desc: "Tabs you haven't looked at for a while close into a searchable archive (toolbar button). Pinned, playing and grouped tabs stay. Snooze ▸ in the tab menu closes a tab until later today, tomorrow, next week or (with VivaldiFox workspaces) the next time you open a workspace.",
     module: true, css: true,
     options: {
