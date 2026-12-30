@@ -208,14 +208,19 @@ class Browser {
     for (const tab of tabs) {
       if (this.watchers.has(tab.browserId)) continue;
       this.watchers.set(tab.browserId, true);
-      try {
-        const watcher = await this.rdp.send(tab.actor, 'getWatcher', { isServerTargetSwitchingEnabled: true, isPopupDebuggingEnabled: false });
-        this.actorToTab.set(watcher.actor, tab.browserId);
-        await this.rdp.send(watcher.actor, 'watchTargets', { targetType: 'frame' });
-        await this.rdp.send(watcher.actor, 'watchResources', { resourceTypes: ['console-message', 'error-message', 'network-event'] });
-      } catch { this.watchers.delete(tab.browserId); }
+      // A tab restored from the last session may not answer. Don't wait for it: its logs start when it does.
+      await Promise.race([this.watchTab(tab), sleep(3000)]);
     }
     return tabs;
+  }
+
+  async watchTab(tab) {
+    try {
+      const watcher = await this.rdp.send(tab.actor, 'getWatcher', { isServerTargetSwitchingEnabled: true, isPopupDebuggingEnabled: false });
+      this.actorToTab.set(watcher.actor, tab.browserId);
+      await this.rdp.send(watcher.actor, 'watchTargets', { targetType: 'frame' });
+      await this.rdp.send(watcher.actor, 'watchResources', { resourceTypes: ['console-message', 'error-message', 'network-event'] });
+    } catch { this.watchers.delete(tab.browserId); }
   }
 
   async run(actor, code, timeoutMs) {
