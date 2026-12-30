@@ -13,6 +13,13 @@ const px = (label, def, min, max, more) => ({ type: "int", default: def, label, 
 
 export const MODS = [
   // ─────────────────────────── Tabs ───────────────────────────
+  ...(IS_ZEN ? [{
+    id: "zen-horizontal-tabs", cat: "Tabs", title: "Zen Horizontal Tabs",
+    desc: "Zen’s tabs in a bar across the window instead of the sidebar, with Spaces, Essentials, pinned tabs and folders.",
+    module: true, css: true,
+    zenNative: { "zen.view.show-newtab-button-top": false }, // the + and new tabs go to the end of the bar
+    options: { position: { type: "enum", values: ["above", "below"], default: "above", label: "Position", valueLabels: { above: "Above the address bar", below: "Below the address bar" } } },
+  }] : []),
   {
     id: "compact-tabs", cat: "Tabs", title: "Compact Tabs",
     desc: "Shorter tabs with less space between them.",

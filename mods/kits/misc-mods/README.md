@@ -1,13 +1,13 @@
 # Misc Mods
 
-Fifteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
+Sixteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
 
 | | |
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
 | **Zen** | Yes |
-| **Tested on** | Firefox 162.0.2, Windows 11 (automated: every mod switched on, measured, given other options and switched off, in open windows). Zen 1.28b, Windows 11 (automated: the mods listed under [Zen Browser](#zen-browser) start and stop, and Zen Extension Row is measured) |
+| **Tested on** | Firefox 162.0.2, Windows 11 (automated: every mod switched on, measured, given other options and switched off, in open windows). Zen 1.28b, Windows 11 (automated: the mods listed under [Zen Browser](#zen-browser) start and stop, and Zen Extension Row and Zen Horizontal Tabs are measured) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038), [Lockframe](https://github.com/Lockframe), [aris-t2](https://github.com/aris-t2/customcssforfx), [MrOtherGuy](https://github.com/MrOtherGuy/fx-autoconfig); see the tables |
 
 ![Misc Mods in Settings](screenshot.png)
@@ -20,6 +20,7 @@ After installing, open **Settings** and click **Misc Mods** near the bottom of t
 
 | Mod | What it does | By |
 |---|---|---|
+| [Zen Horizontal Tabs](docs/zen-horizontal-tabs.png) | Zen only: a classic tab bar above or below the address bar, in place of the sidebar. See [below](#zen-horizontal-tabs) | faisalbhuiyan3038 |
 | [Compact Tabs](docs/compact-tabs.png) | Shorter tabs with less space between them. You choose the height | aris-t2 |
 | [Tab Width](docs/tab-width.png) | Wider tabs: up to a width you choose, or filling the tab bar. For tabs on top | aris-t2 (maximum width) |
 | [Tab Throbbers](docs/tab-throbbers.png) | Another loading animation: Chrome's ring, or classic blue, green, grey and orange ones | aris-t2 (all but the ring) |
@@ -75,6 +76,16 @@ Loads two stylesheets of yours that reach parts plain `userChrome.css` can't. Pu
 
 After you edit one, switch the mod off and on.
 
+## Zen Horizontal Tabs
+
+Puts Zen's own tabs in a row across the top of the window. Spaces, Essentials, folders, split view, Glance and the tab menus stay Zen's.
+
+- **Position:** above the address bar (the default) or below it.
+- From left to right: your Spaces and the **+** menu, Essentials, pinned tabs and folders, then your tabs. Essentials and pinned tabs show only their icon. Click a folder to open it in the row.
+- With many tabs, they shrink first, then the row scrolls with the mouse wheel.
+- **Compact Mode** hides the bar. Move the pointer to the top of the page to bring it back.
+- Your sidebar layout isn't changed. Switch the mod off and it is back.
+
 ## Install
 
 Use the [installer](../../../docs/getting-started/install-mods.md): switch on **Misc Mods** and press **Apply**. By hand, close Firefox first.
@@ -106,7 +117,7 @@ Settings writes ordinary prefs: `miscmods.<mod>.enabled`, and `miscmods.<mod>.<o
 
 ## Zen Browser
 
-Available there: Zen Extension Row, Tab Switch Transition, Page Transitions, Firefox Lock and DevTools Refined. Settings shows the others switched off, with the reason.
+Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, Page Transitions, Firefox Lock and DevTools Refined. Settings shows the others switched off, with the reason.
 
 ## Known issues
 
@@ -117,6 +128,7 @@ Available there: Zen Extension Row, Tab Switch Transition, Page Transitions, Fir
 - **Scroll in Browser Margins** does nothing where the page touches the window's edges, which is Firefox's default layout, or in fullscreen.
 - **Animate Context Menus:** dropdown lists and arrow panels keep Firefox's own animation.
 - **Zen Extension Row:** Zen puts some extension buttons beside Back and Reload, or in a row of its own when the sidebar is narrow; those stay there. The row disappears while you type in the address bar, and the tabs move by one row between pages with and without icons. With VivaldiFox's address bar at the bottom, icons stay inside the bar.
+- **Zen Horizontal Tabs:** to drop a tab beside a folder instead of into it, aim for the top or bottom edge of the folder's name. In Compact Mode with the address bar still showing, the bar above it covers it while open. Zen Extension Row does nothing while this mod is on. It builds on Zen's inner code, so a big Zen update can break it until the mod is updated. Not tested on macOS or Linux.
 - **Colours of the download ring** come from `--accentAuto` or `--progressRing` if your theme defines them, else Firefox's attention colour. `--progressRing-bg` sets the empty part.
 
 ## Testing

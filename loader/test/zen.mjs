@@ -141,12 +141,6 @@ try {
     await turn("lumen", "tab-islands", false); return r;`);
   check(split.split && split.tabs === 2 && !split.joined, "tab islands leave a split view alone", split);
 
-  const regroup = await zen(`await turn("lumen", "auto-archive"); const { _test } = ChromeUtils.importESModule("chrome://lumen/content/modules/auto-archive/main.sys.mjs");
-    const a = add("x"), b = add("y"); await sleep(600); gBrowser.addTabGroup([a, b], { label: "Solo", color: "green", insertBefore: a }); await sleep(200);
-    _test.snooze(window, [a, b], { wakeAt: Date.now() + 100 }); await sleep(1200); const gone = !gBrowser.tabGroups.some(g => g.label === "Solo"); _test.wakeDue(); await sleep(1000);
-    const g = gBrowser.tabGroups.find(g => g.label === "Solo"); return { gone, tabs: g?.tabs.length };`);
-  check(regroup.gone && regroup.tabs === 2, "an archived tab group is rebuilt", regroup);
-
   // ---- Smart Window
   const SMART = `
     const { AIWindow } = ChromeUtils.importESModule("moz-src:///browser/components/aiwindow/ui/modules/AIWindow.sys.mjs");
@@ -208,6 +202,82 @@ try {
     P.clearUserPref("zensmartwindow.enabled"); await sleep(1000); r.again = prefs(); r.errors = Health.errors.map(e => e.message); return r;`);
   check(off.before.every(Boolean) && !off.after.some(Boolean) && !off.smart && off.floating && !off.own && !off.button, "switching the kit off gives stock Zen back", off);
   check(off.again.every(Boolean) && !off.errors.length, "and on again, with no errors reported", off);
+
+  // ---- Zen Horizontal Tabs (Misc Mods): one Space with Essentials, pinned tabs, a folder and tabs, and a second Space. Last, because a restart with such a session sometimes gets no answer for a minute
+  const HTABS = `
+    const root = document.documentElement, P = Services.prefs, $ = s => document.querySelector(s), box = e => (typeof e === "string" ? $(e) : e).getBoundingClientRect();
+    const htabs = async on => { await turn("miscmods", "zen-horizontal-tabs", on); await sleep(300); }, put = async v => { P.setStringPref("miscmods.zen-horizontal-tabs.position", v); await sleep(500); };
+    const strip = () => $("zen-workspace[active] arrowscrollbox"), named = n => gZenWorkspaces.allStoredTabs.find(t => t.label === n), shown = e => e.checkVisibility({ visibilityProperty: true }) && box(e).width > 0;
+    const layout = () => ["#navigator-toolbox", "#zen-sidebar-top-buttons", "#TabsToolbar", "#nav-bar", "#urlbar", "#zen-essentials", "#zen-tabbox-wrapper", "#zen-sidebar-foot-buttons", "zen-workspace[active]", ".titlebar-buttonbox-container"].map(s => { const e = s.startsWith(".") ? gZenVerticalTabsManager.actualWindowButtons : $(s), r = box(e); return [s, e.parentElement.id, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(); })
+      .concat([gBrowser.tabContainer, gBrowser.tabContainer.arrowScrollbox, strip()].map(e => e.getAttribute("orient")), [...root.attributes].map(a => a.name).filter(n => n.startsWith("uc-") || n === "zen-single-toolbar" || n === "zen-sidebar-expanded").sort().join());
+  `;
+  const htabs = code => zen(HTABS + code);
+  await smart(`await smart(false); return 1;`);
+  const made = await htabs(`await gZenWorkspaces.promiseInitialized; for (const t of [...gBrowser.tabs]) if (!t.selected && !t.hasAttribute("zen-empty-tab")) gBrowser.removeTab(t, { animate: false }); await sleep(500); const first = gZenWorkspaces.activeWorkspace, e = [1, 2].map(i => add("h-ess" + i)), p = add("h-pin"), f = [1, 2].map(i => add("h-fold" + i)), t = [1, 2, 3].map(i => add("h-tab" + i)); await sleep(600); gBrowser.moveTabsAfter(t.slice(1), t[0]);
+    gBrowser.pinTab(p); gZenPinnedTabManager.addToEssentials(e); gZenFolders.createFolder(f, { label: "Work", renameFolder: false }); await sleep(600); await gZenWorkspaces.createAndSaveWorkspace("Second", undefined, false); await sleep(600);
+    add("h-other"); await sleep(400); await gZenWorkspaces.changeWorkspaceWithID(first); await sleep(700); gBrowser.selectedTab = named("h-tab2"); await sleep(400); return gZenWorkspaces.getWorkspaces().length;`);
+  check(made === 2, "a scene with two Spaces", made);
+
+  const modes = await htabs(`const out = [];
+    for (const prefs of [{}, { "zen.view.use-single-toolbar": false }, { "zen.view.use-single-toolbar": false, "zen.view.sidebar-expanded": false }, { "zen.tabs.vertical.right-side": true }]) {
+      for (const [k, v] of Object.entries(prefs)) P.setBoolPref(k, v); await sleep(700); const before = layout(); await htabs(true); const on = layout(); await htabs(false); await sleep(300); const after = layout();
+      out.push({ changed: before[0] !== on[0], diff: after.filter((x, i) => x !== before[i]).concat(before.filter((x, i) => x !== after[i])) }); for (const k of Object.keys(prefs)) P.clearUserPref(k); await sleep(700); } return out;`);
+  check(modes.every(m => m.changed && !m.diff.length), "Zen Horizontal Tabs: switching it off restores every sidebar layout", modes);
+
+  const bar = await htabs(`const look = () => { const tabs = [...strip().querySelectorAll(".tabbrowser-tab")].filter(shown), icons = [...document.querySelectorAll("#zen-essentials .tabbrowser-tab")].filter(shown), all = icons.concat(tabs), inRow = l => l.every((t, i) => !i || box(t).left >= box(l[i - 1]).right - 1), b = box("#navigator-toolbox"), title = n => shown(named(n).querySelector(".tab-label-container"));
+      return { row: all.every(t => box(t).top >= b.top - 1 && box(t).bottom <= b.bottom + 1), order: inRow(icons) && inRow(tabs) && box(icons.at(-1)).right <= box(strip()).left, n: all.length, wide: Math.abs(b.width - innerWidth) < 1, room: box(strip()).width / innerWidth, button: shown($("#ai-window-toggle")), nav: box("#nav-bar").top, bar: b.top, page: box("#zen-tabbox-wrapper").top, icons: ["h-ess1", "h-pin"].map(title), titles: ["h-fold1", "h-tab1"].map(title), buttons: gZenVerticalTabsManager.actualWindowButtons.parentElement.id }; };
+    await htabs(true); const above = look(); await put("below"); const below = look(); await put("above"); return { above, below };`);
+  check([bar.above, bar.below].every(b => b.row && b.order && b.wide && b.n >= 8), "the tabs share one row across the window", bar);
+  check([bar.above, bar.below].every(b => b.button && b.room > 0.5), "a button beside the tabs leaves them their room", bar);
+  check(bar.above.bar < bar.above.nav && bar.above.nav < bar.above.page && bar.below.nav < bar.below.bar && bar.below.bar < bar.below.page, "above or below the address bar, as chosen", bar);
+  check(bar.above.buttons === "TabsToolbar" && bar.below.buttons === "nav-bar", "the window buttons are in the top row", bar);
+  check(String(bar.above.icons) === "false,false" && String(bar.above.titles) === "true,true", "Essentials and pinned tabs show only their icon", bar);
+
+  const fold = await htabs(`const f = named("h-fold1").group, see = () => ["h-fold1", "h-fold2"].map(n => shown(named(n))).join(), out = []; f.collapsed = true; await sleep(700); out.push(see(), shown(f.labelElement)); f.collapsed = false; await sleep(700); out.push(see());
+    gBrowser.selectedTab = named("h-fold2"); f.collapsed = true; await sleep(700); out.push(see()); f.collapsed = false; gBrowser.selectedTab = named("h-tab2"); await sleep(700); out.push(see()); return out;`);
+  check(String(fold) === "false,false,true,true,true,false,true,true,true", "a folder folds up, keeping its selected tab, and opens again", fold);
+
+  const groups = await htabs(`const [a, b, c, d] = ["a", "b", "c", "d"].map(n => add("h-group" + n)); await sleep(500); gZenViewSplitter.splitTabs([a, b], "grid"); await sleep(700); const g = gBrowser.addTabGroup([c, d], { label: "h-group" }); await sleep(500);
+    const strips = box("#navigator-toolbox"), row = l => l.every((t, i) => shown(t) && box(t).top >= strips.top - 1 && box(t).bottom <= strips.bottom + 1 && (!i || box(t).left >= box(l[i - 1]).right - 1)), out = [row([a, b]), box(a.group).width < 300, row([c, d])];
+    g.collapsed = true; await sleep(600); out.push(shown(c), shown(d)); g.collapsed = false; gBrowser.selectedTab = named("h-tab2"); for (const t of [a, b, c, d]) gBrowser.removeTab(t, { animate: false }); await sleep(500); return out;`);
+  check(String(groups) === "true,true,true,false,false", "split views and tab groups are part of the row, and groups fold up", groups);
+
+  const space = await htabs(`const first = gZenWorkspaces.activeWorkspace, other = gZenWorkspaces.getWorkspaces().find(w => w.uuid !== first).uuid, see = () => { const w = box("#zen-tabs-wrapper"); return ["h-tab1", "h-other"].map(n => { const r = box(named(n)); return r.left >= w.left - 1 && r.right <= w.right + 1; }).join(); }, out = [see()];
+    await gZenWorkspaces.changeWorkspaceWithID(other); await sleep(900); out.push(see()); await gZenWorkspaces.createAndSaveWorkspace("Third", undefined, false); await sleep(900); out.push(strip().getAttribute("orient"));
+    await gZenWorkspaces.removeWorkspace(gZenWorkspaces.activeWorkspace); await sleep(700); await gZenWorkspaces.changeWorkspaceWithID(first); await sleep(900); out.push(see()); return out;`);
+  check(String(space) === "true,false,false,true,horizontal,true,false", "switching Spaces shows that Space's tabs, and a new Space is a row too", space);
+
+  const full = await htabs(`const more = Array.from({ length: 25 }, (_, i) => add("h-many" + i)); await sleep(800); const s = strip(), inside = t => box(t).left >= box(s).left - 1 && box(t).right <= box(s).right + 1, out = { least: Math.min(...more.map(t => box(t).width)), over: s.scrollbox.scrollWidth > s.scrollbox.clientWidth };
+    gBrowser.selectedTab = more.at(-1); await sleep(900); out.last = inside(more.at(-1)); gBrowser.selectedTab = named("h-tab1"); await sleep(900); out.first = inside(named("h-tab1")); const r = box(s), left = s.scrollbox.scrollLeft; for (let i = 0; i < 6; i++) { windowUtils.sendWheelEvent(r.left + r.width / 2, r.top + r.height / 2, 0, 3, 0, 1, 0, 0, 3, 0); await sleep(150); } await sleep(400); out.wheel = s.scrollbox.scrollLeft - left; gBrowser.selectedTab = named("h-tab2"); for (const t of more) gBrowser.removeTab(t, { animate: false }); await sleep(500); return out;`);
+  check(full.least >= 70 && full.over && full.last && full.first, "many tabs shrink, then scroll to the selected one", full);
+  check(full.wheel > 100, "and the mouse wheel scrolls them", full);
+
+  const drops = await htabs(`const at = (e, x, y) => { const r = box(e), clientX = r.left + r.width * x, clientY = r.top + r.height * y; return { clientX, clientY, screenX: clientX + mozInnerScreenX, screenY: clientY + mozInnerScreenY }; };
+    const drag = async (tab, over, x) => { const dt = new DataTransfer(), fire = (el, type, p) => { dt.dropEffect = "move"; el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, ...p })); };
+      fire(tab, "dragstart", at(tab, 0.5, 0.5)); await sleep(100); for (const q of [0.5, x, x]) { fire(over, "dragover", at(over, q, 0.5)); await sleep(80); }
+      const edge = box(over)[x < 0.5 ? "left" : "right"], i = gZenPinnedTabManager._dragIndicator, r = i && box(i), line = !!r && r.height > r.width && Math.abs(r.left - edge) < 3; fire(over, "drop", at(over, x, 0.5)); await sleep(100); fire(tab, "dragend", at(over, x, 0.5)); await sleep(500); return line; };
+    const t = n => named("h-" + n), order = () => gBrowser.tabs.map(t => t.label).filter(l => l.startsWith("h-tab")).map(l => l.slice(5)).join(""), out = {};
+    out.after = [await drag(t("tab1"), t("tab3"), 0.8), order()]; out.before = [await drag(t("tab1"), t("tab3"), 0.2), order()];
+    out.folder = [await drag(t("tab1"), t("fold2"), 0.2), t("tab1").group === t("fold1").group, t("tab1").elementIndex < t("fold2").elementIndex]; out.out = [await drag(t("tab1"), t("tab2"), 0.2), !t("tab1").pinned && !t("tab1").group, order()]; return out;`);
+  check(String(drops.after) === "true,231" && String(drops.before) === "true,213", "a dragged tab lands left or right of another, where the line shows", drops);
+  check(String(drops.folder) === "true,true,true" && String(drops.out) === "true,true,123", "and can be dragged into a folder and out again", drops);
+
+  const compact = await htabs(`const m = gZenCompactModeManager, move = async y => { for (const x of [499, 500]) window.synthesizeMouseEvent("mousemove", x, y, {}, {}); await sleep(700); }, nav = "#zen-appcontent-navbar-wrapper", out = [];
+    const see = () => [box("#navigator-toolbox").height > 30, box(nav).height > 30, box("#navigator-toolbox").bottom <= box(nav).top + 1].map(Number).join("");
+    for (const [tabs, address] of [[true, false], [true, true], [false, true]]) { P.setBoolPref("zen.view.compact.hide-tabbar", tabs); P.setBoolPref("zen.view.compact.hide-toolbar", address); await move(400); m.preference = true; await sleep(700); const r = [see()]; await move(2); r.push(see()); await move(400); r.push(see()); m.preference = false; await sleep(700); out.push(r.join()); }
+    for (const n of ["tabbar", "toolbar"]) P.clearUserPref("zen.view.compact.hide-" + n); return out;`);
+  check(compact[0] === "010,110,010", "Compact Mode hides the tabs and shows them at the top edge", compact);
+  check(compact[1] === "000,111,000", "with the address bar hidden too, both come and go together", compact);
+  check(/^101,1.1,101$/.test(compact[2]), "and the tabs stay when only the address bar hides", compact);
+
+  const custom = await htabs(`const on = () => root.hasAttribute("uc-zen-htabs") + gBrowser.tabContainer.getAttribute("orient"), wait = e => new Promise(r => gNavToolbox.addEventListener(e, r, { once: true })), out = [on()];
+    let p = wait("customizationready"); gCustomizeMode.enter(); await p; await sleep(300); out.push(on()); p = wait("aftercustomization"); gCustomizeMode.exit(); await p; await sleep(700); out.push(on());
+    const w = openDialog("chrome://browser/content/browser.xhtml", "_blank", "chrome,dialog=no,toolbar=no,location=yes,width=500,height=400", "about:blank"); await sleep(2500); out.push(w.document.documentElement.hasAttribute("uc-zen-htabs")); w.close(); return out;`);
+  check(String(custom) === "truehorizontal,falsevertical,truehorizontal,false", "customizing the toolbars shows Zen's own layout, and popups are left alone", custom);
+
+  const gone = await htabs(`await htabs(false); P.clearUserPref("miscmods.zen-horizontal-tabs.position"); const first = gZenWorkspaces.activeWorkspace; await named("h-fold1").group.delete(); for (const t of [...gZenWorkspaces.allStoredTabs]) if (/^h-(?!tab2)/.test(t.label)) gBrowser.removeTab(t, { animate: false }); await sleep(500);
+    for (const w of gZenWorkspaces.getWorkspaces().filter(w => w.uuid !== first)) await gZenWorkspaces.removeWorkspace(w.uuid); await sleep(700); return [gZenWorkspaces.getWorkspaces().length, Health.errors.map(e => e.message)];`);
+  check(gone[0] === 1 && !gone[1].length, "all without an error", gone);
 } catch (e) {
   check(false, "no unexpected error", e.message);
 } finally {

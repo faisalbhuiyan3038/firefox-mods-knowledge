@@ -44,7 +44,7 @@ Every mod here is a **kit**: a package of features you switch on and off in Fire
 |---|---|---|---|
 | [Lumen](mods/kits/lumen/README.md) | A full redesign in two looks, Islands or Prism, for tabs on top or at either side. Adds auto-hide, animations, and features such as Peek, Tab overview and Tab islands. | Kit | faisalbhuiyan3038 |
 | [VivaldiFox](mods/kits/vivaldifox/README.md) | Vivaldi's features in Firefox: workspaces, tiling, panels, two-level tabs, sessions, notes and more. | Kit | faisalbhuiyan3038 |
-| [Misc Mods](mods/kits/misc-mods/README.md) | Fifteen small mods: compact or wider tabs, tab loading animations, page and tab transitions, sliding menus, a short address bar, a download ring, a startup password, DevTools themes and more. | Kit | faisalbhuiyan3038, Lockframe, aris-t2, MrOtherGuy |
+| [Misc Mods](mods/kits/misc-mods/README.md) | Sixteen small mods: compact or wider tabs, tab loading animations, page and tab transitions, sliding menus, a short address bar, a download ring, a startup password, DevTools themes and more. | Kit | faisalbhuiyan3038, Lockframe, aris-t2, MrOtherGuy |
 | [PiP Plus](mods/kits/pip-fix/README.md) | A new look and more controls for the Picture-in-Picture window, plus subtitles that Firefox normally can't show there. | Kit | faisalbhuiyan3038 |
 | [Halo DevTools](mods/kits/devtools-skins/README.md) | For web developers: a DevTools redesign with five looks (Halo, Glass, Ember, Daylight, Terminal). | Kit | faisalbhuiyan3038 |
 | [Smart Window for Zen](mods/kits/smart-window/README.md) | Only for Zen Browser: turns on Firefox's AI assistant, Smart Window, and fits it into Zen. | Kit | faisalbhuiyan3038 |
@@ -54,7 +54,7 @@ Every mod here is a **kit**: a package of features you switch on and off in Fire
 Some mods also work in [Zen](https://zen-browser.app/), a browser based on Firefox. Choose Zen at the top right of the installer page, and it lists only these:
 
 - [Smart Window for Zen](mods/kits/smart-window/README.md), which Firefox has built in and Zen leaves out
-- [Misc Mods](mods/kits/misc-mods/README.md#zen-browser): Zen Extension Row, which moves extension icons out of the address bar into a row below it, and four more
+- [Misc Mods](mods/kits/misc-mods/README.md#zen-browser): Zen Horizontal Tabs, a classic tab bar in place of the sidebar; Zen Extension Row, which moves extension icons out of the address bar into a row below it; and four more
 - [Lumen](mods/kits/lumen/README.md#zen-browser) and [VivaldiFox](mods/kits/vivaldifox/README.md#zen-browser), without the features Zen already has or that clash with it. Settings shows those switched off, with the reason.
 - [PiP Plus](mods/kits/pip-fix/README.md) and [Halo DevTools](mods/kits/devtools-skins/README.md)
 
