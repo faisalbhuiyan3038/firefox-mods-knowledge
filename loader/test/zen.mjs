@@ -27,6 +27,8 @@ for (const kit of ["lumen", "vivaldifox", "pip-fix", "smart-window", "misc-mods"
 
 // ---- a fake AI server: every question gets the answer "Stub reply."
 const ai = http.createServer((req, res) => {
+  // A page for Lighter Pages: a blurred box, and a wheel handler on the whole page.
+  if (req.url === "/heavy") return res.setHeader("content-type", "text/html").end(`<!doctype html><title>heavy</title><div id="box" style="backdrop-filter:blur(9px)">box</div><script>addEventListener("wheel", () => { document.documentElement.dataset.wheel = "heard"; }, { passive: false });</script>`);
   let body = "";
   req.on("data", d => body += d).on("end", () => {
     let stream = false;
@@ -115,6 +117,26 @@ try {
     Services.prefs.clearUserPref("zen.view.use-single-toolbar"); return out;`);
   check(bars[1].below && bars[2].below, "the address bar goes below the page and stays there when Zen's layout changes", bars);
   check(bars[3].parent === "zen-appcontent-navbar-container" && bars[4].parent === bars[0].parent, "and goes back to where Zen wants it", bars);
+
+  // ---- Lighter Pages (Misc Mods): two sites, the menu item, every site, the wheel
+  const lighter = await zen(`const P = Services.prefs, menu = document.getElementById("contentAreaContextMenu"), was = gBrowser.selectedTab, id = "miscmods.lighter-pages.", out = {};
+    const open = async host => { const t = gBrowser.addTab("http://" + host + ":${ai.address().port}/heavy", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); for (let i = 0; i < 100 && t.linkedBrowser.contentTitle !== "heavy"; i++) await sleep(50); return t; };
+    const page = t => new Promise(done => { const mm = t.linkedBrowser.messageManager, got = m => { mm.removeMessageListener("t:z", got); done(m.data); }; mm.addMessageListener("t:z", got);
+      mm.loadFrameScript("data:," + encodeURIComponent('{ const d = content.document, b = d.getElementById("box"); b.dispatchEvent(new content.WheelEvent("wheel", { bubbles: true })); sendAsyncMessage("t:z", content.getComputedStyle(b).backdropFilter + " " + (d.documentElement.dataset.wheel || "ignored")); }'), false); });
+    const item = () => { menu.dispatchEvent(new Event("popupshowing")); return document.getElementById("miscmods-lighten-site"); }, click = async () => { item().doCommand(); await sleep(400); };
+    let a = await open("127.0.0.1"), b = await open("localhost"); gBrowser.selectedTab = a; await sleep(500);
+    const both = async () => [await page(a), await page(b)];
+    await turn("miscmods", "lighter-pages"); out.start = await both();
+    await click(); out.one = await both(); out.checked = item().getAttribute("checked");
+    P.setBoolPref(id + "everywhere", true); await sleep(400); out.all = await both(); await click(); out.except = await both();
+    P.setBoolPref(id + "wheel", true); await sleep(400); gBrowser.removeTab(b); b = await open("localhost"); out.wheel = await both();
+    for (const k of ["everywhere", "sites", "exclude", "wheel"]) P.clearUserPref(id + k); await turn("miscmods", "lighter-pages", false);
+    out.off = await both(); out.item = !!document.getElementById("miscmods-lighten-site"); gBrowser.selectedTab = was; gBrowser.removeTab(a); gBrowser.removeTab(b); await sleep(500); return out;`);
+  const HEAVY = "blur(9px) heard", LIGHT = "none heard";
+  check(JSON.stringify([lighter.start, lighter.one, lighter.checked]) === JSON.stringify([[HEAVY, HEAVY], [LIGHT, HEAVY], "true"]), "Lighter Pages: the menu item lightens one site", lighter);
+  check(JSON.stringify([lighter.all, lighter.except]) === JSON.stringify([[LIGHT, LIGHT], [HEAVY, LIGHT]]), "Lighter Pages: every site, but the ones left alone", lighter);
+  check(JSON.stringify(lighter.wheel) === JSON.stringify([HEAVY, "none ignored"]), "Lighter Pages: the page's wheel handler is ignored", lighter);
+  check(lighter.off[0] === HEAVY && lighter.off[1].startsWith("blur") && !lighter.item, "Lighter Pages: switched off, everything is back", lighter);
 
   // ---- Zen Extension Row (Misc Mods), with one extension of each kind. Zen puts a button in the address bar when the sidebar gets wide enough for it
   for (const [kind, action] of [["page_action", { show_matches: ["<all_urls>"] }], ["browser_action", { default_area: "navbar" }]]) {

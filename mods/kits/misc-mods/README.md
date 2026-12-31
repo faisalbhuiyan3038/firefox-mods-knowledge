@@ -1,13 +1,13 @@
 # Misc Mods
 
-Fifteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
+Sixteen small mods for tabs, menus, pages, the address bar and DevTools, each with its own switch in Firefox's Settings. Everything starts switched off, and every change applies right away.
 
 | | |
 |---|---|
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
 | **Zen** | Yes |
-| **Tested on** | Firefox 162.0.2, Windows 11 (automated: every mod switched on, measured, given other options and switched off, in open windows). Zen 1.28b, Windows 11 (automated: the mods listed under [Zen Browser](#zen-browser) start and stop, and Zen Extension Row and Zen Horizontal Tabs are measured) |
+| **Tested on** | Firefox 162.0.2, Windows 11 (automated: every mod switched on, measured, given other options and switched off, in open windows). Zen 1.28b, Windows 11 (automated: the mods listed under [Zen Browser](#zen-browser) start and stop, and Zen Extension Row, Zen Horizontal Tabs and Lighter Pages are measured) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038), [Lockframe](https://github.com/Lockframe), [aris-t2](https://github.com/aris-t2/customcssforfx), [MrOtherGuy](https://github.com/MrOtherGuy/fx-autoconfig); see the tables |
 
 ![Misc Mods in Settings](screenshot.png)
@@ -38,6 +38,7 @@ After installing, open **Settings** and click **Misc Mods** near the bottom of t
 |---|---|---|
 | [Page Transitions](docs/page-transitions.png) | New pages rise in. Back slides in from the left, Forward from the right | faisalbhuiyan3038 |
 | Scroll in Browser Margins | The wheel also scrolls the page with the pointer just outside it, for example over the edge of the sidebar. You choose how wide those strips are | faisalbhuiyan3038 |
+| Lighter Pages | Takes costly effects out of heavy sites, so they scroll and respond faster: on the sites you choose, or on every site. See [below](#lighter-pages) | faisalbhuiyan3038 |
 
 ### Bars and panels
 
@@ -55,6 +56,20 @@ After installing, open **Settings** and click **Misc Mods** near the bottom of t
 | [Firefox Lock](docs/firefox-lock.png) | Asks for a password at every start. See [below](#firefox-lock) | faisalbhuiyan3038 |
 | [DevTools Refined](docs/devtools-refined.png) | For web developers: nine colour themes for DevTools, and animations with softer shapes. An open toolbox changes right away | faisalbhuiyan3038 |
 | Agent & Author Sheets | For people who write their own CSS. See [below](#agent--author-sheets) | MrOtherGuy |
+
+## Lighter Pages
+
+For sites that scroll or respond slowly, such as film and TV catalogues.
+
+- **One site:** right-click the page and choose **Lighten This Site**. It changes right away. Choose it again to put the site back. Subdomains are included.
+- **Every site:** switch on **Use on every site**. The menu item then adds a site to the ones left alone, or takes it off that list.
+- **What goes:** background blur, animations, transitions, fixed backgrounds and requests for extra layers. Each has its own switch.
+- **For more speed:** also remove shadows, filters and blend modes. Pages look flatter, and icons can get the wrong colour.
+- **Still slow to scroll?** Switch on **Stop sites from taking over the mouse wheel** and reload the page. Firefox then scrolls without waiting for the page.
+
+It can't help with slow page scripts, 3D graphics or video. If every site is slow, look in `about:support` under **Graphics**: when **Compositing** says *WebRender (Software)*, Firefox isn't using your graphics card, and that matters more than any mod.
+
+In a test page with 900 blurred, animated cards, scrolling went from about 105 to about 177 frames in 3 seconds (Firefox 162.0.2, without a graphics card's help). Your sites will differ.
 
 ## Firefox Lock
 
@@ -116,7 +131,7 @@ Settings writes ordinary prefs: `miscmods.<mod>.enabled`, and `miscmods.<mod>.<o
 
 ## Zen Browser
 
-Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, Page Transitions, Firefox Lock and DevTools Refined. Settings shows the others switched off, with the reason.
+Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, Page Transitions, Lighter Pages, Firefox Lock and DevTools Refined. Settings shows the others switched off, with the reason.
 
 ## Known issues
 
@@ -125,6 +140,7 @@ Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, 
 - **Page Transitions:** reloads and in-page jumps aren't animated. A slow page can finish sliding in before it has painted. In both transitions, the old page is left out when its picture isn't ready within 120 ms.
 - **Reduced motion:** the transitions, the Back/Forward animation and the sliding menus do nothing then. The classic throbbers are animated pictures and keep moving.
 - **Scroll in Browser Margins** does nothing where the page touches the window's edges, which is Firefox's default layout, or in fullscreen.
+- **Lighter Pages:** a menu or dialog that waits for its transition to finish can stay open or half closed; switch **Skip transitions** off for that. A player or frame from another site needs that site on the list too. The mouse wheel option doesn't reach frames, and sites that move one screen at a time can stop scrolling. Sites you add in a private window are saved like any other.
 - **Animate Context Menus:** dropdown lists and arrow panels keep Firefox's own animation.
 - **Zen Extension Row:** Zen puts some extension buttons beside Back and Reload, or in a row of its own when the sidebar is narrow; those stay there. The row disappears while you type in the address bar, and the tabs move by one row between pages with and without icons. With VivaldiFox's address bar at the bottom, icons stay inside the bar.
 - **Zen Horizontal Tabs:** to drop a tab beside a folder instead of into it, aim for the top or bottom edge of the folder's name. In Compact Mode with the address bar still showing, the bar above it covers it while open. Zen Extension Row does nothing while this mod is on. It builds on Zen's inner code, so a big Zen update can break it until the mod is updated. Not tested on macOS or Linux.
@@ -132,4 +148,4 @@ Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, 
 
 ## Testing
 
-`node mods/kits/misc-mods/test/run.mjs stable` in the private Firefox copy ([AGENTS.md](../../../AGENTS.md)). It switches every mod on and off in open windows, measures each option, and compares attributes, elements and listeners before and after, so nothing may stay behind. A second start checks that the lock is there from the first paint. Zen: `node loader/test/zen.mjs`. Last run: 2026-12-30, Firefox 162.0.2 and Zen 1.28b, all passed.
+`node mods/kits/misc-mods/test/run.mjs stable` in the private Firefox copy ([AGENTS.md](../../../AGENTS.md)). It switches every mod on and off in open windows, measures each option, and compares attributes, elements and listeners before and after, so nothing may stay behind. A second start checks that the lock is there from the first paint. Zen: `node loader/test/zen.mjs`. Last run: 2026-12-31, Firefox 162.0.2 and Zen 1.28b, all passed.

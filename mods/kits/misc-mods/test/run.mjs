@@ -27,7 +27,17 @@ const P = Services.prefs, win = Services.wm.getMostRecentWindow("navigator:brows
 const { Health } = ChromeUtils.importESModule("chrome://fmk/content/health.sys.mjs");
 `;
 // A long page, in a process of its own like any website.
-const site = http.createServer((q, r) => r.setHeader("content-type", "text/html").end(`<!doctype html><title>${q.url}</title><body style="height:5000px">${q.url}`));
+// /heavy: every effect Lighter Pages can remove, and wheel handlers on the whole page and on one element.
+const HEAVY = `<style>@keyframes spin { to { rotate: 360deg } }</style>
+<div id="box" style="width:200px; height:200px; backdrop-filter:blur(9px); animation:spin 60s infinite; transition:opacity 60s; background:linear-gradient(red, blue) fixed; will-change:transform; box-shadow:0 0 9px red; text-shadow:0 0 9px red; filter:blur(1px); mix-blend-mode:multiply; background-blend-mode:multiply">box</div>
+<script>
+  const hits = document.documentElement.dataset, count = name => () => { hits[name] = Number(hits[name] || 0) + 1; };
+  addEventListener("wheel", count("page"), { passive: false });
+  for (const root of [window, document, document.documentElement, document.body]) root.addEventListener("wheel", count("page"), { passive: false });
+  document.getElementById("box").addEventListener("wheel", count("box"), { passive: false });
+  addEventListener("click", count("click"));
+</script>`;
+const site = http.createServer((q, r) => r.setHeader("content-type", "text/html").end(`<!doctype html><title>${q.url}</title><body style="height:5000px">${q.url === "/heavy" ? HEAVY : q.url}`));
 await new Promise(r => site.listen(0, "127.0.0.1", r));
 
 const run = (env, ...args) => new Promise((ok, no) => {

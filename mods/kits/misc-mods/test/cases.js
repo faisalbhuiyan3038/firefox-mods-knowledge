@@ -9,7 +9,7 @@ const turn = async (id, on) => { P.setBoolPref(`miscmods.${id}.enabled`, on); aw
 
 const status = kit.status();
 same(status.map(s => s.id).filter(id => id === "zen-extension-row"), [], "the Zen-only mod isn't listed in Firefox");
-check(status.length === 13 && status.every(s => !s.enabled && !s.running && !s.blocked), "all 13 mods start switched off", status);
+check(status.length === 14 && status.every(s => !s.enabled && !s.running && !s.blocked), "all 14 mods start switched off", status);
 
 // Everything a mod could leave behind in a window. NOISE: what Firefox itself changes while pages load.
 const NOISE = new Set(["disabled", "remote", "hidden", "type", "previoustype"]);
@@ -150,6 +150,74 @@ await mod("smooth-download-progress", async () => {
 });
 check(css($("downloads-indicator-progress-inner"), "display")[0] !== "none", "smooth-download-progress: Firefox's own is back");
 
+// Runs `code` (an async function body) in a tab's page and returns what it returns.
+const inPage = (tab, code) => new Promise(done => {
+  const mm = tab.linkedBrowser.messageManager, got = m => { mm.removeMessageListener("t:in", got); done(m.data); };
+  mm.addMessageListener("t:in", got);
+  mm.loadFrameScript("data:," + encodeURIComponent(`(async () => { ${code} })().then(v => sendAsyncMessage("t:in", v), e => sendAsyncMessage("t:in", "error: " + e));`), false);
+});
+const heavy = await open("/heavy"), other = gBrowser.addTab(SITE.replace("127.0.0.1", "localhost") + "/heavy", { triggeringPrincipal: sp });
+await waitFor(() => other.linkedBrowser.contentTitle === "/heavy");
+const firefoxPage = gBrowser.addTab("about:license", { triggeringPrincipal: sp });
+gBrowser.selectedTab = firefoxPage; await sleep(1000); // Firefox gives its download button a style on a tab switch: before the comparison
+gBrowser.selectedTab = heavy; await sleep(300);
+const EFFECTS = {
+  backdrop: { backdropFilter: "none" }, animations: { animationDuration: "0.00001s", animationIterationCount: "1" }, transitions: { transitionDuration: "0s" },
+  "fixed-backgrounds": { backgroundAttachment: "scroll" }, layers: { willChange: "auto" },
+  shadows: { boxShadow: "none", textShadow: "none" }, filters: { filter: "none" }, blending: { mixBlendMode: "normal", backgroundBlendMode: "normal" },
+};
+/** The effects that are gone from a tab's page. */
+const gone = async tab => {
+  const seen = await inPage(tab, `const s = content.getComputedStyle(content.document.getElementById("box")); return Object.fromEntries(${JSON.stringify(Object.values(EFFECTS).flatMap(Object.keys))}.map(k => [k, s[k]]));`);
+  return Object.keys(EFFECTS).filter(id => Object.entries(EFFECTS[id]).every(([k, v]) => seen[k] === v));
+};
+const BALANCED = ["backdrop", "animations", "transitions", "fixed-backgrounds", "layers"];
+const turnWheel = tab => inPage(tab, `const h = content.document.documentElement.dataset; for (const k of ["page", "box", "click"]) delete h[k];
+  const box = content.document.getElementById("box"); box.dispatchEvent(new content.WheelEvent("wheel", { bubbles: true, cancelable: true, deltaY: 1 })); box.click(); return [h.page | 0, h.box | 0, h.click | 0];`);
+const reload = async tab => { await inPage(tab, "content.document.title = 'old';"); await waitFor(() => tab.linkedBrowser.contentTitle === "old"); gBrowser.reloadTab(tab); await waitFor(() => tab.linkedBrowser.contentTitle === "/heavy"); await sleep(200); };
+same(await gone(heavy), [], "lighter-pages: the test page has every effect");
+same(await turnWheel(heavy), [5, 1, 1], "lighter-pages: and its wheel handlers");
+$("contentAreaContextMenu").dispatchEvent(new win.Event("popupshowing")); // Firefox marks the menu the first time it opens
+await mod("lighter-pages", async () => {
+  const id = "lighter-pages", pref = key => P.getStringPref(`miscmods.${id}.${key}`), menu = $("contentAreaContextMenu");
+  const item = () => { menu.dispatchEvent(new win.Event("popupshowing")); return $("miscmods-lighten-site"); };
+  const click = async () => { item().doCommand(); await sleep(300); };
+  same([await gone(heavy), item().hasAttribute("checked")], [[], false], "lighter-pages: no site is changed until you add it");
+  await click();
+  same([pref("sites"), await gone(heavy), item().getAttribute("checked")], ["127.0.0.1", BALANCED, "true"], "lighter-pages: the menu item lightens the open page, without a reload");
+  same(await gone(other), [], "lighter-pages: other sites stay as they are");
+  const fired = await inPage(heavy, `const d = content.document, el = d.body.appendChild(d.createElement("p"));
+    const end = new Promise(r => { el.addEventListener("animationend", () => r(true)); content.setTimeout(() => r(false), 3000); });
+    el.style.animation = "spin 60s infinite"; const heard = await end; el.remove(); return heard;`);
+  same(fired, true, "lighter-pages: pages still hear that an animation ended");
+  for (const key of BALANCED) await opt(id, key, false);
+  same(await gone(heavy), [], "lighter-pages: every effect can stay");
+  for (const key of Object.keys(EFFECTS)) { await opt(id, key, true); same(await gone(heavy), [key], `lighter-pages: ${key} by itself`); await opt(id, key, false); }
+  for (const key of Object.keys(EFFECTS)) await opt(id, key, true);
+  same(await gone(heavy), Object.keys(EFFECTS), "lighter-pages: all of them together");
+  await click();
+  same([pref("sites"), await gone(heavy)], ["", []], "lighter-pages: the menu item puts the site back");
+
+  await opt(id, "sites", 'x"){}*{color:red}\n*.LOCALHOST\nexample.com');
+  same([await gone(heavy), (await gone(other)).length], [[], 8], "lighter-pages: a broken entry is skipped, the others work");
+  await opt(id, "everywhere", true);
+  same([(await gone(heavy)).length, (await gone(other)).length], [8, 8], "lighter-pages: every site");
+  await click();
+  same([pref("exclude"), await gone(heavy), (await gone(other)).length, item().hasAttribute("checked")], ["127.0.0.1", [], 8, false], "lighter-pages: every site but the ones left alone");
+  await click();
+  same([pref("exclude"), (await gone(heavy)).length], ["", 8], "lighter-pages: and back");
+  gBrowser.selectedTab = firefoxPage; await sleep(300);
+  check(item().hidden, "lighter-pages: no menu item on Firefox's own pages"); gBrowser.selectedTab = heavy; await sleep(300);
+
+  await opt(id, "exclude", "localhost"); await opt(id, "wheel", true); await sleep(300); await reload(heavy); await reload(other);
+  same([await turnWheel(heavy), await turnWheel(other)], [[0, 1, 1], [5, 1, 1]], "lighter-pages: page-wide wheel handlers are ignored, an element's own isn't, nor are other sites'");
+  for (const key of ["everywhere", "wheel", "sites", "exclude", ...Object.keys(EFFECTS)]) P.clearUserPref(`miscmods.${id}.${key}`);
+  await sleep(300);
+});
+same(await gone(heavy), [], "lighter-pages: the page is as before");
+await reload(heavy); same(await turnWheel(heavy), [5, 1, 1], "lighter-pages: wheel handlers work again after a reload");
+gBrowser.selectedTab = page; for (const t of [heavy, other, firefoxPage]) gBrowser.removeTab(t); await sleep(600);
+
 const panel = $("statuspanel"); panel.hidden = true;
 const corner = css(panel, "position", "zIndex");
 await mod("status-panel-under-cursor", async () => {
@@ -203,7 +271,7 @@ w2.close();
 // The page in Settings.
 P.clearUserPref("miscmods.enabled"); for (const id of ids) P.clearUserPref(`miscmods.${id}.enabled`);
 kit.openOptions(win);
-const pane = await waitFor(() => { const p = [...gBrowser.selectedBrowser.contentDocument.querySelectorAll("setting-pane")].find(e => e.name === "paneMiscmods"); return p?.checkVisibility() && p.querySelectorAll("moz-toggle").length >= 14 && p; });
+const pane = await waitFor(() => { const p = [...gBrowser.selectedBrowser.contentDocument.querySelectorAll("setting-pane")].find(e => e.name === "paneMiscmods"); return p?.checkVisibility() && p.querySelectorAll("moz-toggle").length >= 15 && p; });
 check(pane?.pageHeaderEl?.getAttribute("heading") === "Misc Mods", "its page opens in Settings");
 const toggle = [...pane.querySelectorAll("moz-toggle")].find(t => t.label === "Tab Width");
 check(toggle && !toggle.pressed, "with the switches off"); toggle.click(); await sleep(400);

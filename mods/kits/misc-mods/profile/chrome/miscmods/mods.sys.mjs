@@ -82,6 +82,26 @@ export const MODS = [
     },
   },
 
+  {
+    id: "lighter-pages", cat: "Pages and media", title: "Lighter Pages",
+    desc: "Takes costly effects out of heavy sites, so they scroll and respond faster. Right-click a page and choose “Lighten This Site”, or add sites here.",
+    module: true,
+    options: {
+      everywhere: { type: "bool", default: false, label: "Use on every site" },
+      sites: { type: "string", multiline: true, default: "", label: "Sites", description: "Pages on these sites are lightened.", form: "sites", when: { everywhere: false } },
+      exclude: { type: "string", multiline: true, default: "", label: "Sites to leave alone", description: "Pages on these sites keep all their effects.", form: "sites", when: { everywhere: true } },
+      backdrop: { type: "bool", default: true, label: "Remove background blur", description: "The frosted glass look behind menus and bars. Often the most costly effect." },
+      animations: { type: "bool", default: true, label: "Skip animations", description: "Endless ones stop too, such as loading shimmers and spinners." },
+      transitions: { type: "bool", default: true, label: "Skip transitions", description: "Menus open and posters grow at once instead of gliding." },
+      "fixed-backgrounds": { type: "bool", default: true, label: "Let fixed backgrounds scroll" },
+      layers: { type: "bool", default: true, label: "Ignore requests for extra layers", description: "Some sites ask for so many (will-change) that it slows them down." },
+      shadows: { type: "bool", default: false, label: "Remove shadows" },
+      filters: { type: "bool", default: false, label: "Remove filters", description: "Blur, tint and invert on pictures. Icons can get the wrong colour, and dark modes made with a filter turn light." },
+      blending: { type: "bool", default: false, label: "Remove blend modes" },
+      wheel: { type: "bool", default: false, label: "Stop sites from taking over the mouse wheel", description: "For sites that still scroll badly. Reload the page afterwards. Sites that move one screen at a time can stop scrolling." },
+    },
+  },
+
   // ─────────────────────────── Bars and panels ───────────────────────────
   ...(IS_ZEN ? [{
     id: "zen-extension-row", cat: "Bars and panels", title: "Zen Extension Row",
