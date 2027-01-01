@@ -1,5 +1,6 @@
 /* Zen Horizontal Tabs. main.sys.mjs sets uc-zen-htabs="above|below" (the address bar) on the window.
-   The id in front is there to outweigh Zen's own selectors. */
+   The id in front is there to outweigh Zen's own selectors. :where(#navigator-toolbox) keeps a rule off the
+   copies of the tabs in Zen's Library, and adds no weight. */
 
 #main-window[uc-zen-htabs] {
   --uc-htabs-height: 40px;
@@ -58,7 +59,7 @@
   #titlebar,
   #TabsToolbar,
   #TabsToolbar-customization-target,
-  #tabbrowser-tabs {
+  :where(#navigator-toolbox) #tabbrowser-tabs {
     flex-direction: row !important;
     align-items: center;
     height: 100% !important;
@@ -66,7 +67,7 @@
   #TabsToolbar,
   #TabsToolbar > .toolbar-items,
   #TabsToolbar-customization-target,
-  #tabbrowser-tabs,
+  :where(#navigator-toolbox) #tabbrowser-tabs,
   #zen-tabs-wrapper {
     flex: 1;
     min-width: 0 !important;
@@ -185,14 +186,14 @@
     height: 100%;
   }
   /* All of it shares one row, so tabs can shrink before the row scrolls */
-  .zen-workspace-pinned-tabs-section,
-  .zen-workspace-normal-tabs-section {
+  :where(#navigator-toolbox) .zen-workspace-pinned-tabs-section,
+  :where(#navigator-toolbox) .zen-workspace-normal-tabs-section {
     display: contents !important;
   }
   .workspace-arrowscrollbox :is(.tabbrowser-tab, zen-folder, .pinned-tabs-container-separator, #tabbrowser-arrowscrollbox-periphery) {
     align-self: center;
   }
-  .pinned-tabs-container-separator {
+  :where(#navigator-toolbox) .pinned-tabs-container-separator {
     flex: none;
     width: 11px;
     height: 18px;
@@ -266,7 +267,7 @@
   }
 
   /* ───────── Folders: a chip, with its tabs beside it ───────── */
-  zen-folder {
+  :where(#navigator-toolbox) zen-folder {
     flex: none;
     flex-direction: row;
     align-items: center;
@@ -337,6 +338,34 @@
         }
       }
     }
+  }
+
+  /* ───────── Zen's Library: a panel over the page. Zen slides the page's wrapper away from under it, but that is dissolved here ───────── */
+  zen-library {
+    z-index: 11; /* above the bar in Compact Mode */
+    background: var(--zen-compact-mode-toolbar-background);
+    box-shadow: var(--zen-big-shadow);
+
+    /* The Space's colours, which can be see-through */
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: var(--zen-main-browser-background-toolbar);
+    }
+  }
+  /* Its copies of the tabs are a list, but the pinned ones bring the bar's orient along. Firefox's row for that can't be overruled, so no flexbox */
+  zen-library .zen-workspace-tabs-section {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  /* Zen fades the sidebar out and moves its messages along with the page */
+  #browser:has(> zen-library[open]) #navigator-toolbox {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  &:has(zen-library[open]) #zen-toast-container {
+    transform: translateY(var(--zen-element-separation)) !important;
   }
 
   /* ───────── Compact Mode: a strip at the top edge that grows into the bar, over the page ───────── */

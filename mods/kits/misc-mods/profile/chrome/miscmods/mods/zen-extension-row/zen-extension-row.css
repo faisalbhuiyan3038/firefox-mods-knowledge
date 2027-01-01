@@ -55,8 +55,12 @@
       padding: 0 !important;
       border-radius: calc(var(--border-radius-medium) - 2px) !important;
       background-color: var(--zen-toolbar-element-bg) !important;
-      opacity: 1 !important;
-      visibility: visible !important;
+
+      /* In a page's fullscreen they hide with the rest of the sidebar. */
+      :root:not([inDOMFullscreen="true"]) & {
+        opacity: 1 !important;
+        visibility: visible !important;
+      }
 
       &:hover {
         background-color: var(--zen-toolbar-element-bg-hover) !important;

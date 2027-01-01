@@ -151,11 +151,16 @@ try {
     for (const kind of ["page_action", "browser_action"]) addons.push(await AddonManager.installTemporaryAddon(new FileUtils.File(PathUtils.join(PathUtils.profileDir, kind))));
     const t = gBrowser.addTab("http://127.0.0.1:${ai.address().port}/", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); gBrowser.selectedTab = t; await sleep(2000); await wide("300px");
     const out = { stock: look() }; await row(true); await sleep(500); out.on = look();
+    const page = code => { t.linkedBrowser.messageManager.loadFrameScript("data:," + encodeURIComponent(code), false); }, filled = async on => { for (let i = 0; i < 100 && root.hasAttribute("inDOMFullscreen") !== on; i++) await sleep(50); await sleep(700); return root.hasAttribute("inDOMFullscreen"); };
+    const seen = () => [...document.querySelectorAll("#urlbar :is(.urlbar-addon-page-action, .unified-extensions-item)")].filter(e => e.checkVisibility({ opacityProperty: true, visibilityProperty: true })).length;
+    Services.prefs.setBoolPref("full-screen-api.allow-trusted-requests-only", false); page("content.document.documentElement.requestFullscreen()"); out.full = [await filled(true), seen()];
+    page("content.document.exitFullscreen()"); out.left = [await filled(false), seen()]; Services.prefs.clearUserPref("full-screen-api.allow-trusted-requests-only");
     Services.prefs.setBoolPref("zen.view.use-single-toolbar", false); await sleep(1000); out.multi = look(); await row(false); await sleep(300); out.multiStock = look();
     await row(true); Services.prefs.clearUserPref("zen.view.use-single-toolbar"); await sleep(1000); for (const a of addons) await a.uninstall(); await sleep(500); out.none = look();
     await row(false); gBrowser.selectedTab = was; gBrowser.removeTab(t); await wide(""); gNavToolbox.style.width = width; return out;`);
   check(row.stock.icons === 2 && !row.stock.visible && !row.stock.below, "Zen keeps extension icons hidden in the address bar", row);
   check(row.on.icons === 2 && row.on.visible && row.on.below && row.on.clear, "Zen Extension Row shows them between the address bar and the tabs", row);
+  check(String(row.full) === "true,0" && String(row.left) === "false,2", "a page in fullscreen hides them, and they come back after it", row);
   check(row.none.icons === 0 && row.none.height === row.stock.height && JSON.stringify(row.multi) === JSON.stringify(row.multiStock), "and changes nothing without icons or with several toolbars", row);
 
   const split = await zen(`await turn("lumen", "tab-islands"); const a = add("a"), b = add("b"); await sleep(600); gZenViewSplitter.splitTabs([a, b], "grid"); await sleep(900);
@@ -291,6 +296,17 @@ try {
   check(compact[0] === "010,110,010", "Compact Mode hides the tabs and shows them at the top edge", compact);
   check(compact[1] === "000,111,000", "with the address bar hidden too, both come and go together", compact);
   check(/^101,1.1,101$/.test(compact[2]), "and the tabs stay when only the address bar hides", compact);
+
+  const library = await htabs(`const m = gZenCompactModeManager, lib = $("zen-library"), toast = $("#zen-toast-container"), out = [], toggle = async () => { document.getElementById("cmd_zenToggleLibrary").doCommand(); await sleep(1500); };
+    const see = () => { const r = box(lib), c = getComputedStyle(lib), b = getComputedStyle(gNavToolbox); return { open: lib.hasAttribute("open") && r.left === 0 && r.width > 300, solid: /^rgb\\(/.test(c.backgroundColor), top: [0.1, 0.5, 0.9].every(y => lib.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height * y))), bar: b.opacity === "1" && b.transform === "none", toasts: new DOMMatrix(getComputedStyle(toast).transform).e === 0 }; };
+    for (const [position, compact] of [["above", false], ["below", false], ["above", true]]) { await put(position); m.preference = compact; await sleep(700); await toggle(); const r = see(); await toggle();
+      r.closed = !lib.hasAttribute("open") && ![gNavToolbox, toast, $("#zen-appcontent-wrapper")].some(e => e.style.transform || e.style.opacity); out.push(r); }
+    m.preference = false; await put("above"); await sleep(700); return out;`);
+  check(library.every(l => Object.values(l).every(Boolean)), "Zen's Library opens as a solid panel over the page, with the tabs still showing", library);
+  const copies = await htabs(`const toggle = async () => { document.getElementById("cmd_zenToggleLibrary").doCommand(); await sleep(1200); };
+    const list = async () => { await toggle(); $('.zen-library-tab[data-section="spaces"]').click(); await sleep(800); const s = $(".zen-library-space-tabs"), o = box(s), r = [...s.querySelectorAll(".tabbrowser-tab, .tab-group-label-container, .pinned-tabs-container-separator")].map(e => { const b = box(e); return [b.left - o.left, b.top - o.top, b.width, b.height].map(Math.round).join(); }); $('.zen-library-tab[data-section="history"]').click(); await toggle(); return r; };
+    const on = await list(); await htabs(false); const off = await list(); await htabs(true); return { on, off };`);
+  check(copies.on.length > 5 && copies.on.join(" ") === copies.off.join(" "), "and lists a Space's tabs as it does without the mod", copies);
 
   const custom = await htabs(`const on = () => root.hasAttribute("uc-zen-htabs") + gBrowser.tabContainer.getAttribute("orient"), wait = e => new Promise(r => gNavToolbox.addEventListener(e, r, { once: true })), out = [on()];
     let p = wait("customizationready"); gCustomizeMode.enter(); await p; await sleep(300); out.push(on()); p = wait("aftercustomization"); gCustomizeMode.exit(); await p; await sleep(700); out.push(on());
