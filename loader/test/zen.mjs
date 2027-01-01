@@ -29,6 +29,14 @@ for (const kit of ["lumen", "vivaldifox", "pip-fix", "smart-window", "misc-mods"
 const ai = http.createServer((req, res) => {
   // A page for Lighter Pages: a blurred box, and a wheel handler on the whole page.
   if (req.url === "/heavy") return res.setHeader("content-type", "text/html").end(`<!doctype html><title>heavy</title><div id="box" style="backdrop-filter:blur(9px)">box</div><script>addEventListener("wheel", () => { document.documentElement.dataset.wheel = "heard"; }, { passive: false });</script>`);
+  // A page that plays a very quiet tone, for Zen's media player.
+  if (req.url.startsWith("/tone")) {
+    if (req.url === "/tone") return res.setHeader("content-type", "text/html").end(`<!doctype html><title>h-tone</title><audio src="/tone.wav" loop autoplay></audio>`);
+    const wav = Buffer.alloc(44 + 160000);
+    wav.write("RIFF", 0); wav.writeUInt32LE(36 + 160000, 4); wav.write("WAVEfmt ", 8); wav.writeUInt32LE(16, 16); wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(16000, 28); wav.writeUInt16LE(2, 32); wav.writeUInt16LE(16, 34); wav.write("data", 36); wav.writeUInt32LE(160000, 40);
+    for (let i = 0; i < 80000; i++) wav.writeInt16LE(Math.sin(i / 8) * 300, 44 + i * 2);
+    return res.setHeader("content-type", "audio/wav").end(wav);
+  }
   let body = "";
   req.on("data", d => body += d).on("end", () => {
     let stream = false;
@@ -237,9 +245,18 @@ try {
     const strip = () => $("zen-workspace[active] arrowscrollbox"), named = n => gZenWorkspaces.allStoredTabs.find(t => t.label === n), shown = e => e.checkVisibility({ visibilityProperty: true }) && box(e).width > 0;
     const layout = () => ["#navigator-toolbox", "#zen-sidebar-top-buttons", "#TabsToolbar", "#nav-bar", "#urlbar", "#zen-essentials", "#zen-tabbox-wrapper", "#zen-sidebar-foot-buttons", "zen-workspace[active]", ".titlebar-buttonbox-container"].map(s => { const e = s.startsWith(".") ? gZenVerticalTabsManager.actualWindowButtons : $(s), r = box(e); return [s, e.parentElement.id, ...[r.x, r.y, r.width, r.height].map(Math.round)].join(); })
       .concat([gBrowser.tabContainer, gBrowser.tabContainer.arrowScrollbox, strip()].map(e => e.getAttribute("orient")), [...root.attributes].map(a => a.name).filter(n => n.startsWith("uc-") || n === "zen-single-toolbar" || n === "zen-sidebar-expanded").sort().join());
+    const at = (e, x, y) => { const r = box(e), clientX = r.left + r.width * x, clientY = r.top + r.height * y; return { clientX, clientY, screenX: clientX + mozInnerScreenX, screenY: clientY + mozInnerScreenY }; };
+    const dragger = () => { const dt = new DataTransfer(); return (el, type, p) => { dt.dropEffect = "move"; el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, ...p })); }; };
+    const media = $("#zen-media-controls-toolbar"), cards = () => [...media.querySelectorAll(".zen-media-card")].filter(shown), within = (e, o) => { const a = box(e), b = box(o); return a.left >= b.left - 1 && a.right <= b.right + 1 && a.top >= b.top - 1 && a.bottom <= b.bottom + 1; };
+    const pointer = async (x, y) => { for (const d of [1, 0]) window.synthesizeMouseEvent("mousemove", x - d, y, {}, {}); await sleep(600); }, away = () => pointer(innerWidth / 2, innerHeight - 100);
   `;
   const htabs = code => zen(HTABS + code);
   await smart(`await smart(false); return 1;`);
+  const first = await htabs(`await gZenWorkspaces.promiseInitialized; const [t, u] = ["h-a", "h-b"].map(add); for (let i = 0; i < 60 && !named("h-b"); i++) await sleep(50); await htabs(true); const fire = dragger() /* quick: Zen drops a drag that has no real mouse behind it after a second */, area = $(".zen-essentials-container:not([hidden])"), out = [area.children.length];
+    fire(t, "dragstart", at(t, 0.5, 0.5)); await sleep(40); fire(u, "dragover", at(u, 0.3, 0.5)); await sleep(40); for (const x of [0.4, 0.6]) { const p = at(area, x, 0.5); fire(document.elementFromPoint(p.clientX, p.clientY), "dragover", p); await sleep(60); }
+    const hint = $("zen-essentials-promo"); out.push(!!hint && within(hint, gNavToolbox) && box(hint).width <= 40); if (hint) { for (const x of [0.4, 0.6]) { fire(hint, "dragover", at(hint, x, 0.5)); await sleep(40); } fire(hint, "drop", at(hint, 0.5, 0.5)); } await sleep(40); fire(t, "dragend", at(t, 0.5, 0.5)); await sleep(700); out.push(t.hasAttribute("zen-essential"));
+    gZenPinnedTabManager.removeEssentials(t, true); await sleep(300); await htabs(false); for (const x of [t, u]) gBrowser.removeTab(x, { animate: false }); await sleep(300); return out;`);
+  check(String(first) === "0,true,true", "Zen Horizontal Tabs: a tab can be dragged to become the first Essential", first);
   const made = await htabs(`await gZenWorkspaces.promiseInitialized; for (const t of [...gBrowser.tabs]) if (!t.selected && !t.hasAttribute("zen-empty-tab")) gBrowser.removeTab(t, { animate: false }); await sleep(500); const first = gZenWorkspaces.activeWorkspace, e = [1, 2].map(i => add("h-ess" + i)), p = add("h-pin"), f = [1, 2].map(i => add("h-fold" + i)), t = [1, 2, 3].map(i => add("h-tab" + i)); await sleep(600); gBrowser.moveTabsAfter(t.slice(1), t[0]);
     gBrowser.pinTab(p); gZenPinnedTabManager.addToEssentials(e); gZenFolders.createFolder(f, { label: "Work", renameFolder: false }); await sleep(600); await gZenWorkspaces.createAndSaveWorkspace("Second", undefined, false); await sleep(600);
     add("h-other"); await sleep(400); await gZenWorkspaces.changeWorkspaceWithID(first); await sleep(700); gBrowser.selectedTab = named("h-tab2"); await sleep(400); return gZenWorkspaces.getWorkspaces().length;`);
@@ -279,8 +296,7 @@ try {
   check(full.least >= 70 && full.over && full.last && full.first, "many tabs shrink, then scroll to the selected one", full);
   check(full.wheel > 100, "and the mouse wheel scrolls them", full);
 
-  const drops = await htabs(`const at = (e, x, y) => { const r = box(e), clientX = r.left + r.width * x, clientY = r.top + r.height * y; return { clientX, clientY, screenX: clientX + mozInnerScreenX, screenY: clientY + mozInnerScreenY }; };
-    const drag = async (tab, over, x) => { const dt = new DataTransfer(), fire = (el, type, p) => { dt.dropEffect = "move"; el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, composed: true, dataTransfer: dt, ...p })); };
+  const drops = await htabs(`const drag = async (tab, over, x) => { const fire = dragger();
       fire(tab, "dragstart", at(tab, 0.5, 0.5)); await sleep(100); for (const q of [0.5, x, x]) { fire(over, "dragover", at(over, q, 0.5)); await sleep(80); }
       const edge = box(over)[x < 0.5 ? "left" : "right"], i = gZenPinnedTabManager._dragIndicator, r = i && box(i), line = !!r && r.height > r.width && Math.abs(r.left - edge) < 3; fire(over, "drop", at(over, x, 0.5)); await sleep(100); fire(tab, "dragend", at(over, x, 0.5)); await sleep(500); return line; };
     const t = n => named("h-" + n), order = () => gBrowser.tabs.map(t => t.label).filter(l => l.startsWith("h-tab")).map(l => l.slice(5)).join(""), out = {};
@@ -288,6 +304,31 @@ try {
     out.folder = [await drag(t("tab1"), t("fold2"), 0.2), t("tab1").group === t("fold1").group, t("tab1").elementIndex < t("fold2").elementIndex]; out.out = [await drag(t("tab1"), t("tab2"), 0.2), !t("tab1").pinned && !t("tab1").group, order()]; return out;`);
   check(String(drops.after) === "true,231" && String(drops.before) === "true,213", "a dragged tab lands left or right of another, where the line shows", drops);
   check(String(drops.folder) === "true,true,true" && String(drops.out) === "true,true,123", "and can be dragged into a folder and out again", drops);
+
+  const aims = await htabs(`const out = {}, label = named("h-fold1").group.labelContainerElement, tab = named("h-tab1"), fire = dragger(); fire(tab, "dragstart", at(tab, 0.5, 0.5)); await sleep(60);
+    for (const x of [0.4, 0.5, 0.6]) { fire(named("h-fold1").group.labelElement, "dragover", at(label, x, 0.5)); await sleep(60); } const mark = $("#zen-dragover-background"); out.folder = !!mark && within(mark, label) && box(mark).width > 30;
+    for (const x of [0.4, 0.6]) { fire(named("h-ess2"), "dragover", at(named("h-ess2"), x, 0.5)); await sleep(60); } const gap = $("#zen-essentials [zen-drag-placeholder]"); out.gap = !!gap && box(gap).width === 40 && within(gap, gNavToolbox); fire(tab, "dragend", at(tab, 0.5, 0.5)); await sleep(500);
+    out.left = gap?.isConnected || mark?.isConnected || false; out.order = gBrowser.tabs.map(t => t.label).filter(l => l.startsWith("h-tab")).map(l => l.slice(5)).join(""); return out;`);
+  check(aims.folder && aims.gap && !aims.left && aims.order === "123", "dragging over a folder marks only that folder, and Essentials make room for a tab", aims);
+
+  // Zen shows its player while another tab than the playing one is selected
+  const player = await htabs(`const out = {}, was = gBrowser.selectedTab, width = [outerWidth, outerHeight]; P.setIntPref("media.autoplay.default", 0); P.setIntPref("media.autoplay.blocking_policy", 0); await away();
+    const play = async () => { const t = gBrowser.addTab("http://127.0.0.1:${ai.address().port}/tone", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }), n = cards().length; gBrowser.selectedTab = t; for (let i = 0; i < 100 && !t.hasAttribute("soundplaying"); i++) await sleep(50); await sleep(300); const own = cards().length; gBrowser.selectedTab = was; for (let i = 0; i < 60 && cards().length === n; i++) await sleep(50); await sleep(900); return [t, own]; };
+    const free = () => { const m = box(media), b = gZenVerticalTabsManager.actualWindowButtons, w = box(b), front = cards().at(-1), buttons = [...front.querySelectorAll(".zen-media-controls-hbox toolbarbutton")].filter(shown); return { tabs: box(strip()).right <= m.left + 1, window: !gNavToolbox.contains(b) || m.right <= w.left + 1 || m.left >= w.right - 1, bar: cards().every(c => within(c, gNavToolbox)), buttons: buttons.length > 0 && buttons.every(e => within(e, media)) }; };
+    const hovered = async () => { const r = box(media); await pointer(r.right - 15, r.top + 15); const all = cards(), c = all.at(-1), b = box(c), top = c.contains(document.elementFromPoint(b.left + 20, b.bottom - 8)), title = c.querySelector(".zen-media-info-container"); const r2 = { inside: all.every(c => within(c, root)), open: b.height > 60 && shown(title) && box(title).top > box(c.querySelector(".zen-media-mute-button")).top, top, mute: !!document.elementFromPoint(r.right - 15, r.top + 15).closest(".zen-media-mute-button") }; await away(); return r2; };
+    const [a, own] = await play(); out.own = own; out.one = free(); out.oneOpen = await hovered(); const [b] = await play(); out.two = free(); out.twoOpen = await hovered(); await put("below"); out.below = free(); out.belowOpen = await hovered(); await put("above");
+    resizeTo(520, width[1]); await sleep(700); await away(); out.narrow = { ...free(), room: box(media).width < 50 }; out.narrowOpen = await hovered(); resizeTo(...width); await sleep(700); out.sub = [a, b].every(t => { const l = t.querySelector(".tab-label-container"); return [...l.children].every(e => e.offsetParent === l); });
+    await htabs(false); out.off = [getComputedStyle(media).flexDirection, box(media).width > 100 && box(media).top > innerHeight / 2]; await htabs(true); for (const t of [a, b]) gBrowser.removeTab(t, { animate: false }); await sleep(900); out.gone = !shown(media); for (const n of ["default", "blocking_policy"]) P.clearUserPref("media.autoplay." + n); return out;`);
+  const good = (...parts) => parts.every(p => Object.values(player[p]).every(Boolean));
+  check(player.own === 0 && good("one", "two", "below"), "the media player fits in the bar, clear of the tabs and the window buttons", player);
+  check(good("oneOpen", "twoOpen", "belowOpen"), "and opens downwards, over the page, with the pointer on it", player);
+  check(good("narrow", "narrowOpen"), "in a small window it leaves the tabs their room, and opens without moving the button under the pointer", player);
+  check(player.sub && player.gone && String(player.off) === "column-reverse,true", "a tab's second line stays inside it, and without the mod the player is Zen's own", player);
+
+  const note = await htabs(`const { default: make } = ChromeUtils.importESModule("chrome://browser/content/zen-components/ZenSidebarNotification.mjs", { global: "current" }), out = [], row = () => [box(gNavToolbox).height, box(strip()).width].map(Math.round).join();
+    for (const old of document.querySelectorAll("zen-sidebar-notification")) old.remove(); await sleep(900); for (const position of ["above", "below"]) { await put(position); const before = row(), n = make({ headingL10nId: "zen-sidebar-notification-updated-heading", links: [{ url: "about:blank", l10nId: "zen-sidebar-notification-updated", icon: "", action() {} }] }); await sleep(1300);
+      const b = box(n), close = n.shadowRoot.querySelector(".zen-sidebar-notification-close-button"); out.push([before === row(), within(n, root) && b.width > 150, n.contains(document.elementFromPoint(b.left + b.width / 2, b.bottom - 8)) && within(close, n)].join()); close.click(); await sleep(900); out.push(!n.isConnected); } await put("above"); return out;`);
+  check(String(note) === "true,true,true,true,true,true,true,true", "Zen's notifications hang below the bar and can be closed", note);
 
   const compact = await htabs(`const m = gZenCompactModeManager, move = async y => { for (const x of [499, 500]) window.synthesizeMouseEvent("mousemove", x, y, {}, {}); await sleep(700); }, nav = "#zen-appcontent-navbar-wrapper", out = [];
     const see = () => [box("#navigator-toolbox").height > 30, box(nav).height > 30, box("#navigator-toolbox").bottom <= box(nav).top + 1].map(Number).join("");
@@ -312,6 +353,10 @@ try {
     let p = wait("customizationready"); gCustomizeMode.enter(); await p; await sleep(300); out.push(on()); p = wait("aftercustomization"); gCustomizeMode.exit(); await p; await sleep(700); out.push(on());
     const w = openDialog("chrome://browser/content/browser.xhtml", "_blank", "chrome,dialog=no,toolbar=no,location=yes,width=500,height=400", "about:blank"); await sleep(2500); out.push(w.document.documentElement.hasAttribute("uc-zen-htabs")); w.close(); return out;`);
   check(String(custom) === "truehorizontal,falsevertical,truehorizontal,false", "customizing the toolbars shows Zen's own layout, and popups are left alone", custom);
+
+  const opened = await htabs(`const { BrowserWindowTracker } = ChromeUtils.importESModule("resource:///modules/BrowserWindowTracker.sys.mjs"), out = [];
+    for (const isPrivate of [true, false]) { const w = await BrowserWindowTracker.promiseOpenWindow({ private: isPrivate, openerWindow: window }); await w.gZenStartup.promiseInitialized; await sleep(700); out.push(w.document.documentElement.getAttribute("uc-zen-htabs"), Math.abs(box(w.gNavToolbox).width - w.innerWidth) < 1, root.hasAttribute("uc-zen-htabs")); w.close(); await sleep(300); } return out;`);
+  check(String(opened) === "above,true,true,above,true,true", "new and private windows get the bar, and the first one keeps it", opened);
 
   const gone = await htabs(`await htabs(false); P.clearUserPref("miscmods.zen-horizontal-tabs.position"); const first = gZenWorkspaces.activeWorkspace; await named("h-fold1").group.delete(); for (const t of [...gZenWorkspaces.allStoredTabs]) if (/^h-(?!tab2)/.test(t.label)) gBrowser.removeTab(t, { animate: false }); await sleep(500);
     for (const w of gZenWorkspaces.getWorkspaces().filter(w => w.uuid !== first)) await gZenWorkspaces.removeWorkspace(w.uuid); await sleep(700); return [gZenWorkspaces.getWorkspaces().length, Health.errors.map(e => e.message)];`);

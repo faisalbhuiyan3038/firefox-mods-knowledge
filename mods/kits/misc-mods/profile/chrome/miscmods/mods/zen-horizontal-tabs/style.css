@@ -109,8 +109,64 @@
   #zen-workspaces-button {
     width: auto;
   }
+
+  /* ───────── Media player: its controls sit in the bar. Zen opens the rest of it, and more players, upwards; here that goes down ───────── */
   #zen-media-controls-toolbar {
-    max-width: 220px;
+    --zen-media-stack-peek: 2px;
+    flex: 0 1 200px; /* its content doesn't count: Zen makes it a size container */
+    min-width: 158px !important;
+    margin-inline: 6px;
+
+    &:not([hidden]) {
+      flex-direction: column;
+      height: var(--uc-htabs-tab-height);
+    }
+    & .zen-media-card {
+      padding-block: 3px;
+      transform-origin: bottom center;
+    }
+    &:not(:hover) .zen-media-card:not([zen-removing]) {
+      transform: translateY(calc(var(--zen-media-stack-peek) * var(--zen-media-card-peek-level, 0) - var(--zen-media-card-index, 0) * (100% + var(--zen-media-stack-gap))))
+        scale(calc(1 - 0.04 * var(--zen-media-card-peek-level, 0)));
+    }
+    & .zen-media-main-vbox {
+      flex-direction: column-reverse;
+    }
+  }
+  /* Little room: only the last button, which stays under the pointer when the whole player opens */
+  @media (max-width: 800px) {
+    #zen-media-controls-toolbar {
+      flex-basis: 40px;
+      min-width: 40px !important;
+
+      &:has(> .zen-media-card[media-sharing]:not([hidden])) {
+        flex-basis: 72px; /* microphone and camera */
+      }
+      &:hover .zen-media-card {
+        width: 200px;
+        align-self: flex-end;
+      }
+      &:not(:hover) .zen-media-controls-hbox {
+        justify-content: flex-end;
+
+        & > :is(.zen-media-focus-button, .zen-media-playback-buttons) {
+          display: none;
+        }
+      }
+    }
+  }
+  /* Zen's notifications (after an update) hang from the end of the bar */
+  #TabsToolbar-customization-target > zen-sidebar-notification {
+    position: absolute;
+    top: 100%;
+    inset-inline-end: 6px;
+    z-index: 1; /* under an open player */
+    width: 220px;
+  }
+  /* Both open over the address bar or the page */
+  #navigator-toolbox:is(:has(zen-sidebar-notification), :has(#zen-media-controls-toolbar:hover)) {
+    position: relative;
+    z-index: 10;
   }
 
   /* ───────── Essentials: icons at the start of the strip ───────── */
@@ -142,6 +198,34 @@
     --tab-min-height: var(--uc-htabs-tab-height);
     flex: none;
     width: 40px !important;
+  }
+  /* None yet: still something to drag the first one onto, in the gap after the buttons */
+  .zen-essentials-container:empty {
+    width: 12px;
+    height: var(--uc-htabs-tab-height);
+    margin-inline-start: -6px;
+  }
+  /* The gap a dragged tab will drop into */
+  #zen-essentials [zen-drag-placeholder] {
+    flex: none;
+    width: 40px;
+    height: var(--uc-htabs-tab-height) !important;
+  }
+  /* Where to drop the first one, shown while a tab is dragged: as big as the icon it makes room for */
+  #zen-essentials zen-essentials-promo {
+    flex: none;
+    box-sizing: border-box;
+    width: 40px;
+    height: var(--uc-htabs-tab-height);
+    margin: 0;
+    padding: 0;
+
+    & image {
+      margin: 0;
+    }
+    & label {
+      display: none;
+    }
   }
 
   /* ───────── A Space: its pinned tabs, folders and tabs in one row ───────── */
@@ -223,6 +307,7 @@
 
     & .tab-label-container {
       min-width: 0;
+      position: relative; /* so that it clips the small second line too */
     }
   }
   .workspace-arrowscrollbox .tabbrowser-tab[pinned]:not(zen-folder *) {
@@ -295,6 +380,13 @@
     &[collapsed][has-active] > .tab-group-container > :is(.tabbrowser-tab, zen-folder):not([folder-active], [has-active]) {
       display: none !important;
     }
+  }
+  /* The folder a dragged tab will drop into */
+  #zen-dragover-background {
+    left: var(--uc-htabs-over-left, 0) !important;
+    right: auto !important;
+    width: var(--uc-htabs-over-width, 0) !important;
+    border-radius: var(--border-radius-medium);
   }
   /* Same for all pinned tabs of a Space */
   zen-workspace[collapsedpinnedtabs] .zen-workspace-pinned-tabs-section > * {

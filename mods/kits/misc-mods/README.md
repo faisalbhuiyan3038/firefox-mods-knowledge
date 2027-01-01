@@ -97,6 +97,8 @@ Puts Zen's own tabs in a row across the top of the window. Spaces, Essentials, f
 - **Position:** above the address bar (the default) or below it.
 - From left to right: your Spaces and the **+** menu, Essentials, pinned tabs and folders, then your tabs. Essentials and pinned tabs show only their icon. Click a folder to open it in the row.
 - With many tabs, they shrink first, then the row scrolls with the mouse wheel.
+- Zen's **media player** sits at the end of the row while something plays in another tab. Point at it for the title, the progress and your other players. In a small window only its last button shows until you do.
+- To add your first Essential by dragging, drop a tab right after the **+** menu.
 - **Compact Mode** hides the bar. Move the pointer to the top of the page to bring it back.
 - Your sidebar layout isn't changed. Switch the mod off and it is back.
 
@@ -149,3 +151,12 @@ Available there: Zen Horizontal Tabs, Zen Extension Row, Tab Switch Transition, 
 ## Testing
 
 `node mods/kits/misc-mods/test/run.mjs stable` in the private Firefox copy ([AGENTS.md](../../../AGENTS.md)). It switches every mod on and off in open windows, measures each option, and compares attributes, elements and listeners before and after, so nothing may stay behind. A second start checks that the lock is there from the first paint. Zen: `node loader/test/zen.mjs`. Last run: 2027-01-01, Firefox 162.0.2 and Zen 1.28b, all passed.
+
+## Changes
+
+- **2027-01-01, Zen Horizontal Tabs:**
+  - Zen's media player had no width in the bar, so its buttons lay over the window buttons in every tab but the playing one. It now has a place of its own and opens downwards.
+  - Opening a private window switched the mod off in all windows until the next restart. It now waits for Zen to finish setting the window up.
+  - The notification after a Zen update opened half outside the window. It now hangs below the bar.
+  - Dragging a tab onto a folder coloured the whole bar, and a first Essential couldn't be added by dragging. Only the folder is coloured now, and there is a place to drop the tab.
+  - The small second line in a narrow tab ran into the next tab.
