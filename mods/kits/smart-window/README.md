@@ -7,7 +7,7 @@ Brings Firefox's Smart Window (an AI assistant beside your tabs) to Zen Browser.
 | **Type** | kit (privileged JS + CSS, on the [shared loader](../../../loader/README.md)) |
 | **Category** | Kits |
 | **Zen** | Only |
-| **Tested on** | Zen 1.28b (Firefox 162.0.2), Windows 11: automated checks in `loader/test/zen.mjs`, and by hand with Mozilla's service on 2026-12-30 (chat, page reading, web search, memories, form fill, tab grouping) |
+| **Tested on** | Zen 1.28b (Firefox 162.0.2), Windows 11: automated checks in `loader/test/zen.mjs` on 2027-01-01, and by hand with Mozilla's service on 2026-12-30 (chat, page reading, web search, memories, form fill, tab grouping) |
 | **Author** | [faisalbhuiyan3038](https://github.com/faisalbhuiyan3038) |
 
 ![Zen with the Smart Window assistant beside a page](screenshot.png)
@@ -63,5 +63,9 @@ install/install.sh --zen <Zen folder that contains defaults/> --profile <your pr
 ## How it works
 
 [`boot.sys.mjs`](profile/chrome/zensmartwindow/boot.sys.mjs) copies and patches nothing of Mozilla's. It sets three default prefs, undoes the places where Zen gets in the way (each is described above its function), and restores Zen when switched off. `node loader/test/zen.mjs` checks it without an account.
+
+## Changes
+
+- **2027-01-01:** switching quickly between two Zen windows could leave a chat blank, and closing one of them then lost it. Chats now move with you every time, and keep their messages.
 
 License: [MPL-2.0](LICENSE).

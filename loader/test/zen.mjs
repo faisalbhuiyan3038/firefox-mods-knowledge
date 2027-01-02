@@ -128,7 +128,7 @@ try {
 
   // ---- Lighter Pages (Misc Mods): two sites, the menu item, every site, the wheel
   const lighter = await zen(`const P = Services.prefs, menu = document.getElementById("contentAreaContextMenu"), was = gBrowser.selectedTab, id = "miscmods.lighter-pages.", out = {};
-    const open = async host => { const t = gBrowser.addTab("http://" + host + ":${ai.address().port}/heavy", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); for (let i = 0; i < 100 && t.linkedBrowser.contentTitle !== "heavy"; i++) await sleep(50); return t; };
+    const open = async host => { const t = gBrowser.addTab("http://" + host + ":${ai.address().port}/heavy", { triggeringPrincipal: Services.scriptSecurityManager.getSystemPrincipal() }); for (let i = 0; i < 100 && (t.linkedBrowser.contentTitle !== "heavy" || t.linkedBrowser.webProgress.isLoadingDocument); i++) await sleep(50); return t; };
     const page = t => new Promise(done => { const mm = t.linkedBrowser.messageManager, got = m => { mm.removeMessageListener("t:z", got); done(m.data); }; mm.addMessageListener("t:z", got);
       mm.loadFrameScript("data:," + encodeURIComponent('{ const d = content.document, b = d.getElementById("box"); b.dispatchEvent(new content.WheelEvent("wheel", { bubbles: true })); sendAsyncMessage("t:z", content.getComputedStyle(b).backdropFilter + " " + (d.documentElement.dataset.wheel || "ignored")); }'), false); });
     const item = () => { menu.dispatchEvent(new Event("popupshowing")); return document.getElementById("miscmods-lighten-site"); }, click = async () => { item().doCommand(); await sleep(400); };

@@ -112,18 +112,33 @@ function transparency(win, scope) {
  * its swaps, so they run after these listeners.
  */
 function sharedTabs(win, scope) {
+  const copiesOf = tab => browserWindows().flatMap(w => w.gBrowser.tabs.filter(t => t.id === tab.id && t.linkedPanel && !t.closing));
+  // Zen's own flag can be on a blank copy, if it refused the swap.
+  const blank = tab => ["about:blank", undefined].includes(tab.linkedBrowser.browsingContext?.currentWindowGlobal?.documentURI?.spec);
+  const renew = ({ documentGlobal: { document, gBrowser }, linkedBrowser: browser }, page) => {
+    if (document.activeElement === browser) browser.blur(); // or Firefox focuses it again, and its window with it
+    gBrowser.updateBrowserRemoteness(browser, { newFrameloader: true, remoteType: page.linkedBrowser.remoteType });
+  };
   const align = tab => {
     if (!tab?.id || tab.hasAttribute("zen-empty-tab")) return;
-    const copies = browserWindows().flatMap(w => w.gBrowser.tabs.filter(t => t.id === tab.id && t.linkedPanel && !t.closing));
-    const page = copies.find(t => t._zenContentsVisible);
+    const copies = copiesOf(tab), pages = copies.filter(t => !blank(t)), page = pages.find(t => t._zenContentsVisible) ?? pages[0];
     if (!page) return;
-    for (const copy of copies) {
-      if (copy._zenContentsVisible || copy.linkedBrowser.isRemoteBrowser === page.linkedBrowser.isRemoteBrowser) continue;
-      copy.documentGlobal.gBrowser.updateBrowserRemoteness(copy.linkedBrowser, { newFrameloader: true, remoteType: page.linkedBrowser.remoteType });
-    }
+    for (const copy of copies) if (blank(copy) && copy.linkedBrowser.isRemoteBrowser !== page.linkedBrowser.isRemoteBrowser) renew(copy, page);
+  };
+  // Zen loads about:blank in the copy a swap emptied, which moves it to a web
+  // process a moment later, maybe during the next swap. Give it a new blank
+  // browser instead.
+  const emptied = tab => {
+    const page = tab && !tab._zenContentsVisible && copiesOf(tab).find(t => t._zenContentsVisible);
+    if (!page || page.linkedBrowser.isRemoteBrowser) return;
+    const { frameLoader } = tab.linkedBrowser;
+    Services.tm.dispatchToMainThread(() => {
+      if (!win.closed && !tab.closing && tab.linkedBrowser?.frameLoader === frameLoader) attempt("shared tabs", () => renew(tab, page));
+    });
   };
   scope.listen(win, "TabSelect", e => { align(e.target); align(e.detail.previousTab); }, true);
   scope.listen(win, "focus", e => { if (e.target === win || e.target === win.document) align(win.gBrowser.selectedTab); }, true);
+  scope.listen(win, "EndSwapDocShells", e => attempt("shared tabs", () => emptied(win.gBrowser.getTabForBrowser(e.target))), true);
   // Also when a blank copy or its page changes process later, so closing a window can hand its chat over.
   const listener = { onLocationChange(browser, progress) { if (progress.isTopLevel) attempt("shared tabs", () => align(win.gBrowser.getTabForBrowser(browser))); } };
   win.gBrowser.addTabsProgressListener(listener);
